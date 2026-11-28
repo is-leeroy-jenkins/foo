@@ -1518,9 +1518,7 @@ def _clear_loader_documents( loader_name: str ) -> int:
 	remaining = st.session_state.get( 'documents' ) or [ ]
 	return len( remaining )
 
-# =========================================================================
-# SESSION-STATE INITIALIZATION
-# =========================================================================
+# --------- Session-State Initialization
 for key, default in cfg.SESSION_STATE_DEFAULTS.items( ):
 	if key not in st.session_state:
 		st.session_state[ key ] = default
@@ -1532,22 +1530,17 @@ for corpus in cfg.REQUIRED_CORPORA:
 	except LookupError:
 		nltk.download( corpus, quiet=True )
 
-# =========================================================================
-# APP SET-UP
-# =========================================================================
+# ------- Application Configuration
 st.set_page_config( page_title=cfg.APP_TITLE, layout='wide', page_icon=cfg.FAVICON )
 style_subheaders( )
 st.logo( cfg.LOGO, size='large' )
 col_left, col_center, col_right = st.columns( [ 1, 2, 1 ], vertical_alignment='top' )
-
-# ===========================================================================
-# SIDEBAR
-# ===========================================================================
 ingestion_mode = list( cfg.MODE_MAP.keys( ) )
 active_mode = st.session_state[ 'mode' ]
 if 'source_mode' not in st.session_state:
 	st.session_state[ 'source_mode' ] = ( active_mode if active_mode in ingestion_mode else None )
 
+# ------- Sidebar Controls
 with st.sidebar:
 	st.divider( )
 	
@@ -1593,11 +1586,10 @@ if mode == 'Loading':
 		# -----------------------------------------
 		with st.expander( label='Local Documents', expanded=True ):
 			
-			# ------- Expander NLTK Loader
+			# ------- Expander NLTK Loader Settings
 			with st.expander( label='Corpora Loader', icon='📚', expanded=False ):
 				import nltk
 				from nltk.corpus import (brown, gutenberg, reuters, webtext, inaugural, state_union)
-				
 				st.markdown( '##### NLTK Corpora', help=cfg.NLTK_LOADER  )
 				file_ids = [ ]
 				nltk_c1, nltk_c2,= st.columns( 2 )
@@ -1652,6 +1644,7 @@ if mode == 'Loading':
 					icon='💾', width='stretch' )
 				
 				st.divider( )
+				
 				# ------------------------------------------------------------------
 				# Clear
 				# ------------------------------------------------------------------
@@ -1736,7 +1729,7 @@ if mode == 'Loading':
 		
 				render_source_processing_controls( 'NLTKLoader', 'loader_corpora_loader' )
 			
-			# ------ Expander Text Loader
+			# ------ Expander Text Loader Settings
 			with st.expander( label='Text Loader', icon='📝', expanded=False ):
 				files = st.file_uploader( 'Upload Text File(s)', type=[ 'txt', 'text', 'log' ],
 					accept_multiple_files=True, key='txt_upload', help=cfg.TEXT_LOADER )
@@ -1878,7 +1871,7 @@ if mode == 'Loading':
 			
 				render_document_processing_actions( 'CsvLoader', 'csv' )
 
-			# ------ Expander XML Loader
+			# ------ Expander XML Loader Settings
 			with st.expander( label='XML Loader', icon='🧬', expanded=False ):
 				if 'xml_loader' not in st.session_state or st.session_state.xml_loader is None:
 					st.session_state.xml_loader = XmlLoader( )
@@ -2428,7 +2421,7 @@ if mode == 'Loading':
 				render_source_processing_controls( 'JupyterNotebookLoader',
 					'loader_jupyter_notebook_loader' )
 			
-			# ------- Expander Excel Loader
+			# ------- Expander Excel Loader Settings
 			with st.expander( label='Excel Loader', icon='📊', expanded=False ):
 				excel_file = st.file_uploader( 'Upload Excel file', type=[ 'xlsx', 'xls' ],
 					key='excel_upload', help=cfg.EXCEL_LOADER )
@@ -2471,7 +2464,7 @@ if mode == 'Loading':
 						icon='💾', width='stretch' )
 				
 				# --------------------------------------------------
-				# Clear (remove only ExcelLoader documents)
+				# Clear
 				# --------------------------------------------------
 				if clear_excel:
 					reset_document_processing_controls( 'excel' )
@@ -2574,7 +2567,7 @@ if mode == 'Loading':
 							
 				render_document_processing_actions( 'ExcelLoader', 'excel' )
 
-			# ------- Expander Markdown Loader
+			# ------- Expander Markdown Loader Settings
 			with st.expander( label='Markdown Loader', icon='🧾', expanded=False ):
 				md = st.file_uploader( 'Upload Markdown', type=[ 'md','markdown' ],
 					key='md_upload', help=cfg.MARKDOWN_LOADER )
@@ -2633,7 +2626,7 @@ if mode == 'Loading':
 			
 				render_document_processing_actions( 'MarkdownLoader', 'md' )
 
-			# ------- Expander HTML Loader
+			# ------- Expander HTML Loader Settings
 			with st.expander( label='HTML Loader', icon='🌐', expanded=False ):
 				html = st.file_uploader( 'Upload HTML', type=[ 'html', 'htm' ],
 					key='html_upload', help=cfg.HTML_LOADER )
@@ -2691,7 +2684,7 @@ if mode == 'Loading':
 
 				render_document_processing_actions( 'HtmlLoader', 'html' )
 
-			# ------- Expander JSON Loader
+			# ------- Expander JSON Loader Settings
 			with st.expander( label='JSON Loader', icon='🧩', expanded=False ):
 				js = st.file_uploader( 'Upload JSON', type=[ 'json', 'jsonl' ],
 					key='json_upload', help=cfg.JSON_LOADER )
@@ -2761,7 +2754,7 @@ if mode == 'Loading':
 		# -----------------------------------------
 		with st.expander( label='Web Documents', expanded=False ):
 			
-			# ------- ArXiv Loader
+			# ------- ArXiv Loader Settings
 			with st.expander( label='ArXiv Loader', icon='🧠', expanded=False ):
 				arxiv_query = st.text_input( 'Query',
 					placeholder='e.g., transformer OR llm', key='arxiv_query', )
@@ -2813,7 +2806,7 @@ if mode == 'Loading':
 						
 				render_source_processing_controls( 'ArXivLoader', 'loader_arxiv_loader' )
 			
-			# ---- Wikipedia Loader
+			# ---- Wikipedia Loader Settings
 			with st.expander( label='Wikipedia Loader', icon='📚', expanded=False ):
 				wiki_query = st.text_input( 'Query',
 					placeholder='e.g., Natural language processing', key='wiki_query', )
@@ -2873,7 +2866,7 @@ if mode == 'Loading':
 
 				render_source_processing_controls( 'WikiLoader', 'loader_wikipedia_loader' )
 			
-			# ----- GitHub Loader
+			# ----- GitHub Loader Settings
 			with st.expander( label='GitHub Loader', icon='🐙', expanded=False ):
 				gh_url = st.text_input( 'GitHub API URL', placeholder='https://api.github.com',
 					value='https://api.github.com', key='gh_url', help='GitHub REST API base URL.',)
@@ -2935,7 +2928,7 @@ if mode == 'Loading':
 			
 				render_source_processing_controls( 'GithubLoader', 'loader_github_loader' )
 			
-			# -------- Outlook Loader
+			# -------- Outlook Loader Settings
 			with st.expander( label='Outlook Loader', icon='📨', expanded=False ):
 				outlook_file = st.file_uploader( 'Upload Outlook Message',
 					type=[ 'msg' ], key='outlook_upload', )
@@ -3000,7 +2993,7 @@ if mode == 'Loading':
 
 				render_source_processing_controls( 'OutlookLoader', 'loader_outlook_loader' )
 			
-			# ------- Web Loader
+			# ------- Web Loader Settings
 			with st.expander( label='Web Loader', icon='🌐', expanded=False ):
 				urls = st.text_area( 'Enter one URL per line',
 					placeholder="https://example.com\nhttps://another.com", key='web_urls', )
@@ -3061,7 +3054,7 @@ if mode == 'Loading':
 			
 				render_source_processing_controls( 'WebLoader', 'loader_web_loader' )
 			
-			# ----- Web Crawler
+			# ----- Web Crawler Settings
 			with st.expander( label='Web Crawler', icon='🕷️', expanded=False ):
 				start_url = st.text_input( 'Start URL',
 					placeholder='https://example.com', key='crawl_start_url', )
@@ -3132,7 +3125,7 @@ if mode == 'Loading':
 
 				render_source_processing_controls( 'WebCrawler', 'loader_web_crawler' )
 			
-			# ----- Email Loader
+			# ----- Email Loader Settings
 			with st.expander( label='E-mail Loader', icon='📧', expanded=False ):
 				email_file = st.file_uploader( 'Upload Email File',
 					type=[ 'eml' ], key='email_upload', )
@@ -3207,7 +3200,7 @@ if mode == 'Loading':
 
 				render_source_processing_controls( 'EmailLoader', 'loader_e_mail_loader' )
 			
-			# ---- PubMed Loader
+			# ---- PubMed Loader Settings
 			with st.expander( label='Pub Med Loader', icon='🧬', expanded=False ):
 				pubmed_query = st.text_input( 'PubMed Query', value='',
 					key='pubmed_query', placeholder='e.g. transformer models biomedical NLP', )
@@ -3215,7 +3208,7 @@ if mode == 'Loading':
 				pubmed_max_docs = st.number_input( 'Maximum Documents', min_value=1,
 					value=5, step=1, key='loading_pubmed_max_docs', )
 				
-				# Save
+				# ----- Save Button
 				col_load, col_clear, col_save = st.columns( 3 )
 				load_pubmed = col_load.button( 'Load', key='pubmed_load', icon='📥', width='stretch' )
 				clear_pubmed = col_clear.button( 'Clear', key='pubmed_clear', icon='🧹', width='stretch' )
@@ -3232,13 +3225,13 @@ if mode == 'Loading':
 					col_save.button( 'Save', key='pubmed_save_disabled', disabled=True,
 						icon='💾', width='stretch' )
 				
-				# Clear
+				# ----- Clear Button
 				if clear_pubmed:
 					clear_if_active( 'PubMedSearchLoader' )
 					st.session_state.raw_text = rebuild_raw_text_from_documents( )
 					st.session_state[ '_loader_status' ] = 'PubMed Loader state cleared.'
 				
-				# Load
+				# ----- Load Button
 				if load_pubmed and isinstance( pubmed_query, str ) and pubmed_query.strip( ):
 					loader = PubMedSearchLoader( )
 					documents = loader.load( query=pubmed_query.strip( ),
@@ -3265,10 +3258,9 @@ if mode == 'Loading':
 					st.session_state[
 						'_loader_status' ] = f'Loaded {len( documents )} PubMed document(s).'
 			
-
 				render_source_processing_controls( 'PubMedSearchLoader', 'loader_pub_med_loader' )
 			
-			# --- Open City Loader
+			# --- Open City Loader Settings
 			with st.expander( label='Open City Loader', icon='🏙️', expanded=False ):
 				open_city_id = st.text_input( 'City Domain', value='', key='open_city_id',
 					placeholder='e.g. data.sfgov.org',
@@ -3346,7 +3338,7 @@ if mode == 'Loading':
 		# -----------------------------------------
 		with st.expander( label='Cloud Documents', expanded=False ):
 			
-			# ---- OneDrive Loader
+			# ---- OneDrive Loader Settings
 			with st.expander( label='OneDrive Loader', icon='🟦', expanded=False ):
 				onedrive_drive_id = st.text_input( 'Drive ID', value='', key='onedrive_drive_id',
 					placeholder='OneDrive drive identifier', )
@@ -3420,7 +3412,7 @@ if mode == 'Loading':
 			
 				render_source_processing_controls( 'OneDriveDocLoader', 'loader_onedrive_loader' )
 			
-			# ---- Google Cloud File Loader
+			# ---- Google Cloud Filer Loader Settings
 			with st.expander( label='Google Cloud File Loader', icon='☁️', expanded=False ):
 				gcs_project_name = st.text_input( 'Project Name', value='',
 					key='gcs_file_project_name', placeholder='e.g. my-gcp-project', )
@@ -3491,7 +3483,7 @@ if mode == 'Loading':
 				render_source_processing_controls( 'GoogleCloudFileLoader',
 					'loader_google_cloud_file_loader' )
 			
-			# ---- AWS File Loader
+			# ---- AWS File Loaderr Settings
 			with st.expander( label='AWS File Loader', icon='🪣', expanded=False ):
 				aws_file_bucket = st.text_input( 'Bucket', value='', key='aws_file_bucket',
 					placeholder='e.g. my-s3-bucket', )
@@ -3593,7 +3585,7 @@ if mode == 'Loading':
 			
 				render_source_processing_controls( 'AwsFileLoader', 'loader_aws_file_loader' )
 			
-			# ----- Google Bucket Loader
+			# ----- Google Bucket Loader Settings
 			with st.expander( label='Google Bucket Loader', icon='🗂️', expanded=False ):
 				gcs_bucket_project_name = st.text_input( 'Project Name', value='',
 					key='gcs_bucket_project_name', placeholder='e.g. my-gcp-project', )
@@ -3607,9 +3599,7 @@ if mode == 'Loading':
 				gcs_bucket_continue_on_failure = st.checkbox( 'Continue On Failure',
 					value=False, key='gcs_bucket_continue_on_failure', )
 				
-				# --------------------------------------------------
-				# Buttons: Load / Clear / Save
-				# --------------------------------------------------
+				# Save
 				col_load, col_clear, col_save = st.columns( 3 )
 				load_gcs_bucket = col_load.button( 'Load', key='gcs_bucket_load',
 					icon='📥', width='stretch' )
@@ -3678,7 +3668,7 @@ if mode == 'Loading':
 				render_source_processing_controls( 'GoogleBucketLoader', 
 					'loader_google_bucket_loader' )
 			
-			# ---- AWS Bucket Loader
+			# ---- AWS Bucket Loader Settings
 			with st.expander( label='AWS Bucket Loader', icon='🗃️', expanded=False ):
 				aws_bucket_name = st.text_input( 'Bucket', value='',
 					key='aws_bucket_name', placeholder='e.g. my-s3-bucket', )
@@ -3791,7 +3781,7 @@ if mode == 'Loading':
 
 				render_source_processing_controls( 'AwsBucketLoader', 'loader_aws_bucket_loader' )
 			
-			# ---- SharePoint Loader
+			# ---- SharePoint Loader Settings
 			with st.expander( label='SharePoint Loader', icon='🟩', expanded=False ):
 				spfx_library_id = st.text_input( 'Library ID', value='',
 					key='spfx_library_id', placeholder='SharePoint document library identifier', )
@@ -4228,7 +4218,7 @@ elif mode == 'Retrieval':
 	left, right = st.columns( [ 0.4, 0.6 ], gap='xxsmall', border=True )
 	with left:
 		
-		# -------- ArXiv
+		# -------- ArXiv Settings
 		with st.expander( label='ArXiv', icon='📘', expanded=False ):
 			st.badge( label='Information', help=cfg.ARXIV )
 			if 'arxiv_results' not in st.session_state:
@@ -4313,7 +4303,7 @@ elif mode == 'Retrieval':
 
 			render_source_processing_controls( 'ArXiv', 'retrieval_arxiv' )
 		
-		# -------- Google Drive
+		# -------- Google Drive Settings
 		with st.expander( label='Google Drive', icon='🛡️', expanded=False ):
 			st.badge( label='Information', help=cfg.GOOGLE_DRIVE )
 			if 'googledrive_results' not in st.session_state:
@@ -4416,7 +4406,7 @@ elif mode == 'Retrieval':
 		
 			render_source_processing_controls( 'Google Drive', 'retrieval_google_drive' )
 		
-		# -------- Wikipedia
+		# -------- Wikipedia Settings
 		with st.expander( label='Wikipedia', icon='📖', expanded=False ):
 			st.badge( label='Information', help=cfg.WIKIPEDIA )
 			if 'wikipedia_results' not in st.session_state:
@@ -4504,7 +4494,7 @@ elif mode == 'Retrieval':
 		
 			render_source_processing_controls( 'Wikipedia', 'retrieval_wikipedia' )
 		
-		# -------- Google Search
+		# -------- Google Search Settings
 		with st.expander( label='Google Search', icon='🔍', expanded=False ):
 			st.badge( label='Information', help=cfg.GOOGLE_CSE )
 			if 'googlesearch_results' not in st.session_state:
@@ -4674,7 +4664,7 @@ elif mode == 'Retrieval':
 		
 			render_source_processing_controls( 'Google Search', 'retrieval_google_search' )
 		
-		# -------- Open Science
+		# -------- Open Science Settings
 		with st.expander( label='Open Science', icon='🧪', expanded=False ):
 			st.badge( label='Information', help=cfg.NASA_OPEN_SCIENCE )
 			if 'openscience_results' not in st.session_state:
@@ -4728,7 +4718,7 @@ elif mode == 'Retrieval':
 		
 			render_source_processing_controls( 'Open Science', 'retrieval_open_science' )
 		
-		# -------- Gov Info
+		# -------- Gov Info Settings
 		with st.expander( label='Gov Info', icon='🏛️', expanded=False ):
 			st.badge( label='Information', help=cfg.GOV_INFO )
 			if 'govinfo_results' not in st.session_state:
@@ -4943,7 +4933,7 @@ elif mode == 'Retrieval':
 		
 			render_source_processing_controls( 'Gov Info', 'retrieval_gov_info' )
 		
-		# -------- Congress
+		# -------- Congress Settings
 		with st.expander( label='US Congress', icon='⚖️', expanded=False ):
 			st.badge( label='Information', help=cfg.CONGRESS )
 			if 'congress_results' not in st.session_state:
@@ -5179,7 +5169,7 @@ elif mode == 'Retrieval':
 
 			render_source_processing_controls( 'US Congress', 'retrieval_us_congress' )
 		
-		# -------- Internet Archive
+		# -------- Internet Archive Settings
 		with st.expander( label='Internet Archive', icon='🌐', expanded=False ):
 			st.badge( label='Information', help=cfg.INTERNET_ARCHIVE )
 			if 'internetarchive_results' not in st.session_state:
@@ -5364,7 +5354,7 @@ elif mode == 'Retrieval':
 
 			render_source_processing_controls( 'Internet Archive', 'retrieval_internet_archive' )
 		
-		# -------- Grokipedia
+		# -------- Grokipedia Settings
 		with st.expander( label='Grokipedia', icon='🧠', expanded=False ):
 			st.badge( label='Information', help=cfg.GROKIPEDIA )
 			if 'grokipedia_results' not in st.session_state:
@@ -5597,7 +5587,7 @@ elif mode == 'Retrieval':
 
 			render_source_processing_controls( 'Grokipedia', 'retrieval_grokipedia' )
 		
-		# -------- Jupyter Notebook
+		# -------- Jupyter Notebook Settings
 		with st.expander( label='Jupyter Notebook', icon='🪐', expanded=False ):
 			st.badge( label='Information', help=cfg.JUPYTER_NOTEBOOK )
 			if 'jupyter_notebook_results' not in st.session_state:
@@ -5643,7 +5633,7 @@ elif mode == 'Retrieval':
 
 			render_source_processing_controls( 'Jupyter Notebook', 'retrieval_jupyter_notebook' )
 		
-		# -------- Google Cloud File
+		# -------- Google Cloud File Settings
 		with st.expander( label='Google Cloud File', icon='☁️', expanded=False ):
 			st.badge( label='Information', help=cfg.GOOGLE_FILE )
 			if 'google_cloud_file_results' not in st.session_state:
@@ -5679,7 +5669,7 @@ elif mode == 'Retrieval':
 		
 			render_source_processing_controls( 'Google Cloud File', 'retrieval_google_cloud_file' )
 		
-		# -------- AWS S3 File
+		# -------- AWS S3 File Settings
 		with st.expander( label='AWS S3 File', icon='📗', expanded=False ):
 			st.badge( label='Information', help=cfg.AWS_FILE )
 			if 'aws_file_results' not in st.session_state:
@@ -5718,7 +5708,7 @@ elif mode == 'Retrieval':
 		
 			render_source_processing_controls( 'AWS S3 File', 'retrieval_aws_s3_file' )
 		
-		# -------- OneDrive
+		# -------- OneDrive Settings
 		with st.expander( label='OneDrive', icon='💻', expanded=False ):
 			st.badge( label='Information', help=cfg.ONEDRIVE )
 			if 'onedrive_results' not in st.session_state:
@@ -5760,7 +5750,7 @@ elif mode == 'Retrieval':
 
 			render_source_processing_controls( 'OneDrive', 'retrieval_onedrive' )
 		
-		# -------- Google Speech-to-Text
+		# -------- Google Speech-to-Text Settings
 		with st.expander( label='Google Speech-to-Text', icon='🗣️', expanded=False ):
 			st.badge( label='Information', help=cfg.GOOGLE_STT )
 			if 'google_speech_to_text_results' not in st.session_state:
@@ -5801,7 +5791,7 @@ elif mode == 'Retrieval':
 		
 			render_source_processing_controls( 'Google Speech-to-Text', 'retrieval_google_speech_to_text' )
 		
-		# -------- AWS S3 Bucket
+		# -------- AWS S3 Bucket Settings
 		with st.expander( label='AWS S3 Bucket', icon='🗂️', expanded=False ):
 			st.badge( label='Information', help=cfg.AWS_BUCKET )
 			if 'aws_bucket_results' not in st.session_state:
@@ -5841,7 +5831,7 @@ elif mode == 'Retrieval':
 		
 			render_source_processing_controls( 'AWS S3 Bucket', 'retrieval_aws_s3_bucket' )
 		
-		# -------- Google Cloud Bucket
+		# -------- Google Cloud Bucket Settings
 		with st.expander( label='Google Cloud Bucket', icon='🧊', expanded=False ):
 			st.badge( label='Information', help=cfg.GOOGLE_BUCKET )
 			if 'google_bucket_results' not in st.session_state:
@@ -5963,7 +5953,7 @@ elif mode == 'Retrieval':
 		else:
 			st.caption( f'Active Source: {active_source}' )
 		
-		# -------- ArXiv
+		# -------- ArXiv Fetcher Results
 		if active_source == 'ArXiv':
 			st.markdown( 'Results' )
 			results = st.session_state.get( 'arxiv_results', [ ] )
@@ -6003,7 +5993,7 @@ elif mode == 'Retrieval':
 						else:
 							st.write( doc )
 		
-		# -------- Google Drive
+		# -------- Google Drive Fetcher Results
 		if active_source == 'Google Drive':
 			st.markdown( 'Results', help=cfg.GOOGLE_DRIVE )
 			results = st.session_state.get( 'googledrive_results', [ ] )
@@ -6046,7 +6036,7 @@ elif mode == 'Retrieval':
 						else:
 							st.write( doc )
 		
-		# -------- Wikipedia
+		# -------- Wikipedia Fetcher Results
 		if active_source == 'Wikipedia':
 			st.markdown( 'Results' )
 			results = st.session_state.get( 'wikipedia_results', [ ] )
@@ -6090,10 +6080,9 @@ elif mode == 'Retrieval':
 						else:
 							st.write( doc )
 		
-		# -------- Google Search
+		# -------- Google Search Fetcher Results
 		if active_source == 'Google Search':
 			st.markdown( 'Results' )
-			
 			if google_submit:
 				try:
 					f = GoogleSearch( )
@@ -6206,7 +6195,7 @@ elif mode == 'Retrieval':
 							with st.expander( 'Raw Item', expanded=False ):
 								st.json( item )
 		
-		# -------- Open Science
+		# -------- Open Science Fetcher Results
 		if active_source == 'Open Science':
 			st.markdown( 'Results' )
 			if openscience_submit:
@@ -6294,7 +6283,7 @@ elif mode == 'Retrieval':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- Jupyter Notebook
+		# -------- Jupyter Notebook Fetcher Results
 		if active_source == 'Jupyter Notebook':
 			
 			if jupyter_submit:
@@ -6313,7 +6302,6 @@ elif mode == 'Retrieval':
 								remove_newline=remove_newline, traceback=include_traceback ) or [ ]
 						
 						count = len( documents )
-						
 						items: list[ dict[ str, Any ] ] = [ ]
 						for i, doc in enumerate( documents, start=1 ):
 							metadata = ( doc.metadata if isinstance(
@@ -6365,7 +6353,7 @@ elif mode == 'Retrieval':
 				
 				_render_fallback_raw( result )
 		
-		# -------- Google Cloud FIle
+		# -------- Google Cloud FIle Fetcher Results
 		if active_source == 'Google Cloud File':
 			
 			if google_cloud_file_submit:
@@ -6382,7 +6370,6 @@ elif mode == 'Retrieval':
 							bucket=bucket.strip( ), blob=blob.strip( ) ) or [ ]
 						
 						count = len( documents )
-						
 						items: list[ dict[ str, Any ] ] = [ ]
 						for i, doc in enumerate( documents, start=1 ):
 							metadata = (
@@ -6431,7 +6418,7 @@ elif mode == 'Retrieval':
 			
 			_render_fallback_raw( result )
 		
-		# -------- AWS S3 File
+		# -------- AWS S3 File Fetcher Results
 		if active_source == 'AWS S3 File':
 			
 			if aws_file_submit:
@@ -6494,7 +6481,7 @@ elif mode == 'Retrieval':
 				
 				_render_fallback_raw( result )
 		
-		# -------- OneDrive
+		# -------- OneDrive Fetcher Results
 		if active_source == 'OneDrive':
 			
 			if onedrive_submit:
@@ -6567,7 +6554,7 @@ elif mode == 'Retrieval':
 				
 				_render_fallback_raw( result )
 		
-		# -------- Google STT
+		# -------- Google STT Fetcher Results
 		if active_source == 'Google Speech-to-Text':
 			
 			if google_speech_submit:
@@ -6651,7 +6638,7 @@ elif mode == 'Retrieval':
 				
 				_render_fallback_raw( result )
 		
-		# -------- AWS S3 Bucket
+		# -------- AWS S3 Bucket Fetcher Results
 		if active_source == 'AWS S3 Bucket':
 			
 			if aws_bucket_submit:
@@ -6719,7 +6706,7 @@ elif mode == 'Retrieval':
 				
 				_render_fallback_raw( result )
 		
-		# -------- Google Cloud Bucket
+		# -------- Google Cloud Bucket Fetcher Results
 		if active_source == 'Google Cloud Bucket':
 			
 			if google_bucket_submit:
@@ -6814,7 +6801,6 @@ elif mode == 'Geospatial':
 	st.session_state.setdefault( 'geospatial_active_source', '' )
 	st.session_state.setdefault( 'geospatial_documents', [ ] )
 	st.session_state.setdefault( 'geospatial_raw_result', None )
-	
 	def _build_geospatial_documents( source: str, result: Any ) -> List[ Document ]:
 		"""Build record-oriented documents from a Geospatial provider result."""
 		return build_source_documents( mode_name='Geospatial', source_name=source, result=result )
@@ -6839,12 +6825,11 @@ elif mode == 'Geospatial':
 		return documents
 	
 	st.subheader( '📡 Geospatial & Weather' )
-	
 	st.divider( )
 	left, right = st.columns( [ 0.4, 0.6 ], gap='xxsmall', border=True )
 	with left:
 		
-		# ------ Geocoding
+		# ------ Geocoding Settings
 		with st.expander( label='Geocoding', icon='📍', expanded=False ):
 			if 'googlegeocoding_results' not in st.session_state:
 				st.session_state[ 'googlegeocoding_results' ] = { }
@@ -6956,7 +6941,7 @@ elif mode == 'Geospatial':
 
 			render_source_processing_controls( 'Geocoding', 'api_geocoding' )
 		
-		# ------ Google Maps
+		# ------ Google Maps Settings
 		with st.expander( label='Google Maps', icon='🗺️', expanded=False ):
 			GOOGLEMAPS_MODES = [ 'geocode_location', 'geocode_coordinates', 'validate_address',
 					'request_directions' ]
@@ -7096,7 +7081,7 @@ elif mode == 'Geospatial':
 		
 			render_source_processing_controls( 'Google Maps', 'api_google_maps' )
 		
-		# ------ Google Weather
+		# ------ Google Weather Settings
 		with st.expander( label='Google Weather', icon='🌤️', expanded=False ):
 			GOOGLEWEATHER_MODES = [ 'current', 'hourly_forecast', 'daily_forecast',
 					'hourly_history', 'alerts' ]
@@ -7209,7 +7194,7 @@ elif mode == 'Geospatial':
 		
 			render_source_processing_controls( 'Google Weather', 'api_google_weather' )
 		
-		# ------ Open Weather
+		# ------ Open Weather Settings
 		with st.expander( label='Open Weather', icon='🌦️', expanded=False ):
 			if 'openweather_results' not in st.session_state:
 				st.session_state[ 'openweather_results' ] = { }
@@ -7278,7 +7263,7 @@ elif mode == 'Geospatial':
 		
 			render_source_processing_controls( 'Open Weather', 'api_open_weather' )
 		
-		# ------ Historical Weather
+		# ------ Historical Weather Settings
 		with st.expander( label='Historical Weather', icon='📈', expanded=False ):
 			if 'historicalweather_results' not in st.session_state:
 				st.session_state[ 'historicalweather_results' ] = { }
@@ -7336,7 +7321,7 @@ elif mode == 'Geospatial':
 		
 			render_source_processing_controls( 'Historical Weather', 'api_historical_weather' )
 		
-		# ------ USGS Earthquakes
+		# ------ USGS Earthquakes Settings
 		with st.expander( label='USGS Earthquakes', icon='🌎', expanded=False ):
 			USGSEARTHQUAKES_MODES = [ 'feed', 'search' ]
 			USGSEARTHQUAKES_FEEDS = [ 'all_hour.geojson', 'all_day.geojson', 'all_week.geojson',
@@ -7522,7 +7507,7 @@ elif mode == 'Geospatial':
 		
 			render_source_processing_controls( 'USGS Earthquakes', 'api_usgs_earthquakes' )
 		
-		# ------ NASA Earth Observatory
+		# ------ NASA Earth Observatory Settings
 		with st.expander( label='NASA Earth Observatory', icon='🛰️', expanded=False ):
 			if 'earthobservatory_results' not in st.session_state:
 				st.session_state[ 'earthobservatory_results' ] = { }
@@ -7617,7 +7602,7 @@ elif mode == 'Geospatial':
 		
 			render_source_processing_controls( 'NASA Earth Observatory', 'api_nasa_earth_observatory' )
 		
-		# ------ The National Map
+		# ------ The National Map Settings
 		with st.expander( label='The National Map', icon='🗺️', expanded=False ):
 			USGSTNM_MODES = [ 'products', 'datasets' ]
 			USGSTNM_PRODUCT_FORMATS = [ 'GeoTIFF', 'IMG', 'LAS', 'LAZ', 'GeoPackage', 'GeoJSON',
@@ -7752,7 +7737,7 @@ elif mode == 'Geospatial':
 		
 			render_source_processing_controls( 'The National Map', 'api_the_national_map' )
 		
-		# ------ USGS Science Base
+		# ------ USGS Science Base Settings
 		with st.expander( label='USGS Science Base', icon='🔬', expanded=False ):
 			USGSSB_MODES = [ 'items', 'item' ]
 			
@@ -7856,7 +7841,7 @@ elif mode == 'Geospatial':
 		
 			render_source_processing_controls( 'USGS Science Base', 'api_usgs_science_base' )
 		
-		# ------ Open Sky
+		# ------ Open Sky Settings
 		with st.expander( label='Open Sky', icon='✈️', expanded=False ):
 			def _clear_opensky_state( ) -> None:
 				st.session_state[ 'opensky_results' ] = { }
@@ -8000,7 +7985,7 @@ elif mode == 'Geospatial':
 		else:
 			st.caption( f'Active Source: {active_source}' )
 		
-		# -------- Geocoding
+		# -------- Geocoding Results
 		if active_source == 'Geocoding':
 			st.markdown( 'Results' )
 			if googlegeocoding_submit:
@@ -8019,13 +8004,11 @@ elif mode == 'Geospatial':
 					
 					st.session_state[ 'googlegeocoding_results' ] = result or { }
 					st.rerun( )
-				
 				except Exception as exc:
 					st.error( 'Google Geocoding request failed.' )
 					st.exception( exc )
 			
 			result = st.session_state.get( 'googlegeocoding_results', { } )
-			
 			if not result:
 				st.text( 'No results.' )
 			else:
@@ -8035,7 +8018,6 @@ elif mode == 'Geospatial':
 						'status': result.get( 'status', '' ), } )
 				
 				results_list = result.get( 'results', [ ] ) if isinstance( result, dict ) else [ ]
-				
 				if not results_list:
 					st.info( 'No geocoding results returned.' )
 				else:
@@ -8085,7 +8067,7 @@ elif mode == 'Geospatial':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- Google Maps
+		# -------- Google Maps Results
 		if active_source == 'Google Maps':
 			st.markdown( 'Results' )
 			if googlemaps_submit:
@@ -8219,7 +8201,7 @@ elif mode == 'Geospatial':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- Google Weather
+		# -------- Google Weather Results
 		if active_source == 'Google Weather':
 			st.markdown( 'Results' )
 			if gw_submit:
@@ -8249,7 +8231,6 @@ elif mode == 'Geospatial':
 					
 					st.session_state[ 'googleweather_results' ] = result or { }
 					st.rerun( )
-				
 				except Exception as exc:
 					st.error( 'Google Weather request failed.' )
 					st.exception( exc )
@@ -8315,7 +8296,7 @@ elif mode == 'Geospatial':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- Open Weather
+		# -------- Open Weather Results
 		if active_source == 'Open Weather':
 			if openweather_submit:
 				try:
@@ -8328,7 +8309,6 @@ elif mode == 'Geospatial':
 					
 					st.session_state[ 'openweather_results' ] = result or { }
 					st.rerun( )
-				
 				except Exception as exc:
 					st.error( 'Open Weather request failed.' )
 					st.exception( exc )
@@ -8373,7 +8353,7 @@ elif mode == 'Geospatial':
 				if message:
 					st.info( message )
 		
-		# -------- Historical Weather
+		# -------- Historical Weather Results
 		if active_source == 'Historical Weather':
 			if historicalweather_submit:
 				try:
@@ -8385,7 +8365,6 @@ elif mode == 'Geospatial':
 					
 					st.session_state[ 'historicalweather_results' ] = result or { }
 					st.rerun( )
-				
 				except Exception as exc:
 					st.error( 'Historical Weather request failed.' )
 					st.exception( exc )
@@ -8430,7 +8409,7 @@ elif mode == 'Geospatial':
 				if message:
 					st.info( message )
 		
-		# -------- USGS Earthquakes
+		# -------- USGS Earthquakes Results
 		if active_source == 'USGS Earthquakes':
 			if usgseq_submit:
 				try:
@@ -8523,7 +8502,6 @@ elif mode == 'Geospatial':
 				if rows:
 					st.markdown( '#### Earthquake Events' )
 					df_usgsearthquakes = pd.DataFrame( rows )
-					
 					if not df_usgsearthquakes.empty:
 						st.data_editor( df_usgsearthquakes, use_container_width=True, hide_index=True )
 						
@@ -8581,7 +8559,7 @@ elif mode == 'Geospatial':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- Earth Observatory
+		# -------- Earth Observatory Results
 		if active_source == 'NASA Earth Observatory':
 			if earth_submit:
 				try:
@@ -8640,12 +8618,12 @@ elif mode == 'Geospatial':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- USGS The National Map
+		# -------- USGS The National Map Results
 		if active_source == 'The National Map':
 			if usgstnm_submit:
 				try:
 					clean_bbox = _validate_usgstnm_bbox( usgstnm_bbox )
-					clean_product_formats = ','.join( usgstnm_prod_formats or [ ]
+					clean_product_formats = ','.join( usgstnm_prod_formats or [ ] )
 					f = USGSTheNationalMap( )
 					result = f.fetch( mode=str( usgstnm_mode ),
 						dataset=str( usgstnm_dataset ).strip( ), q=str( usgstnm_q ).strip( ),
@@ -8726,7 +8704,7 @@ elif mode == 'Geospatial':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- USGS ScienceBase
+		# -------- USGS ScienceBase Results
 		if active_source == 'USGS Science Base':
 			if usgssb_submit:
 				try:
@@ -8795,8 +8773,7 @@ elif mode == 'Geospatial':
 						st.data_editor( df_usgssb, use_container_width=True, hide_index=True )
 						top_rows = rows[ : min( 10, len( rows ) ) ]
 						for idx, item in enumerate( top_rows, start=1 ):
-							label = item.get( 'Title', '' ) or item.get( 'Id', '' ) or f'Record {idx}')
-							
+							label = item.get( 'Title', '' ) or item.get( 'Id', '' ) or f'Record {idx}'
 							with st.expander( f'Record {idx}: {label}', expanded=False ):
 								left_c, right_c = st.columns( 2 )
 								with left_c:
@@ -8837,7 +8814,7 @@ elif mode == 'Geospatial':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- Open Sky
+		# -------- Open Sky Results
 		if active_source == 'Open Sky':
 			if opensky_submit:
 				try:
@@ -8921,7 +8898,6 @@ elif mode == 'Environmental':
 	st.session_state.setdefault( 'environmental_active_source', '' )
 	st.session_state.setdefault( 'environmental_documents', [ ] )
 	st.session_state.setdefault( 'environmental_raw_result', None )
-	
 	def _build_environmental_documents( source: str, result: Any ) -> List[ Document ]:
 		"""Build record-oriented documents from a Environmental provider result."""
 		return build_source_documents( mode_name='Environmental', source_name=source, result=result )
@@ -8950,9 +8926,7 @@ elif mode == 'Environmental':
 	left, right = st.columns( [ 0.4, 0.6 ], gap='xxsmall', border=True )
 	with left:
 		
-		# ----------------------------
-		# -------- Expander Air Now
-		# ----------------------------
+		# -------- Air Now Settings
 		with st.expander( label='Air Now', icon='🌫️', expanded=False ):
 			if 'airnow_results' not in st.session_state:
 				st.session_state[ 'airnow_results' ] = { }
@@ -9032,9 +9006,7 @@ elif mode == 'Environmental':
 
 			render_source_processing_controls( 'Air Now', 'api_air_now' )
 		
-		# ----------------------------
-		# -------- Expander NOAA Climate Data
-		# ----------------------------
+		# -------- NOAA Climate Data Settings
 		with st.expander( label='NOAA Climate Data', icon='🌡️', expanded=False ):
 			CLIMATEDATA_MODES = [ 'datasets', 'data' ]
 			CLIMATEDATA_DATASETS = [ 'daily-summaries', 'global-summary-of-the-day',
@@ -9163,9 +9135,7 @@ elif mode == 'Environmental':
 
 			render_source_processing_controls( 'NOAA Climate Data', 'api_noaa_climate_data' )
 		
-		# ----------------------------
-		# -------- Expander NASA EONET
-		# ----------------------------
+		# -------- NASA EONET Settings
 		with st.expander( label='NASA EONET', icon='🌎', expanded=False ):
 			EONET_MODES = [ 'events', 'categories' ]
 			EONET_STATUSES = [ 'open', 'closed', 'all' ]
@@ -9259,42 +9229,55 @@ elif mode == 'Environmental':
 				clear_if_active( 'NASA EONET' )
 				st.session_state[ 'eonet_clear_request' ] = False
 			
-			eonet_mode = st.selectbox( 'Mode', options=EONET_MODES, index=EONET_MODES.index( st.session_state.get( 'eonet_mode', 'events' ) ), key='eonet_mode' )
+			eonet_mode = st.selectbox( 'Mode', options=EONET_MODES,
+				index=EONET_MODES.index( st.session_state.get( 'eonet_mode', 'events' ) ),
+				key='eonet_mode' )
 			
-			eonet_status = st.selectbox( 'Status', options=EONET_STATUSES, index=EONET_STATUSES.index( st.session_state.get( 'eonet_status', 'open' ) ), key='eonet_status', disabled=(
-						eonet_mode != 'events') )
+			eonet_status = st.selectbox( 'Status', options=EONET_STATUSES,
+				index=EONET_STATUSES.index( st.session_state.get( 'eonet_status', 'open' ) ),
+				key='eonet_status', disabled=( eonet_mode != 'events') )
 			
 			filter_c1, filter_c2 = st.columns( 2 )
 			with filter_c1:
-				eonet_source = st.text_input( 'Source', value=st.session_state.get( 'eonet_source', '' ), key='eonet_source', disabled=(
-							eonet_mode != 'events'), placeholder='Optional source ID' )
+				eonet_source = st.text_input( 'Source',
+					value=st.session_state.get( 'eonet_source', '' ),
+					key='eonet_source', disabled=( eonet_mode != 'events'),
+					placeholder='Optional source ID' )
 			
 			with filter_c2:
-				eonet_category = st.text_input( 'Category', value=st.session_state.get( 'eonet_category', '' ), key='eonet_category', disabled=(
-							eonet_mode != 'events'), placeholder='Optional category ID' )
+				eonet_category = st.text_input( 'Category',
+					value=st.session_state.get( 'eonet_category', '' ), key='eonet_category',
+					disabled=( eonet_mode != 'events'), placeholder='Optional category ID' )
 			
 			count_c1, count_c2 = st.columns( 2 )
 			with count_c1:
-				eonet_limit = st.number_input( 'Limit', min_value=1, max_value=500, value=int( st.session_state.get( 'eonet_limit', 25 ) ), step=1, key='eonet_limit', disabled=(
-							eonet_mode != 'events') )
+				eonet_limit = st.number_input( 'Limit', min_value=1, max_value=500,
+					value=int( st.session_state.get( 'eonet_limit', 25 ) ), step=1,
+					key='eonet_limit', disabled=( eonet_mode != 'events') )
 			
 			with count_c2:
-				eonet_days = st.number_input( 'Days', min_value=1, max_value=3650, value=int( st.session_state.get( 'eonet_days', 30 ) ), step=1, key='eonet_days', disabled=(
-							eonet_mode != 'events') )
+				eonet_days = st.number_input( 'Days', min_value=1, max_value=3650,
+					value=int( st.session_state.get( 'eonet_days', 30 ) ), step=1, key='eonet_days',
+					disabled=( eonet_mode != 'events') )
 			
 			date_c1, date_c2 = st.columns( 2 )
 			with date_c1:
-				eonet_start_date = st.text_input( 'Start Date', value=st.session_state.get( 'eonet_start_date', '' ), key='eonet_start_date', disabled=(
-							eonet_mode != 'events'), placeholder='YYYY-MM-DD' )
+				eonet_start_date = st.text_input( 'Start Date',
+					value=st.session_state.get( 'eonet_start_date', '' ), key='eonet_start_date',
+					disabled=( eonet_mode != 'events'), placeholder='YYYY-MM-DD' )
 			
 			with date_c2:
-				eonet_end_date = st.text_input( 'End Date', value=st.session_state.get( 'eonet_end_date', '' ), key='eonet_end_date', disabled=(
-							eonet_mode != 'events'), placeholder='YYYY-MM-DD' )
+				eonet_end_date = st.text_input( 'End Date',
+					value=st.session_state.get( 'eonet_end_date', '' ), key='eonet_end_date',
+					disabled=( eonet_mode != 'events'), placeholder='YYYY-MM-DD' )
 			
-			eonet_bbox = st.text_input( 'Bounding Box', value=st.session_state.get( 'eonet_bbox', '' ), key='eonet_bbox', disabled=(
-						eonet_mode != 'events'), placeholder='min_lon,max_lat,max_lon,min_lat' )
+			eonet_bbox = st.text_input( 'Bounding Box',
+				value=st.session_state.get( 'eonet_bbox', '' ), key='eonet_bbox',
+				disabled=( eonet_mode != 'events'), placeholder='min_lon,max_lat,max_lon,min_lat' )
 			
-			eonet_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120, value=int( st.session_state.get( 'eonet_timeout', 20 ) ), step=1, key='eonet_timeout' )
+			eonet_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120,
+				value=int( st.session_state.get( 'eonet_timeout', 20 ) ),
+				step=1, key='eonet_timeout' )
 			
 			st.caption( 'Events mode retrieves natural events. Categories mode lists the '
 			            'available EONET event categories.' )
@@ -9309,11 +9292,9 @@ elif mode == 'Environmental':
 			if eonet_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NASA EONET'
 		
-
 			render_source_processing_controls( 'NASA EONET', 'api_nasa_eonet' )
-		# ----------------------------
-		# -------- Expander EPA Envirofacts
-		# ----------------------------
+			
+		# -------- EPA Envirofacts Settings
 		with st.expander( label='EPA Envirofacts', icon='♻️', expanded=False ):
 			ENVIROFACTS_TABLES = [ 'TRI_FACILITY', 'TRI_RELEASE', 'EF_W_EMISSIONS_SOURCE_GHG' ]
 			ENVIROFACTS_STATE_CODES = [ '', 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC',
@@ -9356,15 +9337,27 @@ elif mode == 'Environmental':
 				clear_if_active( 'EPA Envirofacts' )
 				st.session_state[ 'envirofacts_clear_request' ] = False
 			
-			envirofacts_table_name = st.selectbox( 'Table', options=ENVIROFACTS_TABLES, index=ENVIROFACTS_TABLES.index( st.session_state.get( 'envirofacts_table_name', 'TRI_FACILITY' ) ), key='envirofacts_table_name' )
+			envirofacts_table_name = st.selectbox( 'Table', options=ENVIROFACTS_TABLES,
+				index=ENVIROFACTS_TABLES.index( st.session_state.get(
+					'envirofacts_table_name', 'TRI_FACILITY' ) ), key='envirofacts_table_name' )
 			
-			envirofacts_state_code = st.selectbox( 'State Code', options=ENVIROFACTS_STATE_CODES, index=ENVIROFACTS_STATE_CODES.index( st.session_state.get( 'envirofacts_state_code', '' ) ), key='envirofacts_state_code', format_func=lambda value: 'All' if value == '' else value, help='Optional state or territory filter.' )
+			envirofacts_state_code = st.selectbox( 'State Code', options=ENVIROFACTS_STATE_CODES,
+				index=ENVIROFACTS_STATE_CODES.index( st.session_state.get(
+					'envirofacts_state_code', '' ) ), key='envirofacts_state_code',
+				format_func=lambda value: 'All' if value == '' else value,
+				help='Optional state or territory filter.' )
 			
-			envirofacts_facility_name = st.text_input( 'Facility Name Prefix', value=st.session_state.get( 'envirofacts_facility_name', '' ), key='envirofacts_facility_name', placeholder='Optional facility-name prefix' )
+			envirofacts_facility_name = st.text_input( 'Facility Name Prefix',
+				value=st.session_state.get( 'envirofacts_facility_name', '' ),
+				key='envirofacts_facility_name', placeholder='Optional facility-name prefix' )
 			
-			envirofacts_limit = st.number_input( 'Limit', min_value=1, max_value=500, value=int( st.session_state.get( 'envirofacts_limit', 25 ) ), step=1, key='envirofacts_limit' )
+			envirofacts_limit = st.number_input( 'Limit', min_value=1, max_value=500,
+				value=int( st.session_state.get( 'envirofacts_limit', 25 ) ),
+				step=1, key='envirofacts_limit' )
 			
-			envirofacts_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120, value=int( st.session_state.get( 'envirofacts_timeout', 20 ) ), step=1, key='envirofacts_timeout' )
+			envirofacts_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120,
+				value=int( st.session_state.get( 'envirofacts_timeout', 20 ) ),
+				step=1, key='envirofacts_timeout' )
 			
 			st.caption( 'This first-pass Envirofacts wrapper focuses on a constrained set of '
 			            'common tables so the output remains human-readable and easy to use.' )
@@ -9374,17 +9367,15 @@ elif mode == 'Environmental':
 				envirofacts_submit = st.button( 'Submit', key='envirofacts_submit', width='stretch' )
 			
 			with btn_c2:
-				st.button( 'Clear', key='envirofacts_clear', on_click=_clear_envirofacts_state, width='stretch' )
+				st.button( 'Clear', key='envirofacts_clear',
+					on_click=_clear_envirofacts_state, width='stretch' )
 			
 			if envirofacts_submit:
 				st.session_state[ 'environmental_active_source' ] = 'EPA Envirofacts'
 		
-
 			render_source_processing_controls( 'EPA Envirofacts', 'api_epa_envirofacts' )
 		
-		# ----------------------------
-		# -------- Expander NOAA Tides & Currents
-		# ----------------------------
+		# --------Expander NOAA Tides & Currents Settings
 		with st.expander( label='NOAA Tides & Currents', icon='🌊', expanded=False ):
 			TIDESANDCURRENTS_MODES = [ 'station', 'water-level', 'tide-predictions' ]
 			TIDESANDCURRENTS_DATUMS = [ 'MLLW', 'MHHW', 'MHW', 'MTL', 'MSL', 'MLW', 'NAVD', 'STND' ]
@@ -9444,38 +9435,54 @@ elif mode == 'Environmental':
 				clear_if_active( 'NOAA Tides & Currents' )
 				st.session_state[ 'tidesandcurrents_clear_request' ] = False
 			
-			tac_mode = st.selectbox( 'Mode', options=TIDESANDCURRENTS_MODES, index=TIDESANDCURRENTS_MODES.index( st.session_state.get( 'tidesandcurrents_mode', 'water-level' ) ), key='tidesandcurrents_mode' )
+			tac_mode = st.selectbox( 'Mode', options=TIDESANDCURRENTS_MODES,
+				index=TIDESANDCURRENTS_MODES.index( st.session_state.get(
+					'tidesandcurrents_mode', 'water-level' ) ), key='tidesandcurrents_mode' )
 			
-			tac_station_id = st.text_input( 'Station ID', value=st.session_state.get( 'tidesandcurrents_station_id', '' ), key='tidesandcurrents_station_id', placeholder='Example: 8724580' )
+			tac_station_id = st.text_input( 'Station ID',
+				value=st.session_state.get( 'tidesandcurrents_station_id', '' ),
+				key='tidesandcurrents_station_id', placeholder='Example: 8724580' )
 			
 			date_c1, date_c2 = st.columns( 2 )
 			with date_c1:
-				tac_begin_date = st.date_input( 'Begin Date', value=st.session_state.get( 'tidesandcurrents_begin_date', dt.date.today( ) - dt.timedelta( days=1 ) ), key='tidesandcurrents_begin_date', disabled=(
-							tac_mode == 'station') )
+				tac_begin_date = st.date_input( 'Begin Date', value=st.session_state.get(
+					'tidesandcurrents_begin_date', dt.date.today( ) - dt.timedelta( days=1 ) ),
+					key='tidesandcurrents_begin_date', disabled=( tac_mode == 'station') )
 			
 			with date_c2:
-				tac_end_date = st.date_input( 'End Date', value=st.session_state.get( 'tidesandcurrents_end_date', dt.date.today( ) ), key='tidesandcurrents_end_date', disabled=(
-							tac_mode == 'station') )
+				tac_end_date = st.date_input( 'End Date', value=st.session_state.get(
+					'tidesandcurrents_end_date', dt.date.today( ) ),
+					key='tidesandcurrents_end_date', disabled=( tac_mode == 'station') )
 			
 			option_c1, option_c2 = st.columns( 2 )
 			with option_c1:
-				tac_datum = st.selectbox( 'Datum', options=TIDESANDCURRENTS_DATUMS, index=TIDESANDCURRENTS_DATUMS.index( st.session_state.get( 'tidesandcurrents_datum', 'MLLW' ) ), key='tidesandcurrents_datum', disabled=(
-							tac_mode == 'station') )
+				tac_datum = st.selectbox( 'Datum', options=TIDESANDCURRENTS_DATUMS,
+					index=TIDESANDCURRENTS_DATUMS.index( st.session_state.get(
+						'tidesandcurrents_datum', 'MLLW' ) ), key='tidesandcurrents_datum',
+					disabled=( tac_mode == 'station') )
 			
 			with option_c2:
-				tac_units = st.selectbox( 'Units', options=TIDESANDCURRENTS_UNITS, index=TIDESANDCURRENTS_UNITS.index( st.session_state.get( 'tidesandcurrents_units', 'metric' ) ), key='tidesandcurrents_units', disabled=(
-							tac_mode == 'station') )
+				tac_units = st.selectbox( 'Units', options=TIDESANDCURRENTS_UNITS,
+					index=TIDESANDCURRENTS_UNITS.index( st.session_state.get(
+						'tidesandcurrents_units', 'metric' ) ), key='tidesandcurrents_units',
+					disabled=( tac_mode == 'station') )
 			
 			option_c3, option_c4 = st.columns( 2 )
 			with option_c3:
-				tac_time_zone = st.selectbox( 'Time Zone', options=TIDESANDCURRENTS_TIME_ZONES, index=TIDESANDCURRENTS_TIME_ZONES.index( st.session_state.get( 'tidesandcurrents_time_zone', 'gmt' ) ), key='tidesandcurrents_time_zone', disabled=(
-							tac_mode == 'station') )
+				tac_time_zone = st.selectbox( 'Time Zone', options=TIDESANDCURRENTS_TIME_ZONES,
+					index=TIDESANDCURRENTS_TIME_ZONES.index( st.session_state.get(
+						'tidesandcurrents_time_zone', 'gmt' ) ), key='tidesandcurrents_time_zone',
+					disabled=( tac_mode == 'station') )
 			
 			with option_c4:
-				tac_interval = st.selectbox( 'Interval', options=TIDESANDCURRENTS_INTERVALS, index=TIDESANDCURRENTS_INTERVALS.index( st.session_state.get( 'tidesandcurrents_interval', 'hilo' ) ), key='tidesandcurrents_interval', disabled=(
-							tac_mode != 'tide-predictions') )
+				tac_interval = st.selectbox( 'Interval', options=TIDESANDCURRENTS_INTERVALS,
+					index=TIDESANDCURRENTS_INTERVALS.index( st.session_state.get(
+						'tidesandcurrents_interval', 'hilo' ) ), key='tidesandcurrents_interval',
+					disabled=( tac_mode != 'tide-predictions') )
 			
-			tac_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120, value=int( st.session_state.get( 'tidesandcurrents_timeout', 20 ) ), step=1, key='tidesandcurrents_timeout' )
+			tac_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120,
+				value=int( st.session_state.get( 'tidesandcurrents_timeout', 20 ) ),
+				step=1, key='tidesandcurrents_timeout' )
 			
 			st.caption( 'NOAA CO-OPS station metadata uses Station ID only. Water-level and '
 			            'tide-prediction requests require Station ID plus begin and end '
@@ -9486,17 +9493,15 @@ elif mode == 'Environmental':
 				tac_submit = st.button( 'Submit', key='tidesandcurrents_submit', width='stretch' )
 			
 			with btn_c2:
-				st.button( 'Clear', key='tidesandcurrents_clear', on_click=_clear_tidesandcurrents_state, width='stretch' )
+				st.button( 'Clear', key='tidesandcurrents_clear',
+					on_click=_clear_tidesandcurrents_state, width='stretch' )
 			
 			if tac_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NOAA Tides & Currents'
 		
-
 			render_source_processing_controls( 'NOAA Tides & Currents', 'api_noaa_tides_currents' )
 		
-		# ----------------------------
-		# -------- Expander EPA UV Index
-		# ----------------------------
+		# -------- EPA UV Index Settings
 		with st.expander( label='EPA UV Index', icon='☀️', expanded=False ):
 			UVINDEX_MODES = [ 'daily-zip', 'daily-city-state', 'hourly-zip', 'hourly-city-state' ]
 			UVINDEX_STATE_CODES = [ 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL',
@@ -9539,26 +9544,34 @@ elif mode == 'Environmental':
 				clear_if_active( 'EPA UV Index' )
 				st.session_state[ 'uvindex_clear_request' ] = False
 			
-			uvindex_mode = st.selectbox( 'Mode', options=UVINDEX_MODES, index=UVINDEX_MODES.index( st.session_state.get( 'uvindex_mode', 'daily-zip' ) ), key='uvindex_mode' )
+			uvindex_mode = st.selectbox( 'Mode', options=UVINDEX_MODES,
+				index=UVINDEX_MODES.index( st.session_state.get( 'uvindex_mode', 'daily-zip' ) ),
+				key='uvindex_mode' )
 			
-			uvindex_zip_code = st.text_input( 'Zip Code', value=st.session_state.get( 'uvindex_zip_code', '' ), key='uvindex_zip_code', disabled=(
-						uvindex_mode not in [ 'daily-zip',
-						'hourly-zip' ]), placeholder='Example: 22201' )
+			uvindex_zip_code = st.text_input( 'Zip Code', value=st.session_state.get(
+				'uvindex_zip_code', '' ), key='uvindex_zip_code',
+				disabled=(uvindex_mode not in [ 'daily-zip','hourly-zip' ]),
+				placeholder='Example: 22201' )
 			
 			city_c1, city_c2 = st.columns( 2 )
 			with city_c1:
-				uvindex_city = st.text_input( 'City', value=st.session_state.get( 'uvindex_city', '' ), key='uvindex_city', disabled=(
-							uvindex_mode not in [ 'daily-city-state',
-							'hourly-city-state' ]), placeholder='Example: Arlington' )
+				uvindex_city = st.text_input( 'City',
+					value=st.session_state.get( 'uvindex_city', '' ),
+					key='uvindex_city', disabled=(
+							uvindex_mode not in [ 'daily-city-state', 'hourly-city-state' ]),
+					placeholder='Example: Arlington' )
 			
 			with city_c2:
-				uvindex_state = st.selectbox( 'State', options=UVINDEX_STATE_CODES, index=UVINDEX_STATE_CODES.index( st.session_state.get( 'uvindex_state', 'VA' ) ), key='uvindex_state', disabled=(
+				uvindex_state = st.selectbox( 'State', options=UVINDEX_STATE_CODES,
+					index=UVINDEX_STATE_CODES.index( st.session_state.get( 'uvindex_state', 'VA' ) ),
+					key='uvindex_state', disabled=(
 							uvindex_mode not in [ 'daily-city-state', 'hourly-city-state' ]) )
 			
-			uvindex_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120, value=int( st.session_state.get( 'uvindex_timeout', 20 ) ), step=1, key='uvindex_timeout' )
+			uvindex_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120,
+				value=int( st.session_state.get( 'uvindex_timeout', 20 ) ),
+				step=1, key='uvindex_timeout' )
 			
-			st.caption( 'UV Index forecasts can be retrieved hourly or daily, by ZIP code or '
-			            'by city and state.' )
+			st.caption( 'UV Index forecasts can be retrieved by ZIP code or by city and state.' )
 			
 			btn_c1, btn_c2 = st.columns( 2 )
 			with btn_c1:
@@ -9573,9 +9586,7 @@ elif mode == 'Environmental':
 
 			render_source_processing_controls( 'EPA UV Index', 'api_epa_uv_index' )
 		
-		# ----------------------------
-		# -------- Expander Purple Air
-		# ----------------------------
+		# -------- Purple Air Settings
 		with st.expander( label='Purple Air', icon='🟣', expanded=False ):
 			PURPLEAIR_MODES = [ 'sensors', 'sensor' ]
 			PURPLEAIR_FIELD_OPTIONS = [ 'name', 'pm2.5', 'temperature', 'humidity', 'latitude',
@@ -9687,7 +9698,9 @@ elif mode == 'Environmental':
 				clear_if_active( 'Purple Air' )
 				st.session_state[ 'purpleair_clear_request' ] = False
 			
-			purpleair_mode = st.selectbox( 'Mode', options=PURPLEAIR_MODES, index=PURPLEAIR_MODES.index( st.session_state.get( 'purpleair_mode', 'sensors' ) ), key='purpleair_mode' )
+			purpleair_mode = st.selectbox( 'Mode', options=PURPLEAIR_MODES,
+				index=PURPLEAIR_MODES.index( st.session_state.get( 'purpleair_mode', 'sensors' ) ),
+				key='purpleair_mode' )
 			
 			default_fields = (
 					PURPLEAIR_SENSOR_DETAIL_DEFAULT_FIELDS if purpleair_mode == 'sensor' else PURPLEAIR_SENSOR_LIST_DEFAULT_FIELDS)
@@ -9695,50 +9708,66 @@ elif mode == 'Environmental':
 			if not st.session_state.get( 'purpleair_fields', [ ] ):
 				st.session_state[ 'purpleair_fields' ] = default_fields
 			
-			purpleair_sensor_index = st.text_input( 'Sensor Index', value=st.session_state.get( 'purpleair_sensor_index', '' ), key='purpleair_sensor_index', disabled=(
-						purpleair_mode != 'sensor'), placeholder='Example: 78307' )
+			purpleair_sensor_index = st.text_input( 'Sensor Index',
+				value=st.session_state.get( 'purpleair_sensor_index', '' ),
+				key='purpleair_sensor_index', disabled=( purpleair_mode != 'sensor'),
+				placeholder='Example: 78307' )
 			
-			purpleair_fields = st.multiselect( 'Fields', options=PURPLEAIR_FIELD_OPTIONS, default=[
-					field for field in st.session_state.get( 'purpleair_fields', default_fields ) if
-					field in PURPLEAIR_FIELD_OPTIONS ], key='purpleair_fields', help='Select only the PurpleAir fields needed for the request.' )
+			purpleair_fields = st.multiselect( 'Fields', options=PURPLEAIR_FIELD_OPTIONS,
+				default=[ field for field in st.session_state.get(
+					'purpleair_fields', default_fields ) if field in PURPLEAIR_FIELD_OPTIONS ],
+				key='purpleair_fields' )
 			
 			bbox_c1, bbox_c2 = st.columns( 2 )
 			with bbox_c1:
-				purpleair_nwlng = st.text_input( 'NW Longitude', value=st.session_state.get( 'purpleair_nwlng', '' ), key='purpleair_nwlng', disabled=(
-							purpleair_mode != 'sensors') )
+				purpleair_nwlng = st.text_input( 'NW Longitude',
+					value=st.session_state.get( 'purpleair_nwlng', '' ), key='purpleair_nwlng',
+					disabled=( purpleair_mode != 'sensors') )
 			
 			with bbox_c2:
-				purpleair_nwlat = st.text_input( 'NW Latitude', value=st.session_state.get( 'purpleair_nwlat', '' ), key='purpleair_nwlat', disabled=(
-							purpleair_mode != 'sensors') )
+				purpleair_nwlat = st.text_input( 'NW Latitude',
+					value=st.session_state.get( 'purpleair_nwlat', '' ), key='purpleair_nwlat',
+					disabled=( purpleair_mode != 'sensors') )
 			
 			bbox_c3, bbox_c4 = st.columns( 2 )
 			with bbox_c3:
-				purpleair_selng = st.text_input( 'SE Longitude', value=st.session_state.get( 'purpleair_selng', '' ), key='purpleair_selng', disabled=(
-							purpleair_mode != 'sensors') )
+				purpleair_selng = st.text_input( 'SE Longitude',
+					value=st.session_state.get( 'purpleair_selng', '' ), key='purpleair_selng',
+					disabled=( purpleair_mode != 'sensors') )
 			
 			with bbox_c4:
-				purpleair_selat = st.text_input( 'SE Latitude', value=st.session_state.get( 'purpleair_selat', '' ), key='purpleair_selat', disabled=(
-							purpleair_mode != 'sensors') )
+				purpleair_selat = st.text_input( 'SE Latitude',
+					value=st.session_state.get( 'purpleair_selat', '' ), key='purpleair_selat',
+					disabled=( purpleair_mode != 'sensors') )
 			
 			opt_c1, opt_c2 = st.columns( 2 )
 			with opt_c1:
 				location_labels = list( PURPLEAIR_LOCATION_TYPES.keys( ) )
-				current_location_label = st.session_state.get( 'purpleair_location_type_label', 'Outdoor' )
+				current_location_label = st.session_state.get(
+					'purpleair_location_type_label', 'Outdoor' )
 				
 				if current_location_label not in location_labels:
 					current_location_label = 'Outdoor'
 				
-				purpleair_location_type_label = st.selectbox( 'Location Type', options=location_labels, index=location_labels.index( current_location_label ), key='purpleair_location_type_label', disabled=(
-							purpleair_mode != 'sensors') )
+				purpleair_location_type_label = st.selectbox( 'Location Type',
+					options=location_labels, index=location_labels.index( current_location_label ),
+					key='purpleair_location_type_label', disabled=( purpleair_mode != 'sensors') )
 			
 			with opt_c2:
-				purpleair_max_age = st.number_input( 'Max Age', min_value=0, max_value=1000000, value=int( st.session_state.get( 'purpleair_max_age', 0 ) ), step=1, key='purpleair_max_age', disabled=(
-							purpleair_mode != 'sensors'), help='Maximum age filter in seconds. Use 0 to preserve broad behavior.' )
+				purpleair_max_age = st.number_input( 'Max Age', min_value=0, max_value=1000000,
+					value=int( st.session_state.get( 'purpleair_max_age', 0 ) ), step=1,
+					key='purpleair_max_age', disabled=( purpleair_mode != 'sensors'),
+					help='Maximum age filter in seconds. Use 0 to preserve broad behavior.' )
 			
-			purpleair_modified_since = st.number_input( 'Modified Since', min_value=0, max_value=2147483647, value=int( st.session_state.get( 'purpleair_modified_since', 0 ) ), step=1, key='purpleair_modified_since', disabled=(
-						purpleair_mode != 'sensors'), help='Unix timestamp filter. Use 0 to disable the filter.' )
+			purpleair_modified_since = st.number_input( 'Modified Since', min_value=0,
+				max_value=2147483647,
+				value=int( st.session_state.get( 'purpleair_modified_since', 0 ) ), step=1,
+				key='purpleair_modified_since', disabled=( purpleair_mode != 'sensors'),
+				help='Unix timestamp filter. Use 0 to disable the filter.' )
 			
-			purpleair_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120, value=int( st.session_state.get( 'purpleair_timeout', 20 ) ), step=1, key='purpleair_timeout' )
+			purpleair_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120,
+				value=int( st.session_state.get( 'purpleair_timeout', 20 ) ),
+				step=1, key='purpleair_timeout' )
 			
 			st.caption( 'PurpleAir requires an API key and uses a points system. Select only '
 			            'the fields needed for the request.' )
@@ -9748,17 +9777,15 @@ elif mode == 'Environmental':
 				purpleair_submit = st.button( 'Submit', key='purpleair_submit', width='stretch' )
 			
 			with btn_c2:
-				st.button( 'Clear', key='purpleair_clear', on_click=_clear_purpleair_state, width='stretch' )
+				st.button( 'Clear', key='purpleair_clear',
+					on_click=_clear_purpleair_state, width='stretch' )
 			
 			if purpleair_submit:
 				st.session_state[ 'environmental_active_source' ] = 'Purple Air'
 		
-
 			render_source_processing_controls( 'Purple Air', 'api_purple_air' )
 		
-		# ----------------------------
-		# -------- Expander Open Air Quality
-		# ----------------------------
+		# -------- Open Air Quality
 		with st.expander( label='Open Air Quality', icon='🌬️', expanded=False ):
 			OPENAQ_MODES = [ 'countries', 'providers', 'parameters', 'locations', 'latest',
 					'parameter_latest' ]
@@ -9828,49 +9855,65 @@ elif mode == 'Environmental':
 				clear_if_active( 'Open Air Quality' )
 				st.session_state[ 'openaq_clear_request' ] = False
 			
-			openaq_mode = st.selectbox( 'Mode', options=OPENAQ_MODES, index=OPENAQ_MODES.index( st.session_state.get( 'openaq_mode', 'locations' ) ), key='openaq_mode', help=(
+			openaq_mode = st.selectbox( 'Mode', options=OPENAQ_MODES,
+				index=OPENAQ_MODES.index( st.session_state.get( 'openaq_mode', 'locations' ) ),
+				key='openaq_mode', help=(
 				'Select one of the wrapper-supported OpenAQ v3 '
 				'modes. '
 				'Discovery modes return lookup tables; latest modes '
 				'return '
 				'measurement records.') )
 			
-			openaq_location_id = st.text_input( 'Location ID', value=st.session_state.get( 'openaq_location_id', '' ), key='openaq_location_id', disabled=(
-						openaq_mode != 'latest'), placeholder='Example: 8118' )
+			openaq_location_id = st.text_input( 'Location ID',
+				value=st.session_state.get( 'openaq_location_id', '' ), key='openaq_location_id',
+				disabled=(openaq_mode != 'latest'), placeholder='Example: 8118' )
 			
-			openaq_parameter_id = st.text_input( 'Parameter ID', value=st.session_state.get( 'openaq_parameter_id', '' ), key='openaq_parameter_id', disabled=(
-						openaq_mode != 'parameter_latest'), placeholder='Example: 2' )
+			openaq_parameter_id = st.text_input( 'Parameter ID',
+				value=st.session_state.get( 'openaq_parameter_id', '' ), key='openaq_parameter_id',
+				disabled=(openaq_mode != 'parameter_latest'), placeholder='Example: 2' )
 			
-			openaq_country_id = st.text_input( 'Country ID', value=st.session_state.get( 'openaq_country_id', '' ), key='openaq_country_id', disabled=(
-						openaq_mode != 'locations'), placeholder='Optional numeric country ID' )
+			openaq_country_id = st.text_input( 'Country ID',
+				value=st.session_state.get( 'openaq_country_id', '' ), key='openaq_country_id',
+				disabled=( openaq_mode != 'locations'), placeholder='Optional numeric country ID' )
 			
-			openaq_coordinates = st.text_input( 'Coordinates', value=st.session_state.get( 'openaq_coordinates', '' ), key='openaq_coordinates', disabled=(
-						openaq_mode != 'locations'), placeholder='latitude,longitude' )
+			openaq_coordinates = st.text_input( 'Coordinates',
+				value=st.session_state.get( 'openaq_coordinates', '' ),
+				key='openaq_coordinates', disabled=( openaq_mode != 'locations'),
+				placeholder='latitude,longitude' )
 			
-			openaq_radius = st.number_input( 'Radius (meters)', min_value=1, max_value=500000, value=int( st.session_state.get( 'openaq_radius', 25000 ) ), step=1, key='openaq_radius', disabled=(
-						openaq_mode != 'locations') )
+			openaq_radius = st.number_input( 'Radius (meters)', min_value=1, max_value=500000,
+				value=int( st.session_state.get( 'openaq_radius', 25000 ) ), step=1,
+				key='openaq_radius', disabled=( openaq_mode != 'locations') )
 			
 			filter_c1, filter_c2 = st.columns( 2 )
 			with filter_c1:
-				openaq_providers_id = st.text_input( 'Providers ID', value=st.session_state.get( 'openaq_providers_id', '' ), key='openaq_providers_id', disabled=(
-							openaq_mode not in [ 'countries',
-							'locations' ]), placeholder='Optional provider ID' )
+				openaq_providers_id = st.text_input( 'Providers ID',
+					value=st.session_state.get( 'openaq_providers_id', '' ),
+					key='openaq_providers_id',
+					disabled=( openaq_mode not in [ 'countries', 'locations' ]),
+					placeholder='Optional provider ID' )
 			
 			with filter_c2:
-				openaq_parameters_id = st.text_input( 'Parameters ID', value=st.session_state.get( 'openaq_parameters_id', '' ), key='openaq_parameters_id', disabled=(
-							openaq_mode not in [ 'countries',
-							'locations' ]), placeholder='Optional parameter ID' )
+				openaq_parameters_id = st.text_input( 'Parameters ID',
+					value=st.session_state.get( 'openaq_parameters_id', '' ),
+					key='openaq_parameters_id',
+					disabled=( openaq_mode not in [ 'countries', 'locations' ]),
+					placeholder='Optional parameter ID' )
 			
 			page_c1, page_c2 = st.columns( 2 )
 			with page_c1:
-				openaq_limit = st.number_input( 'Limit', min_value=1, max_value=500, value=int( st.session_state.get( 'openaq_limit', 25 ) ), step=1, key='openaq_limit', disabled=(
-							openaq_mode == 'latest') )
+				openaq_limit = st.number_input( 'Limit', min_value=1, max_value=500,
+					value=int( st.session_state.get( 'openaq_limit', 25 ) ), step=1,
+					key='openaq_limit', disabled=( openaq_mode == 'latest') )
 			
 			with page_c2:
-				openaq_page = st.number_input( 'Page', min_value=1, max_value=10000, value=int( st.session_state.get( 'openaq_page', 1 ) ), step=1, key='openaq_page', disabled=(
-							openaq_mode == 'latest') )
+				openaq_page = st.number_input( 'Page', min_value=1, max_value=10000,
+					value=int( st.session_state.get( 'openaq_page', 1 ) ), step=1,
+					key='openaq_page', disabled=( openaq_mode == 'latest') )
 			
-			openaq_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120, value=int( st.session_state.get( 'openaq_timeout', 20 ) ), step=1, key='openaq_timeout' )
+			openaq_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120,
+				value=int( st.session_state.get( 'openaq_timeout', 20 ) ),
+				step=1, key='openaq_timeout' )
 			
 			st.caption( 'OpenAQ v3 requires an API key. Discovery modes return countries, '
 			            'providers, parameters, or locations. Latest modes retrieve current '
@@ -9886,12 +9929,9 @@ elif mode == 'Environmental':
 			if openaq_submit:
 				st.session_state[ 'environmental_active_source' ] = 'Open Air Quality'
 		
-
 			render_source_processing_controls( 'Open Air Quality', 'api_open_air_quality' )
 		
-		# ----------------------------
-		# -------- Expander NASA FIRMS
-		# ----------------------------
+		# -------- NASA FIRMS Settings
 		with st.expander( label='NASA FIRMS', icon='🔥', expanded=False ):
 			FIRMS_MODES = [ 'area', 'data-availability' ]
 			FIRMS_SOURCES = [ 'LANDSAT_NRT', 'MODIS_NRT', 'MODIS_SP', 'VIIRS_NOAA20_NRT',
@@ -9974,24 +10014,35 @@ elif mode == 'Environmental':
 				clear_if_active( 'NASA FIRMS' )
 				st.session_state[ 'firms_clear_request' ] = False
 			
-			firms_mode = st.selectbox( 'Mode', options=FIRMS_MODES, index=FIRMS_MODES.index( st.session_state.get( 'firms_mode', 'area' ) ), key='firms_mode' )
+			firms_mode = st.selectbox( 'Mode', options=FIRMS_MODES,
+				index=FIRMS_MODES.index( st.session_state.get( 'firms_mode', 'area' ) ),
+				key='firms_mode' )
 			
-			firms_source = st.selectbox( 'Source', options=FIRMS_SOURCES, index=FIRMS_SOURCES.index( st.session_state.get( 'firms_source', 'VIIRS_SNPP_NRT' ) ), key='firms_source', disabled=(
-						firms_mode != 'area') )
+			firms_source = st.selectbox( 'Source', options=FIRMS_SOURCES,
+				index=FIRMS_SOURCES.index( st.session_state.get( 'firms_source', 'VIIRS_SNPP_NRT' ) ),
+				key='firms_source', disabled=( firms_mode != 'area') )
 			
-			firms_area_coordinates = st.text_input( 'Area Coordinates', value=st.session_state.get( 'firms_area_coordinates', 'world' ), key='firms_area_coordinates', disabled=(
-						firms_mode != 'area'), placeholder='west,south,east,north or world' )
+			firms_area_coordinates = st.text_input( 'Area Coordinates',
+				value=st.session_state.get( 'firms_area_coordinates', 'world' ),
+				key='firms_area_coordinates', disabled=( firms_mode != 'area'),
+				placeholder='west,south,east,north or world' )
 			
-			firms_day_range = st.number_input( 'Day Range', min_value=1, max_value=5, value=int( st.session_state.get( 'firms_day_range', 1 ) ), step=1, key='firms_day_range', disabled=(
-						firms_mode != 'area'), help='NASA FIRMS Area API supports 1 through 5 days per request.' )
+			firms_day_range = st.number_input( 'Day Range', min_value=1, max_value=5,
+				value=int( st.session_state.get( 'firms_day_range', 1 ) ), step=1,
+				key='firms_day_range', disabled=( firms_mode != 'area'),
+				help='NASA FIRMS Area API supports 1 through 5 days per request.' )
 			
-			firms_date = st.text_input( 'Date', value=st.session_state.get( 'firms_date', '' ), key='firms_date', disabled=(
-						firms_mode != 'area'), placeholder='YYYY-MM-DD or blank for most recent' )
+			firms_date = st.text_input( 'Date', value=st.session_state.get( 'firms_date', '' ),
+				key='firms_date', disabled=( firms_mode != 'area'),
+				placeholder='YYYY-MM-DD or blank for most recent' )
 			
-			firms_sensor = st.selectbox( 'Sensor', options=FIRMS_SENSORS, index=FIRMS_SENSORS.index( st.session_state.get( 'firms_sensor', 'ALL' ) ), key='firms_sensor', disabled=(
-						firms_mode != 'data-availability') )
+			firms_sensor = st.selectbox( 'Sensor', options=FIRMS_SENSORS,
+				index=FIRMS_SENSORS.index( st.session_state.get( 'firms_sensor', 'ALL' ) ),
+				key='firms_sensor', disabled=( firms_mode != 'data-availability') )
 			
-			firms_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120, value=int( st.session_state.get( 'firms_timeout', 20 ) ), step=1, key='firms_timeout' )
+			firms_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120,
+				value=int( st.session_state.get( 'firms_timeout', 20 ) ),
+				step=1, key='firms_timeout' )
 			
 			st.caption( 'NASA FIRMS requires a MAP_KEY in FIRMS_MAP_KEY or '
 			            'NASA_FIRMS_MAP_KEY. '
@@ -10008,12 +10059,9 @@ elif mode == 'Environmental':
 			if firms_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NASA FIRMS'
 		
-
 			render_source_processing_controls( 'NASA FIRMS', 'api_nasa_firms' )
 		
-		# ----------------------------
-		# -------- Expander USGS Water Data
-		# ----------------------------
+		# -------- USGS Water Data Settings
 		with st.expander( label='USGS Water Data', icon='💧', expanded=False ):
 			USGSWATERDATA_MODES = [ 'monitoring-locations', 'time-series-metadata',
 					'latest-continuous', 'latest-daily' ]
@@ -10039,13 +10087,16 @@ elif mode == 'Environmental':
 			if 'usgswaterdata_clear_request' not in st.session_state:
 				st.session_state[ 'usgswaterdata_clear_request' ] = False
 			
-			if st.session_state.get( 'usgswaterdata_mode', 'monitoring-locations' ) not in USGSWATERDATA_MODES:
+			if st.session_state.get( 'usgswaterdata_mode',
+					'monitoring-locations' ) not in USGSWATERDATA_MODES:
 				st.session_state[ 'usgswaterdata_mode' ] = 'monitoring-locations'
 			
-			if st.session_state.get( 'usgswaterdata_state_code', '' ) not in USGSWATERDATA_STATE_CODES:
+			if st.session_state.get( 'usgswaterdata_state_code',
+					'' ) not in USGSWATERDATA_STATE_CODES:
 				st.session_state[ 'usgswaterdata_state_code' ] = ''
 			
-			if st.session_state.get( 'usgswaterdata_site_type', '' ) not in USGSWATERDATA_SITE_TYPES:
+			if st.session_state.get( 'usgswaterdata_site_type',
+					'' ) not in USGSWATERDATA_SITE_TYPES:
 				st.session_state[ 'usgswaterdata_site_type' ] = ''
 			
 			if 'usgswaterdata_monitoring_location_id' not in st.session_state:
@@ -10097,13 +10148,13 @@ elif mode == 'Environmental':
 			with meta_c2:
 				usgswd_county_code = st.text_input( 'County Code',
 					value=st.session_state.get( 'usgswaterdata_county_code', '' ),
-					key='usgswaterdata_county_code', disabled=(usgswd_mode != 'monitoring-locations'),
+					key='usgswaterdata_county_code',
+					disabled=(usgswd_mode != 'monitoring-locations'),
 					placeholder='Optional county code' )
 			
 			usgswd_site_type = st.selectbox( 'Site Type', options=USGSWATERDATA_SITE_TYPES,
-				index=USGSWATERDATA_SITE_TYPES.index(
-					st.session_state.get( 'usgswaterdata_site_type', '' ) ),
-				key='usgswaterdata_site_type',
+				index=USGSWATERDATA_SITE_TYPES.index( st.session_state.get(
+					'usgswaterdata_site_type', '' ) ), key='usgswaterdata_site_type',
 				disabled=(usgswd_mode != 'monitoring-locations'),
 				format_func=lambda value: 'All' if value == '' else value,
 				help='USGS site type code, such as ST for stream or GW for well.' )
@@ -10148,15 +10199,13 @@ elif mode == 'Environmental':
 		else:
 			st.caption( f'Active Source: {active_source}' )
 		
-		# -------- Air Now
+		# -------- Air Now Results
 		if active_source == 'Air Now':
 			if airnow_submit:
 				try:
 					f = AirNow( )
-					
 					latitude_value = None
 					longitude_value = None
-					
 					if str( airnow_latitude or '' ).strip( ):
 						latitude_value = float( airnow_latitude )
 					
@@ -10170,18 +10219,15 @@ elif mode == 'Environmental':
 					
 					st.session_state[ 'airnow_results' ] = result or { }
 					st.rerun( )
-				
 				except Exception as exc:
 					st.error( 'AirNow request failed.' )
 					st.exception( exc )
 			
 			result = st.session_state.get( 'airnow_results', { } )
-			
 			if not result:
 				st.text( 'No results.' )
 			else:
 				meta_c1, meta_c2 = st.columns( 2 )
-				
 				with meta_c1:
 					if 'mode' in result:
 						st.markdown( f"**Mode:** {result.get( 'mode', '' )}" )
@@ -10217,7 +10263,6 @@ elif mode == 'Environmental':
 					
 					reporting_area = str( summary.get( 'reporting_area', '' ) or '' )
 					dominant_parameter = str( summary.get( 'dominant_parameter', '' ) or '' )
-					
 					if reporting_area:
 						st.markdown( f"**Reporting Area:** {reporting_area}" )
 					if dominant_parameter:
@@ -10232,16 +10277,13 @@ elif mode == 'Environmental':
 				if rows:
 					st.markdown( '#### Air Quality Results' )
 					df_airnow = pd.DataFrame( rows )
-					
 					if not df_airnow.empty:
 						st.data_editor( df_airnow, use_container_width=True, hide_index=True )
-						
 						top_rows = rows[ : min( 10, len( rows ) ) ]
 						for idx, item in enumerate( top_rows, start=1 ):
 							label = str( item.get( 'Reporting Area', '' ) or f'Record {idx}' )
 							aqi = item.get( 'AQI', '' )
 							parameter = str( item.get( 'Parameter Name', '' ) or '' )
-							
 							with st.expander( f'Record {idx}: AQI {aqi} - {label} - {parameter}',
 									expanded=False ):
 								left_c, right_c = st.columns( 2 )
@@ -10275,7 +10317,7 @@ elif mode == 'Environmental':
 			
 			_promote_environmental_result( source='Air Now', result=result )
 		
-		# -------- NOAA Climate Data
+		# -------- NOAA Climate Data Results
 		if active_source == 'NOAA Climate Data':
 			if climatedata_submit:
 				try:
@@ -10298,13 +10340,11 @@ elif mode == 'Environmental':
 					
 					st.session_state[ 'climatedata_results' ] = result or { }
 					st.rerun( )
-				
 				except Exception as exc:
 					st.error( 'NOAA Climate Data request failed.' )
 					st.exception( exc )
 			
 			result = st.session_state.get( 'climatedata_results', { } )
-			
 			if not result:
 				st.text( 'No results.' )
 			else:
@@ -10325,7 +10365,6 @@ elif mode == 'Environmental':
 				summary = result.get( 'summary', { } ) or { }
 				if summary:
 					st.markdown( '#### Result Summary' )
-					
 					sum_c1, sum_c2, sum_c3 = st.columns( 3 )
 					with sum_c1:
 						st.metric( 'Count', int( summary.get( 'count', 0 ) or 0 ) )
@@ -10355,7 +10394,6 @@ elif mode == 'Environmental':
 					df_climatedata = pd.DataFrame( rows )
 					if not df_climatedata.empty:
 						st.data_editor( df_climatedata, use_container_width=True, hide_index=True )
-						
 						top_rows = rows[ : min( 10, len( rows ) ) ]
 						for idx, item in enumerate( top_rows, start=1 ):
 							label = str( item.get( 'Title', '' ) or item.get( 'Station', '' ) \
@@ -10373,7 +10411,7 @@ elif mode == 'Environmental':
 			
 			_promote_environmental_result( source='NOAA Climate Data', result=result )
 		
-		# -------- NASA EONET
+		# -------- NASA EONET Results
 		if active_source == 'NASA EONET':
 			if eonet_submit:
 				try:
@@ -10676,7 +10714,7 @@ elif mode == 'Environmental':
 			
 			_promote_environmental_result( source='NOAA Tides & Currents', result=result )
 		
-		# -------- EPA UV Index
+		# -------- EPA UV Index Results
 		if active_source == 'EPA UV Index':
 			if uvindex_submit:
 				try:
@@ -10781,7 +10819,7 @@ elif mode == 'Environmental':
 			
 			_promote_environmental_result( source='EPA UV Index', result=result )
 		
-		# -------- Purple Air
+		# -------- Purple Air Results
 		if active_source == 'Purple Air':
 			if purpleair_submit:
 				try:
@@ -11023,12 +11061,11 @@ elif mode == 'Environmental':
 			
 			_promote_environmental_result( source='Open Air Quality', result=result )
 		
-		# -------- NASA FIRMS
+		# -------- NASA FIRMS Results
 		if active_source == 'NASA FIRMS':
 			if firms_submit:
 				try:
 					clean_area_coordinates = _validate_firms_area_coordinates( firms_area_coordinates )
-					
 					clean_date = str( firms_date or '' ).strip( )
 					if clean_date:
 						dt.datetime.strptime( clean_date, '%Y-%m-%d' )
@@ -11040,13 +11077,11 @@ elif mode == 'Environmental':
 					
 					st.session_state[ 'firms_results' ] = result or { }
 					st.rerun( )
-				
 				except Exception as exc:
 					st.error( 'NASA FIRMS request failed.' )
 					st.exception( exc )
 			
 			result = st.session_state.get( 'firms_results', { } )
-			
 			if not result:
 				st.text( 'No results.' )
 			else:
@@ -11102,7 +11137,6 @@ elif mode == 'Environmental':
 					
 					if not df_firms.empty:
 						st.data_editor( df_firms, use_container_width=True, hide_index=True )
-						
 						map_rows = [ ]
 						for item in rows:
 							latitude = (
@@ -11120,7 +11154,8 @@ elif mode == 'Environmental':
 						
 						top_rows = rows[ : min( 10, len( rows ) ) ]
 						for idx, item in enumerate( top_rows, start=1 ):
-							label = str( item.get( 'acq_date', '' ) or item.get( 'data_id', '' ) or item.get( 'sensor', '' ) or f'Record {idx}' )
+							label = str( item.get( 'acq_date', '' ) or item.get( 'data_id',
+								'' ) or item.get( 'sensor', '' ) or f'Record {idx}' )
 							
 							with st.expander( f'Record {idx}: {label}', expanded=False ):
 								st.json( item )
@@ -11134,19 +11169,18 @@ elif mode == 'Environmental':
 			
 			_promote_environmental_result( source='NASA FIRMS', result=result )
 		
-		# -------- USGS Water Data
+		# -------- USGS Water Data Results
 		if active_source == 'USGS Water Data':
 			if usgswd_submit:
 				try:
 					if usgswd_mode in [ 'time-series-metadata', 'latest-continuous',
 							'latest-daily' ]:
 						if not str( usgswd_monitoring_location_id or '' ).strip( ):
-							raise ValueError( 'Monitoring Location ID is required for time-series '
-							                  'metadata and latest-value modes.' )
+							raise ValueError( 'Monitoring Location ID is required.' )
 					
 					if str( usgswd_parameter_code or '' ).strip( ):
 						if not re.fullmatch( r'\d{5}', str( usgswd_parameter_code ).strip( ) ):
-							raise ValueError( 'Parameter Code must be a 5-digit USGS parameter code.' )
+							raise ValueError( 'Parameter Code must be a 5-digit USGS code.' )
 					
 					f = USGSWaterData( )
 					result = f.fetch( mode=str( usgswd_mode ),
@@ -11165,12 +11199,10 @@ elif mode == 'Environmental':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'usgswaterdata_results', { } )
-			
 			if not result:
 				st.text( 'No results.' )
 			else:
 				meta_c1, meta_c2 = st.columns( 2 )
-				
 				with meta_c1:
 					if 'mode' in result:
 						st.markdown( f"**Mode:** {result.get( 'mode', '' )}" )
@@ -11188,9 +11220,7 @@ elif mode == 'Environmental':
 				summary = result.get( 'summary', { } ) or { }
 				if summary:
 					st.markdown( '#### Result Summary' )
-					
 					sum_c1, sum_c2, sum_c3 = st.columns( 3 )
-					
 					with sum_c1:
 						st.metric( 'Count', int( summary.get( 'count', 0 ) or 0 ) )
 					
@@ -11221,16 +11251,15 @@ elif mode == 'Environmental':
 				if rows:
 					st.markdown( '#### USGS Water Data Results' )
 					df_usgswaterdata = pd.DataFrame( rows )
-					
 					if not df_usgswaterdata.empty:
-						st.data_editor( df_usgswaterdata, use_container_width=True, hide_index=True )
-						
+						st.data_editor( df_usgswaterdata,
+							use_container_width=True, hide_index=True )
 						map_rows = [ ]
 						for item in rows:
-							latitude = (
-										item.get( 'Latitude', None ) or item.get( 'lat', None ) or item.get( 'latitude', None ))
-							longitude = (
-										item.get( 'Longitude', None ) or item.get( 'lon', None ) or item.get( 'longitude', None ))
+							latitude = ( item.get( 'Latitude', None ) or item.get( 'lat', None ) or
+									item.get( 'latitude', None ))
+							longitude = ( item.get( 'Longitude', None ) or item.get( 'lon', None ) or
+									item.get( 'longitude', None ))
 							
 							if latitude is not None and longitude is not None:
 								map_rows.append( { 'lat': float( latitude ),
@@ -11239,10 +11268,12 @@ elif mode == 'Environmental':
 						if map_rows:
 							st.markdown( '#### Monitoring Location Map' )
 							st.map( map_rows )
-						
+							
 						top_rows = rows[ : min( 10, len( rows ) ) ]
 						for idx, item in enumerate( top_rows, start=1 ):
-							label = str( item.get( 'Monitoring Location ID', '' ) or item.get( 'Location ID', '' ) or item.get( 'Monitoring Location Name', '' ) or item.get( 'Time', '' ) or f'Record {idx}' )
+							label = str( item.get( 'Monitoring Location ID', '' ) or item.get(
+								'Location ID', '' ) or item.get( 'Monitoring Location Name',
+								'' ) or item.get( 'Time', '' ) or f'Record {idx}' )
 							
 							with st.expander( f'Record {idx}: {label}', expanded=False ):
 								st.json( item )
@@ -11254,7 +11285,6 @@ elif mode == 'Environmental':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 
-		if active_source == 'USGS Water Data':
 			_promote_environmental_result( source=active_source,
 				result=st.session_state.get( 'usgswaterdata_results' ) )
 		
@@ -11267,7 +11297,6 @@ elif mode == 'Astronomical':
 	st.session_state.setdefault( 'astronomical_active_source', '' )
 	st.session_state.setdefault( 'astronomical_documents', [ ] )
 	st.session_state.setdefault( 'astronomical_raw_result', None )
-	
 	def _build_astronomical_documents( source: str, result: Any ) -> List[ Document ]:
 		"""Build record-oriented documents from a Astronomical provider result."""
 		return build_source_documents( mode_name='Astronomical', source_name=source, result=result )
@@ -11294,12 +11323,9 @@ elif mode == 'Astronomical':
 	st.subheader( '🌌 Astronomical Data' )
 	st.divider( )
 	left, right = st.columns( [ 0.4, 0.6 ], gap='xxsmall', border=True )
-	
 	with left:
 		
-		# ----------------------------
-		# -------- Expander US Naval Observatory
-		# ----------------------------
+		# -------- US Naval Observatory Settings
 		with st.expander( label='US Naval Observatory', icon='⚓', expanded=False ):
 			if 'navalobservatory_results' not in st.session_state:
 				st.session_state[ 'navalobservatory_results' ] = { }
@@ -11360,13 +11386,10 @@ elif mode == 'Astronomical':
 			
 			if naval_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'US Naval Observatory'
-		
 
 			render_source_processing_controls( 'US Naval Observatory', 'api_us_naval_observatory' )
 		
-		# ----------------------------
-		# -------- Expander Satellite Center
-		# ----------------------------
+		# -------- Satellite Center Settings
 		with st.expander( label='Satellite Center', icon='🛰️', expanded=False ):
 			if 'satellitecenter_results' not in st.session_state:
 				st.session_state[ 'satellitecenter_results' ] = { }
@@ -11482,9 +11505,7 @@ elif mode == 'Astronomical':
 
 			render_source_processing_controls( 'Satellite Center', 'api_satellite_center' )
 		
-		# ----------------------------
-		# -------- Expander Astro Catalog
-		# ----------------------------
+		# -------- Astro Catalog Settings
 		with st.expander( label='Astro Catalog', icon='✨', expanded=False ):
 			if 'astrocatalog_results' not in st.session_state:
 				st.session_state[ 'astrocatalog_results' ] = { }
@@ -11584,9 +11605,7 @@ elif mode == 'Astronomical':
 
 			render_source_processing_controls( 'Astro Catalog', 'api_astro_catalog' )
 		
-		# ----------------------------
-		# -------- Expander Astro Query
-		# ----------------------------
+		# -------- Astro Query Settings
 		with st.expander( label='Astro Query', icon='🔭', expanded=False ):
 			if 'astroquery_results' not in st.session_state:
 				st.session_state[ 'astroquery_results' ] = { }
@@ -11673,9 +11692,7 @@ elif mode == 'Astronomical':
 
 			render_source_processing_controls( 'Astro Query', 'api_astro_query' )
 		
-		# ----------------------------
-		# -------- Expander Star Map
-		# ----------------------------
+		# -------- Star Map Settings
 		with st.expander( label='Star Map', icon='⭐', expanded=False ):
 			if 'starmap_results' not in st.session_state:
 				st.session_state[ 'starmap_results' ] = { }
@@ -11796,9 +11813,7 @@ elif mode == 'Astronomical':
 
 			render_source_processing_controls( 'Star Map', 'api_star_map' )
 		
-		# ----------------------------
-		# -------- Expander Simbad
-		# ----------------------------
+		# -------- Simbad Settings
 		with st.expander( label='SIMBAD', icon='🌌', expanded=False ):
 			if 'simbad_results' not in st.session_state:
 				st.session_state[ 'simbad_results' ] = { }
@@ -11889,9 +11904,7 @@ elif mode == 'Astronomical':
 
 			render_source_processing_controls( 'SIMBAD', 'api_simbad' )
 		
-		# ----------------------------
-		# -------- Expander Space Weather
-		# ----------------------------
+		# -------- Space Weather Settings
 		with st.expander( label='Space Weather', icon='☄️', expanded=False ):
 			if 'spaceweather_results' not in st.session_state:
 				st.session_state[ 'spaceweather_results' ] = { }
@@ -12014,9 +12027,7 @@ elif mode == 'Astronomical':
 
 			render_source_processing_controls( 'Space Weather', 'api_space_weather' )
 		
-		# ----------------------------
-		# -------- Expander Astro Catalog
-		# ----------------------------
+		# -------- Astro Catalog Settings
 		with st.expander( label='Star Chart', icon='🪐', expanded=False ):
 			if 'starchart_results' not in st.session_state:
 				st.session_state[ 'starchart_results' ] = { }
@@ -12175,9 +12186,7 @@ elif mode == 'Astronomical':
 
 			render_source_processing_controls( 'Star Chart', 'api_star_chart' )
 		
-		# ----------------------------
-		# -------- Expander Near Earth Object
-		# ----------------------------
+		# -------- Near Earth Object Settings
 		with st.expander( label='Near Earth Objects', icon='☄️', expanded=False ):
 			if 'nearbyobjects_results' not in st.session_state:
 				st.session_state[ 'nearbyobjects_results' ] = { }
@@ -12393,7 +12402,7 @@ elif mode == 'Astronomical':
 		else:
 			st.caption( f'Active Source: {active_source}' )
 
-		# -------- Naval Observatory
+		# -------- Naval Observatory Results
 		if active_source == 'US Naval Observatory':
 			naval_output = st.empty( )
 			
@@ -12480,7 +12489,7 @@ elif mode == 'Astronomical':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- Satellite Center
+		# -------- Satellite Center Results
 		if active_source == 'Satellite Center':
 			st.markdown( 'Results' )
 			if satellite_submit:
@@ -12621,7 +12630,7 @@ elif mode == 'Astronomical':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- Astro Catalog
+		# -------- Astro Catalog Results
 		if active_source == 'Astro Catalog':
 			st.markdown( 'Results' )
 			if astro_submit:
@@ -12726,7 +12735,7 @@ elif mode == 'Astronomical':
 					else:
 						st.text_area( 'Raw', value=str( result ), height=240 )
 		
-		# -------- Astro Query
+		# -------- Astro Query Results
 		if active_source == 'Astro Query':
 			st.markdown( 'Results' )
 			if astroquery_submit:
@@ -12798,7 +12807,7 @@ elif mode == 'Astronomical':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- Star Map
+		# -------- Star Map Results
 		if active_source == 'Star Map':
 			st.markdown( 'Results' )
 			if starmap_submit:
@@ -12869,10 +12878,9 @@ elif mode == 'Astronomical':
 					st.text_area( '', value=result.get( 'html_preview', '' ), height=220,
 						key='starmap_html_preview' )
 		
-		# -------- SIMBAD
+		# -------- SIMBAD Results
 		if active_source == 'SIMBAD':
 			st.markdown( 'Results' )
-			
 			if simbad_submit:
 				try:
 					f = AstroQuery( )
@@ -12928,7 +12936,7 @@ elif mode == 'Astronomical':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- Space Weather
+		# -------- Space Weather Results
 		if active_source == 'Space Weather':
 			if spaceweather_submit:
 				try:
@@ -13022,7 +13030,7 @@ elif mode == 'Astronomical':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- Star Chart
+		# -------- Star Chart Results
 		if active_source == 'Star Chart':
 			if starchart_submit:
 				try:
@@ -13143,7 +13151,7 @@ elif mode == 'Astronomical':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-		# -------- Nearby Objects
+		# -------- Nearby Objects Results
 		if active_source == 'Near Earth Objects':
 			if nearby_submit:
 				try:
@@ -13231,9 +13239,7 @@ elif mode == 'Demographic':
 	
 	with left:
 		
-		# ---------------------
-		# ---- Expander U.S. Census Bureau
-		# ---------------------
+		# ---- U.S. Census Bureau Settings
 		with st.expander( label='U.S. Census Bureau', icon='📊', expanded=False ):
 			CENSUS_MODES = [ 'variables', 'data' ]
 			
@@ -13385,9 +13391,7 @@ elif mode == 'Demographic':
 
 			render_source_processing_controls( 'u_s_census_bureau', 'api_u_s_census_bureau' )
 		
-		# ---------------------
-		# ---- Expander CDC SOCRATA
-		# ---------------------
+		# ---- CDC SOCRATA Settings
 		with st.expander( label='CDC Socrata', icon='🩺', expanded=False ):
 			SOCRATA_MODES = [ 'rows', 'metadata' ]
 			
@@ -13530,9 +13534,7 @@ elif mode == 'Demographic':
 
 			render_source_processing_controls( 'cdc_socrata', 'api_cdc_socrata' )
 		
-		# ---------------------
-		# ---- Expander US Health Data
-		# ---------------------
+		# ---- US Health Data Settings
 		with st.expander( label='U.S. Health', icon='🏥', expanded=False ):
 			HEALTHDATA_MODES = [ 'rows', 'metadata' ]
 			HEALTHDATA_DOMAINS = [ 'healthdata.gov' ]
@@ -13678,9 +13680,7 @@ elif mode == 'Demographic':
 
 			render_source_processing_controls( 'u_s_health', 'api_u_s_health' )
 		
-		# ---------------------
-		# ---- Expander WHO Global Health
-		# ---------------------
+		# ---- WHO Global Health Settings
 		with st.expander( label='WHO Global', icon='🌍', expanded=False ):
 			WHO_MODES = [ 'indicator_registry', 'athena' ]
 			WHO_QUERY_PRESETS = [ 'Indicator', 'Dimension', 'DIMENSION/COUNTRY/DimensionValues',
@@ -13798,9 +13798,7 @@ elif mode == 'Demographic':
 
 			render_source_processing_controls( 'who_global', 'api_who_global' )
 		
-		# ---------------------
-		# ---- Expander United Nations Data
-		# ---------------------
+		# ---- United Nations Data Settings
 		with st.expander( label='United Nations', icon='🇺🇳', expanded=False ):
 			UN_MODES = [ 'datasets', 'sdmx_query' ]
 			UN_QUERY_PRESETS = [ 'dataflow', 'datastructure', 'codelist', 'conceptscheme',
@@ -13908,9 +13906,7 @@ elif mode == 'Demographic':
 
 			render_source_processing_controls( 'united_nations', 'api_united_nations' )
 		
-		# ---------------------
-		# ---- Expander World Population
-		# ---------------------
+		# ---- World Population Settings
 		with st.expander( label='World Population', icon='👥', expanded=False ):
 			WORLDPOP_MODES = [ 'catalog', 'search', 'raster_metadata' ]
 			WORLDPOP_ASSET_PRESETS = [ 'data/pop', 'data/pop/wpgp', 'data/pop/wpgp?iso3=GHA',
@@ -14064,9 +14060,7 @@ elif mode == 'Demographic':
 
 			render_source_processing_controls( 'world_population', 'api_world_population' )
 		
-		# ---------------------
-		# ---- Expander CDC WONDER
-		# ---------------------
+		# ---- CDC WONDER Settings
 		with st.expander( label='CDC Wonder', icon='🧬', expanded=False ):
 			WONDER_MODES = [ 'metadata_template', 'query_xml' ]
 			
@@ -14190,9 +14184,7 @@ elif mode == 'Demographic':
 
 			render_source_processing_controls( 'cdc_wonder', 'api_cdc_wonder' )
 		
-		# ---------------------
-		# ---- Expander Pub Med
-		# ---------------------
+		# ---- Pub Med Settings
 		with st.expander( label='Pub Med Search', icon='🏥', expanded=False ):
 			def _clear_pubmed_state( ) -> None:
 				st.session_state[ 'pubmed_clear_request' ] = True
@@ -14254,9 +14246,7 @@ elif mode == 'Demographic':
 
 			render_source_processing_controls( 'pub_med_search', 'api_pub_med_search' )
 		
-		# ---------------------
-		# ---- Expander Open City
-		# ---------------------
+		# ---- Open City Settings
 		with st.expander( label='Open City Data', icon='🏙️', expanded=False ):
 			OPEN_CITY_DOMAINS = [ 'data.sfgov.org', 'data.cityofnewyork.us',
 					'data.cityofchicago.org', 'data.lacity.org', 'data.seattle.gov',
@@ -14405,7 +14395,7 @@ elif mode == 'Demographic':
 		else:
 			st.caption( f"Active Source: {display_names.get( active_source, active_source )}" )
 		
-		# -------- U.S. Census Bureau
+		# -------- U.S. Census Bureau Results
 		if active_source == 'u_s_census_bureau':
 			st.markdown( '##### U.S. Census Bureau' )
 			result = st.session_state.get( 'census_results', { } )
@@ -14474,7 +14464,7 @@ elif mode == 'Demographic':
 				
 				_render_fallback_raw( result )
 		
-		# -------- CDC SOCRATA
+		# -------- CDC SOCRATA Results
 		elif active_source == 'cdc_socrata':
 			st.markdown( '##### CDC Socrata' )
 			result = st.session_state.get( 'socrata_results', { } )
@@ -14528,11 +14518,10 @@ elif mode == 'Demographic':
 				
 				_render_fallback_raw( result )
 		
-		# -------- US Health Data
+		# -------- US Health Data Results
 		elif active_source == 'u_s_health':
 			st.markdown( '##### U.S. Health' )
 			result = st.session_state.get( 'healthdata_results', { } )
-			
 			if healthdata_submit:
 				try:
 					clean_dataset_id = _validate_healthdata_dataset_id( healthdata_dataset_id )
@@ -14594,11 +14583,10 @@ elif mode == 'Demographic':
 				
 				_render_fallback_raw( result )
 		
-		# -------- WHO Global Health
+		# -------- WHO Global Health Results
 		elif active_source == 'who_global':
 			st.markdown( '##### WHO Global' )
 			result = st.session_state.get( 'who_results', { } )
-			
 			if who_submit:
 				try:
 					if who_mode == 'athena':
@@ -14661,11 +14649,10 @@ elif mode == 'Demographic':
 				
 				_render_fallback_raw( result )
 		
-		# -------- United Nations Data
+		# -------- United Nations Data Results
 		elif active_source == 'united_nations':
 			st.markdown( '##### United Nations' )
 			result = st.session_state.get( 'un_results', { } )
-			
 			if un_submit:
 				try:
 					if un_mode == 'sdmx_query':
@@ -14728,11 +14715,10 @@ elif mode == 'Demographic':
 				
 				_render_fallback_raw( result )
 		
-		# -------- World Population
+		# -------- World Population Results
 		elif active_source == 'world_population':
 			st.markdown( '##### World Population' )
 			result = st.session_state.get( 'worldpop_results', { } )
-			
 			if worldpop_submit:
 				try:
 					if worldpop_mode == 'search':
@@ -14812,11 +14798,10 @@ elif mode == 'Demographic':
 				
 				_render_fallback_raw( result )
 		
-		# -------- CDC WONDER
+		# -------- CDC WONDER Results
 		elif active_source == 'cdc_wonder':
 			st.markdown( '##### CDC Wonder' )
 			result = st.session_state.get( 'wonder_results', { } )
-			
 			if wonder_submit:
 				try:
 					selected_dataset_id = (
@@ -14884,10 +14869,9 @@ elif mode == 'Demographic':
 				
 				_render_fallback_raw( result )
 		
-		# -------- Pub Med
+		# -------- Pub Med Results
 		elif active_source == 'pub_med_search':
 			st.markdown( '##### Pub Med Search' )
-			
 			if pubmed_submit:
 				if not pubmed_query or not pubmed_query.strip( ):
 					st.info( 'Enter a PubMed query.' )
@@ -14973,10 +14957,9 @@ elif mode == 'Demographic':
 				
 				_render_fallback_raw( result )
 		
-		# -------- Open City
+		# -------- Open City Results
 		elif active_source == 'open_city_data':
 			st.markdown( '##### Open City Data' )
-			
 			if open_city_submit:
 				try:
 					selected_city_id = (
@@ -15073,8 +15056,6 @@ elif mode == 'Demographic':
 elif mode == 'Generation':
 	st.subheader( '🧠  Generative AI' )
 	st.divider( )
-	
-	# ---------- Generation Result State
 	if 'generation_documents' not in st.session_state:
 		st.session_state[ 'generation_documents' ] = [ ]
 	
@@ -15154,21 +15135,17 @@ elif mode == 'Generation':
 		st.session_state[ 'generation_raw_result' ] = None
 		st.session_state[ 'generation_active_source' ] = ''
 
-	# Restore the cached generated documents before rendering processing controls.
 	generation_source = st.session_state[ 'generation_active_source' ]
 	if generation_source and st.session_state[ 'generation_documents' ]:
 		_promote_loader_documents( st.session_state[ 'generation_documents' ], generation_source )
 
-	left, right = st.columns( [ 0.4, 0.6 ], gap='xxsmall', border=True )
-	
 	# ------------------------------------------------------------------
 	# LEFT COLUMN — GENERATION CONTROLS
 	# ------------------------------------------------------------------
+	left, right = st.columns( [ 0.4, 0.6 ], gap='xxsmall', border=True )
 	with left:
 		
-		# ---------------------
-		# ---- Expander GPT
-		# ---------------------
+		# ---- GPT Controls
 		with st.expander( label='ChatGPT', expanded=True ):
 			CHAT_REASONING_EFFORTS = [ 'minimal', 'low', 'medium', 'high' ]
 			
@@ -15268,7 +15245,6 @@ elif mode == 'Generation':
 			p_row3 = st.columns( 2 )
 			p_row4 = st.columns( 2 )
 			p_row5 = st.columns( 2 )
-			
 			with p_row1[ 0 ]:
 				_chat_models = (
 						cfg.GPT_MODELS if hasattr( cfg, 'GPT_MODELS' ) and cfg.GPT_MODELS else [
@@ -15341,7 +15317,6 @@ elif mode == 'Generation':
 				chat_domains = ''
 			
 			btn_row = st.columns( 2 )
-			
 			with btn_row[ 0 ]:
 				chat_submit = st.button( 'Submit', key='chat_submit' )
 			
@@ -15392,9 +15367,7 @@ elif mode == 'Generation':
 				except Exception as exc:
 					st.error( str( exc ) )
 		
-		# ---------------------
-		# ---- Expander Groq
-		# ---------------------
+		# ---- Groq Controls
 		with st.expander( label='Grok', expanded=False ):
 			GROK_REASONING_EFFORTS = [ 'none', 'low', 'medium', 'high' ]
 			
@@ -15502,7 +15475,6 @@ elif mode == 'Generation':
 			p_row3 = st.columns( 2 )
 			p_row4 = st.columns( 2 )
 			p_row5 = st.columns( 2 )
-			
 			with p_row1[ 0 ]:
 				_grok_models = cfg.GROK_MODELS
 				groq_model = _model_selector( key_prefix='groq', label='Model',
@@ -15636,9 +15608,7 @@ elif mode == 'Generation':
 				except Exception as exc:
 					st.error( str( exc ) )
 		
-		# ---------------------
-		# ---- Expander Claude
-		# ---------------------
+		# ---- Claude Controls
 		with st.expander( label='Claude', expanded=False ):
 			def _clear_claude_state( ) -> None:
 				'''
@@ -15910,9 +15880,7 @@ elif mode == 'Generation':
 					Logger( ).write( exception )
 					st.error( exception.message or str( exception ) )
 
-		# ---------------------
-		# ---- Expander GEMINI
-		# ---------------------
+		# ---- Gemini Controls
 		with st.expander( label='Gemini', expanded=False ):
 			GEMINI_THINKING_LEVELS = [ 'minimal', 'low', 'medium', 'high' ]
 			
@@ -16171,9 +16139,7 @@ elif mode == 'Generation':
 				except Exception as exc:
 					st.error( str( exc ) )
 		
-		# ---------------------
-		# ---- Expander Mistral
-		# ---------------------
+		# ---- Mistral Controls
 		with st.expander( label='Mistral', expanded=False ):
 			def _clear_mistral_state( ) -> None:
 				st.session_state[ 'mistral_clear_request' ] = True
