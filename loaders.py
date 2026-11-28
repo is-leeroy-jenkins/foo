@@ -199,7 +199,8 @@ class Loader( ):
 		    List[str] | None: Ordered values or records produced by the operation.
 
 		Raises:
-		    Error: Wraps the source exception with module, class, and method metadata, writes it to the application logger, and re-raises it.
+		    Error: Wraps the source exception with module, class, and method metadata, writes it
+		        to the application logger, and re-raises it.
 		"""
 		try:
 			throw_if( 'pattern', pattern )
@@ -240,9 +241,11 @@ class Loader( ):
 		    List[Document]: LangChain documents produced or transformed by the operation.
 
 		Raises:
-		    Error: Wraps the source exception with module, class, and method metadata, writes it to the application logger, and re-raises it.
+		    Error: Wraps the source exception with module, class, and method metadata, writes it
+		        to the application logger, and re-raises it.
 		"""
 		try:
+			throw_if( 'path', path )
 			self.file_path = self.verify_exists( path )
 			self.encoding = encoding
 			self.csv_args = csv_args
@@ -255,7 +258,7 @@ class Loader( ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'Loader'
-			exception.method = 'load_documents( self, path, encoding, csv_args, source_column ) -> List[ Document ]'
+			exception.method = 'load_documents( self, **args ) -> List[ Document ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -275,7 +278,8 @@ class Loader( ):
 		    List[Document]: LangChain documents produced or transformed by the operation.
 
 		Raises:
-		    Error: Wraps the source exception with module, class, and method metadata, writes it to the application logger, and re-raises it.
+		    Error: Wraps the source exception with module, class, and method metadata, writes it
+		        to the application logger, and re-raises it.
 		"""
 		try:
 			throw_if( 'docs', docs )
@@ -363,12 +367,12 @@ class TextLoader( Loader ):
 		    List[Document] | None: LangChain documents produced or transformed by the operation.
 
 		Raises:
-		    Error: Wraps the source exception with module, class, and method metadata, writes it to the application logger, and re-raises it.
+		    Error: Wraps the source exception with module, class, and method metadata, writes it
+		        to the application logger, and re-raises it.
 		"""
 		try:
 			throw_if( 'filepath', filepath )
 			self.file_path = self.verify_exists( filepath )
-			
 			with open( self.file_path, mode='r', encoding='utf-8', errors='ignore' ) as handle:
 				self.raw_text = handle.read( )
 			
@@ -400,7 +404,8 @@ class TextLoader( Loader ):
 		    List[Document] | None: LangChain documents produced or transformed by the operation.
 
 		Raises:
-		    Error: Wraps the source exception with module, class, and method metadata, writes it to the application logger, and re-raises it.
+		    Error: Wraps the source exception with module, class, and method metadata, writes it
+		        to the application logger, and re-raises it.
 		"""
 		try:
 			if not isinstance( self.raw_text, str ) or not self.raw_text:
