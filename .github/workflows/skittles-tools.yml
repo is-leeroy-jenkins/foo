@@ -1,0 +1,81 @@
+name: Skittles standalone tools
+on:
+  pull_request:
+    paths:
+      - 'skittles/**'
+      - '.github/workflows/skittles-tools.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile-and-structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile and check tool layout
+        run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+          root = Path('skittles')
+          skills = sorted(p for p in root.iterdir() if p.is_dir())
+          assert len(skills) == 48, len(skills)
+          for skill in skills:
+              scripts = sorted((skill / 'scripts').glob('*.py'))
+              assert scripts, skill
+              for name in ('SKILL.md', 'LICENSE', 'requirements.txt', 'references/REFERENCE.md'):
+                  assert (skill / name).is_file(), (skill, name)
+              instructions = (skill / 'SKILL.md').read_text(encoding='utf-8')
+              assert f'name: {skill.name}\n' in instructions
+              for script in scripts:
+                  assert script.stem not in {'fetchers', 'boogr', 'config', 'core', 'tools', '__init__'}, script
+                  source = script.read_text(encoding='utf-8')
+                  compile(source, str(script), 'exec')
+                  module = ast.parse(source)
+                  assert any(isinstance(node, ast.FunctionDef) and node.name == script.stem for node in module.body), script
+                  assert f'scripts/{script.name}' in instructions, script
+          print(f'Compiled {sum(len(list((p / "scripts").glob("*.py"))) for p in skills)} tools in {len(skills)} skills')
+          PY
+  air-now:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r skittles/air-now/requirements.txt
+      - name: Exercise AirNow tools without network
+        working-directory: skittles/air-now
+        run: |
+          python - <<'PY'
+          import os
+          from unittest.mock import Mock, patch
+          from scripts.shape_rows import shape_rows
+          from scripts.summarize_rows import summarize_rows
+          from scripts.fetch_current_zip import fetch_current_zip
+          from scripts.fetch_current_latlon import fetch_current_latlon
+          from scripts.fetch_forecast_zip import fetch_forecast_zip
+          from scripts.fetch_forecast_latlon import fetch_forecast_latlon
+          records = [{'ReportingArea': 'Test', 'ParameterName': 'PM2.5', 'AQI': 42, 'Category': {'Name': 'Good'}}]
+          assert summarize_rows(shape_rows(records))['max_aqi'] == 42
+          response = Mock()
+          response.json.return_value = records
+          cases = [
+              (fetch_current_zip, {'zip_code': '20001'}, 'observation/zipCode/current/'),
+              (fetch_current_latlon, {'latitude': 0.0, 'longitude': 0.0}, 'observation/latLong/current/'),
+              (fetch_forecast_zip, {'zip_code': '20001', 'date': '2025-01-01'}, 'forecast/zipCode/'),
+              (fetch_forecast_latlon, {'latitude': 0.0, 'longitude': 0.0, 'date': '2025-01-01'}, 'forecast/latLong/'),
+          ]
+          with patch.dict(os.environ, {'AIRNOW_API_KEY': 'test-key'}):
+              for tool, args, endpoint in cases:
+                  with patch('requests.get', return_value=response) as request:
+                      result = tool(**args)
+                      assert result['summary']['max_aqi'] == 42
+                      assert result['raw'] == records
+                      assert 'API_KEY' not in result['params']
+                      assert request.call_args.kwargs['url'].endswith(endpoint)
+                      assert request.call_args.kwargs['params']['API_KEY'] == 'test-key'
+          PY
