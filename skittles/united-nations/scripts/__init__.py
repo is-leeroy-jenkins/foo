@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import UnitedNations
+
+__all__ = [ 'UnitedNations' ]

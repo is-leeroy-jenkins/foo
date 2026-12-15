@@ -47,24 +47,29 @@ from pathlib import Path
 # -------------- APP-LEVEL UTILITIES -------------
 
 def throw_if( name: str, value: object ) -> None:
-	"""Raise ``ValueError`` when a required value is empty.
+	"""Throw if.
 
 	Purpose:
-		Provide a small, consistent guard for required arguments and configuration values. The
-		function treats falsy values as invalid and raises a ``ValueError`` containing the
-		caller-supplied argument or setting name.
+	    Validates that a required argument contains a usable value so failures occur before
+	    provider, filesystem, or parsing work begins.
 
 	Args:
-		name (str): Name of the argument or configuration value being validated.
-		value (object): Value to validate.
+	    name (str): Argument name included in validation error messages.
+	    value (object): Candidate value to validate or normalize.
 
 	Returns:
-		None.
+	    None: This method updates instance state or validates input and does not return a value.
 
 	Raises:
-		ValueError: Raised when ``value`` is falsy.
+	    ValueError: Raised when the method cannot satisfy its documented value requirement.
 	"""
-	if not value:
+	if value is None:
+		raise ValueError( f'Argument "{name}" cannot be empty!' )
+	
+	if isinstance( value, str ) and not value.strip( ):
+		raise ValueError( f'Argument "{name}" cannot be empty!' )
+	
+	if isinstance( value, (list, tuple, dict, set) ) and len( value ) == 0:
 		raise ValueError( f'Argument "{name}" cannot be empty!' )
 
 def get_bool( name: str, default: bool = False ) -> bool:
@@ -185,11 +190,9 @@ def get_text( name: str, default: str ) -> str:
 
 BASE_DIR = Path( __file__ ).resolve( ).parent
 ROOT_DIR = Path( __file__ ).resolve( ).parent
-if os.getenv( 'FOO_DESKTOP' ) == '1':
-	ROOT_DIR = Path( os.environ[ 'LOCALAPPDATA' ] ) / 'Foo'
-	ROOT_DIR.mkdir( parents=True, exist_ok=True )
-	( ROOT_DIR / 'logging' ).mkdir( parents=True, exist_ok=True )
-	( ROOT_DIR / 'stores' / 'sqlite' / 'datamodels' ).mkdir( parents=True, exist_ok=True )
 LOG_DIR = get_path( 'LOG_DIR', ROOT_DIR / 'logging' )
 LOG_PATH = get_text( 'LOG_PATH', str( LOG_DIR / 'Exceptions.db' ) )
 LOG_FILE = get_text( 'LOG_FILE', 'Exceptions' )
+
+USGS_WATERDATA_API_KEY = os.getenv( 'USGS_WATERDATA_API_KEY' ) or os.getenv( 'USGS_API_KEY' )
+AGENTS = 'Mozilla/5.0 Windows NT 10.0; Win64; x64; AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'

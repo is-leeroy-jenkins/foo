@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import GoogleWeather
+
+__all__ = [ 'GoogleWeather' ]

@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import USGSWaterData
+
+__all__ = [ 'USGSWaterData' ]

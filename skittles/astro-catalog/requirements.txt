@@ -1,0 +1,4 @@
+astropy>=6,<8
+astroquery>=0.4.9,<1
+numpy==1.26.4
+requests>=2.31.0,<3

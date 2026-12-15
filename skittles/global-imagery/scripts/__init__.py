@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import GlobalImagery
+
+__all__ = [ 'GlobalImagery' ]

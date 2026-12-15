@@ -42,8 +42,22 @@
   ******************************************************************************************
 '''
 from __future__ import annotations
-from typing import Any, Dict, Optional
+
+
+from typing import Any, Dict, Optional, Pattern, List, Tuple
+import requests
 from requests import Response
+from langchain_community.retrievers import WikipediaRetriever
+from langchain_core.documents import Document
+
+if __package__:
+	from . import config as cfg
+	from .boogr import Error, Logger
+	from .core import Result
+else:
+	import config as cfg
+	from boogr import Error, Logger
+	from core import Result
 
 def throw_if( name: str, value: object ) -> None:
 	"""Throw if.
@@ -71,13 +85,11 @@ def throw_if( name: str, value: object ) -> None:
 	if isinstance( value, (list, tuple, dict, set) ) and len( value ) == 0:
 		raise ValueError( f'Argument "{name}" cannot be empty!' )
 
-
 class Fetcher:
 	"""Shared retrieval contract and request state.
 
 	Purpose:
-	    Defines the common instance state for Foo retrieval adapters. Subclasses implement the
-	    fetch operation and determine the concrete result format.
+	    Defines the common instance state for Foo retrieval adapters. Subclasses implement the fetch operation and determine the concrete result format.
 
 	Attributes:
 	    timeout (Optional[int]): Request timeout in seconds.
@@ -121,12 +133,11 @@ class Fetcher:
 		"""
 		return [ 'timeout', 'headers', 'response', 'url', 'result', 'query', 'fetch' ]
 	
-	def fetch( self, query: str, url: str, time: int =10 ) -> Result | None:
+	def fetch( self, query: str, url: str, time: int=10 ) -> Result | None:
 		"""Define the subclass retrieval contract.
 
 		Purpose:
-		    Provide the base method signature for retrieval adapters. This implementation always
-		    raises NotImplementedError and issues no request.
+		    Provide the base method signature for retrieval adapters. This implementation always raises NotImplementedError and issues no request.
 
 		Args:
 		    query (str): Search text or provider query.
@@ -140,3 +151,113 @@ class Fetcher:
 		    NotImplementedError: Always raised because subclasses must implement retrieval.
 		"""
 		raise NotImplementedError( 'Must be implemented by a subclass.' )
+
+class Wikipedia( Fetcher ):
+	"""Wikipedia article retriever.
+
+	Purpose:
+	    Construct and invoke LangChain WikipediaRetriever to obtain article documents with
+	    configurable language, document limit, and metadata options.
+
+	Attributes:
+	    fetcher (Optional[WikipediaRetriever]): Active LangChain Wikipedia retriever.
+	    documents (Optional[List[Document]]): Documents returned by the latest search.
+	    max_documents (Optional[int]): Default document limit.
+	    include_metadata (Optional[bool]): Default all-metadata flag.
+	    language (Optional[str]): Default Wikipedia language code.
+	    query (Optional[str]): Latest search query.
+	    lang (str): Effective language code for the current search.
+	    load_max_docs (int): Effective document limit for the current search.
+	    load_all_available_meta (bool): Effective all-metadata flag.
+	"""
+	fetcher: Optional[ WikipediaRetriever ]
+	documents: Optional[ List[ Document ] ]
+	max_documents: Optional[ int ]
+	include_metadata: Optional[ bool ]
+	language: Optional[ str ]
+	query: Optional[ str ]
+	lang: str
+	load_max_docs: int
+	load_all_available_meta: bool
+	
+	def __init__( self, language: str='en', max_documents: int=5,
+			include_metadata: bool=False ) -> None:
+		"""Initialize Wikipedia retrieval defaults.
+
+		Purpose:
+		    Store default language, document limit, and metadata options without issuing a search.
+
+		Args:
+		    language (str): Default Wikipedia language code, en.
+		    max_documents (int): Default maximum documents, 5.
+		    include_metadata (bool): Load all available metadata by default. Defaults to False.
+
+		Returns:
+		    None: Initializes instance state.
+		"""
+		super( ).__init__( )
+		self.fetcher = None
+		self.documents = None
+		self.query = None
+		self.language = language
+		self.max_documents = max_documents
+		self.include_metadata = include_metadata
+		self.lang = self.language
+		self.load_max_docs = self.max_documents
+		self.load_all_available_meta = self.include_metadata
+	
+	def fetch( self, question: str, language: str | None=None, max_documents: int | None=None,
+			include_metadata: bool | None=None ) -> List[ Document ] | None:
+		"""Retrieve Wikipedia article documents.
+
+		Purpose:
+		    Resolve per-request overrides against constructor defaults, construct
+		    WikipediaRetriever, invoke it with the search text, and store the resulting documents.
+
+		Args:
+		    question (str): Nonblank Wikipedia search query.
+		    language (str | None): Wikipedia language code; defaults to None to use the constructor setting.
+		    max_documents (int | None): Document limit; defaults to None to use the constructor setting.
+		    include_metadata (bool | None): All-metadata flag; defaults to None to use the constructor setting.
+
+		Returns:
+		    List[Document]: Documents returned by the LangChain retriever.
+
+		Raises:
+		    Error: Raised when validation, retriever construction, or retrieval fails.
+		"""
+		try:
+			throw_if( 'question', question )
+			self.query = question
+			
+			if language is None:
+				self.lang = self.language
+			else:
+				throw_if( 'language', language )
+				self.lang = language
+			
+			if max_documents is None:
+				self.load_max_docs = self.max_documents
+			else:
+				throw_if( 'max_documents', max_documents )
+				self.load_max_docs = max_documents
+			
+			if include_metadata is None:
+				self.load_all_available_meta = self.include_metadata
+			else:
+				throw_if( 'include_metadata', include_metadata )
+				self.load_all_available_meta = include_metadata
+			
+			self.fetcher = WikipediaRetriever( lang=self.lang, load_max_docs=self.load_max_docs,
+				load_all_available_meta=self.load_all_available_meta )
+			
+			self.documents = self.fetcher.invoke( input=self.query )
+			return self.documents
+		
+		except Exception as exc:
+			exception = Error( exc )
+			exception.module = 'fetchers'
+			exception.cause = 'Wikipedia'
+			exception.method = 'fetch( self, **args ) -> List[ Document ] | None'
+			Logger( ).write( exception )
+			raise exception

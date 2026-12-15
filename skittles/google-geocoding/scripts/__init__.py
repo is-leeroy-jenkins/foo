@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import GoogleGeocoding
+
+__all__ = [ 'GoogleGeocoding' ]

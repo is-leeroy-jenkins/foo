@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import WorldPopulation
+
+__all__ = [ 'WorldPopulation' ]

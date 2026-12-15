@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import HistoricalWeather
+
+__all__ = [ 'HistoricalWeather' ]
