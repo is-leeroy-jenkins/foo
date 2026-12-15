@@ -1,34 +1,44 @@
-# Astro Query — Reference
+# astro-query — Tool reference
 
 Use Astroquery Simbad to retrieve object records, alternate identifiers, and sky regions, converting returned Astropy table cells to strings.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `table_to_records.py`
 
 ```python
-from scripts.fetchers import AstroQuery
-
-provider = AstroQuery( )
-result = provider.object_search( name='Vega' )
+from scripts.table_to_records import table_to_records
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-AstroQuery( )
+table_to_records( table: Table | None ) -> List[ Dict[ str, Any ] ]:
 ```
 
-## Supported operations
+Convert an Astropy table to text records.
 
-### `object_search`
+Purpose:
+   Convert each cell to a string, substituting an empty string for individual conversion
+   failures; return no records for None.
+
+Args:
+   table (Table | None): Astropy table or None.
+
+Returns:
+   List[Dict[str, Any]]: Row dictionaries containing string values.
+
+Raises:
+   Exception: Raised when table-level conversion fails.
+
+### `object_search.py`
 
 ```python
-object_search( self, name: str, row_limit: int=100 ) -> Dict[ str, Any ] | None:
+from scripts.object_search import object_search
+```
+
+```python
+object_search( name: str, row_limit: int=100 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve SIMBAD object records.
@@ -46,13 +56,17 @@ Returns:
        dictionaries; empty columns and rows if no table is returned.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `object_ids`
+### `object_ids.py`
 
 ```python
-object_ids( self, name: str, row_limit: int=100 ) -> Dict[ str, Any ] | None:
+from scripts.object_ids import object_ids
+```
+
+```python
+object_ids( name: str, row_limit: int=100 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve alternate SIMBAD identifiers.
@@ -70,13 +84,17 @@ Returns:
        dictionaries; empty columns and rows if no table is returned.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `region_search`
+### `region_search.py`
 
 ```python
-region_search( self, ra: str, dec: str, radius: float=0.5, radius_unit: str='deg', row_limit: int=100 ) -> Dict[ str, Any ] | None:
+from scripts.region_search import region_search
+```
+
+```python
+region_search( ra: str, dec: str, radius: float=0.5, radius_unit: str='deg', row_limit: int=100 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve SIMBAD objects in a sky region.
@@ -97,9 +115,5 @@ Returns:
        and string-valued rows.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.

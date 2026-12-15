@@ -1,34 +1,120 @@
-# Usgs Science Base — Reference
+# usgs-science-base — Tool reference
 
 Search ScienceBase items or retrieve a single item, validate catalog paths and pagination, and package shaped metadata and raw records.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `coalesce_records.py`
 
 ```python
-from scripts.fetchers import USGSScienceBase
-
-provider = USGSScienceBase( )
-result = provider.fetch_items( q='geology', max_items=5 )
+from scripts.coalesce_records import coalesce_records
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-USGSScienceBase( )
+coalesce_records( payload: Any ) -> List[ Dict[ str, Any ] ]:
 ```
 
-## Supported operations
+Extract dictionary records from a response.
 
-### `fetch_items`
+Purpose:
+   Filter list payloads to dictionaries, select the first list under items, results, or
+   data in a dictionary payload, or wrap a standalone dictionary. Return an empty list for
+   other payloads.
+
+Args:
+   payload (Any): Decoded provider response.
+
+Returns:
+   List[Dict[str, Any]]: Extracted dictionary records.
+
+Raises:
+   Exception: Raised when argument validation, retrieval, or response processing fails.
+
+### `shape_single_item.py`
 
 ```python
-fetch_items( self, q: str='', max_items: int=25, offset: int=0, fields: str='', time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.shape_single_item import shape_single_item
+```
+
+```python
+shape_single_item( item: Dict[ str, Any ] ) -> Dict[ str, Any ]:
+```
+
+Shape a ScienceBase item.
+
+Purpose:
+   Extract item metadata, flag non-None spatial metadata, count file, web-link and contact
+   lists, and retain the raw item. Non-dictionary input is replaced with an empty
+   dictionary.
+
+Args:
+   item (Dict[str, Any]): Decoded ScienceBase item dictionary.
+
+Returns:
+   Dict[str, Any]: Item ID, title, type, updated date, summary, spatial flag, counts, and
+       raw item.
+
+Raises:
+   Exception: Raised when argument validation, retrieval, or response processing fails.
+
+### `shape_item_rows.py`
+
+```python
+from scripts.shape_item_rows import shape_item_rows
+```
+
+```python
+shape_item_rows( records: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]:
+```
+
+Shape ScienceBase item records.
+
+Purpose:
+   Apply single-item shaping to each supplied record.
+
+Args:
+   records (List[Dict[str, Any]]): Decoded provider record dictionaries.
+
+Returns:
+   List[Dict[str, Any]]: Shaped ScienceBase item rows.
+
+Raises:
+   Exception: Raised when argument validation, retrieval, or response processing fails.
+
+### `summarize_rows.py`
+
+```python
+from scripts.summarize_rows import summarize_rows
+```
+
+```python
+summarize_rows( rows: List[ Dict[ str, Any ] ] ) -> Dict[ str, Any ]:
+```
+
+Summarize shaped ScienceBase records.
+
+Purpose:
+   Count rows and rows with spatial metadata, and retain the first title and type.
+
+Args:
+   rows (List[Dict[str, Any]]): Shaped row dictionaries.
+
+Returns:
+   Dict[str, Any]: Count, first_title, first_type, and spatial_count.
+
+Raises:
+   Exception: Raised when argument validation, retrieval, or response processing fails.
+
+### `fetch_items.py`
+
+```python
+from scripts.fetch_items import fetch_items
+```
+
+```python
+fetch_items( q: str='', max_items: int=25, offset: int=0, fields: str='', time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Search ScienceBase catalog items.
@@ -51,12 +137,16 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
+   Exception: Raised when argument validation, retrieval, or response processing fails.
 
-### `fetch_item`
+### `fetch_item.py`
 
 ```python
-fetch_item( self, item_id: str, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_item import fetch_item
+```
+
+```python
+fetch_item( item_id: str, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve a single ScienceBase catalog item.
@@ -74,8 +164,4 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when argument validation, retrieval, or response processing fails.

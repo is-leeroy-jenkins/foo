@@ -1,34 +1,95 @@
-# Naval Observatory — Reference
+# naval-observatory — Tool reference
 
 Validate the observation date, time, and geographic coordinates, retrieve celestial-navigation data, and package the provider response with the submitted parameters.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `validate_date.py`
 
 ```python
-from scripts.fetchers import NavalObservatory
-
-provider = NavalObservatory( )
-result = provider.fetch_celnav( date_value='2025-01-01', time_value='12:00:00', latitude=38.9, longitude=-77.0 )
+from scripts.validate_date import validate_date
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-NavalObservatory( )
+validate_date( date_value: str ) -> str:
 ```
 
-## Supported operations
+Validate an observation date.
 
-### `fetch_celnav`
+Purpose:
+   Parse the supplied date and enforce the supported year range of 1800 through 2050.
+
+Args:
+   date_value (str): Observation date parsed as YYYY-MM-DD, with year 1800 through 2050.
+
+Returns:
+   str: Original date string after validation.
+
+Raises:
+   Exception: Raised when the date is missing, invalid, or outside the supported year range.
+
+### `validate_time.py`
 
 ```python
-fetch_celnav( self, date_value: str, time_value: str, latitude: float, longitude: float, location_label: str='', time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.validate_time import validate_time
+```
+
+```python
+validate_time( time_value: str ) -> str:
+```
+
+Validate an observation time.
+
+Purpose:
+   Match a 24-hour time with optional seconds and one to six fractional second digits.
+
+Args:
+   time_value (str): Observation time in UTC, formatted HH:MM or HH:MM:SS with optional one
+       to six fractional second digits.
+
+Returns:
+   str: Original time string after validation.
+
+Raises:
+   Exception: Raised when the time is missing or does not match the accepted format.
+
+### `validate_coordinates.py`
+
+```python
+from scripts.validate_coordinates import validate_coordinates
+```
+
+```python
+validate_coordinates( latitude: float, longitude: float ) -> tuple[ float, float ]:
+```
+
+Validate geographic coordinates.
+
+Purpose:
+   Check that latitude and longitude are finite and within their respective geographic
+   bounds.
+
+Args:
+   latitude (float): Finite latitude in decimal degrees, from -90 through 90.
+   longitude (float): Finite longitude in decimal degrees, from -180 through 180.
+
+Returns:
+   tuple[float, float]: Original latitude and longitude values in that order.
+
+Raises:
+   Exception: Raised when either coordinate is missing, nonfinite, or outside its geographic
+       bounds.
+
+### `fetch_celnav.py`
+
+```python
+from scripts.fetch_celnav import fetch_celnav
+```
+
+```python
+fetch_celnav( date_value: str, time_value: str, latitude: float, longitude: float, location_label: str='', time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve celestial-navigation data.
@@ -52,8 +113,4 @@ Returns:
        celestial-navigation data.
 
 Raises:
-   Error: Raised when input validation, provider retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when input validation, provider retrieval, or response processing fails.

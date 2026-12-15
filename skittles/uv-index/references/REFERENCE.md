@@ -1,34 +1,69 @@
-# Uv Index — Reference
+# uv-index — Tool reference
 
 Retrieve EPA UV Index forecasts by ZIP code or city and state using encoded location paths, shape records and summarize the maximum finite UV value.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `shape_rows.py`
 
 ```python
-from scripts.fetchers import UvIndex
-
-provider = UvIndex( )
-result = provider.fetch_daily_zip( zip_code='20001' )
+from scripts.shape_rows import shape_rows
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-UvIndex( )
+shape_rows( records: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]:
 ```
 
-## Supported operations
+Shape provider records for display.
 
-### `fetch_daily_zip`
+Purpose:
+   Skip non-dictionary records and replace underscores in field names with spaces before
+   applying title case; preserve associated values unless transformed keys collide.
+
+Args:
+   records (List[Dict[str, Any]]): Decoded provider record dictionaries.
+
+Returns:
+   List[Dict[str, Any]]: Display-oriented row dictionaries.
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `summarize_rows.py`
 
 ```python
-fetch_daily_zip( self, zip_code: str, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.summarize_rows import summarize_rows
+```
+
+```python
+summarize_rows( rows: List[ Dict[ str, Any ] ] ) -> Dict[ str, Any ]:
+```
+
+Summarize UV forecast rows.
+
+Purpose:
+   Count rows, retain the first nonempty location and alert, and find the maximum finite
+   convertible UV value using supported alternate field names.
+
+Args:
+   rows (List[Dict[str, Any]]): Shaped row dictionaries.
+
+Returns:
+   Dict[str, Any]: Count, max_uv, first_location, and first_alert.
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `fetch_daily_zip.py`
+
+```python
+from scripts.fetch_daily_zip import fetch_daily_zip
+```
+
+```python
+fetch_daily_zip( zip_code: str, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve daily UV forecasts by ZIP code.
@@ -47,12 +82,16 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_daily_city_state`
+### `fetch_daily_city_state.py`
 
 ```python
-fetch_daily_city_state( self, city: str, state: str, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_daily_city_state import fetch_daily_city_state
+```
+
+```python
+fetch_daily_city_state( city: str, state: str, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve daily UV forecasts by city and state.
@@ -72,12 +111,16 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_hourly_zip`
+### `fetch_hourly_zip.py`
 
 ```python
-fetch_hourly_zip( self, zip_code: str, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_hourly_zip import fetch_hourly_zip
+```
+
+```python
+fetch_hourly_zip( zip_code: str, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve hourly UV forecasts by ZIP code.
@@ -96,12 +139,16 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_hourly_city_state`
+### `fetch_hourly_city_state.py`
 
 ```python
-fetch_hourly_city_state( self, city: str, state: str, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_hourly_city_state import fetch_hourly_city_state
+```
+
+```python
+fetch_hourly_city_state( city: str, state: str, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve hourly UV forecasts by city and state.
@@ -121,8 +168,4 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation, retrieval, or response processing fails.

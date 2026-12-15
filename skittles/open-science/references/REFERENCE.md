@@ -1,34 +1,69 @@
-# Open Science — Reference
+# open-science — Tool reference
 
 Retrieve dataset accession records and metadata, assay, or data queries from the OSDR biodata API. Package JSON or textual responses with their endpoint and query parameters.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `validate_format.py`
 
 ```python
-from scripts.fetchers import OpenScience
-
-provider = OpenScience( )
-result = provider.fetch_dataset( accession='OSD-1' )
+from scripts.validate_format import validate_format
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-OpenScience( )
+validate_format( format_value: str ) -> str:
 ```
 
-## Supported operations
+Validate the requested output format.
 
-### `fetch_dataset`
+Purpose:
+   Check that the supplied format is one of json, csv, tsv, or browser.
+
+Args:
+   format_value (str): Response format: json, csv, tsv, or browser.
+
+Returns:
+   str: Original accepted format string.
+
+Raises:
+   Exception: Raised when the format is missing or unsupported.
+
+### `coerce_response.py`
 
 ```python
-fetch_dataset( self, accession: str, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.coerce_response import coerce_response
+```
+
+```python
+coerce_response( response: requests.Response ) -> Dict[ str, Any ] | str:
+```
+
+Decode an OSDR HTTP response.
+
+Purpose:
+   Decode JSON directly for application/json content; otherwise attempt JSON decoding and
+   fall back to response text.
+
+Args:
+   response (requests.Response): HTTP response to decode.
+
+Returns:
+   Dict[str, Any] | str: Decoded JSON value or response text; JSON may also have other
+       JSON-compatible types.
+
+Raises:
+   Exception: Raised when response processing fails outside the text fallback.
+
+### `fetch_dataset.py`
+
+```python
+from scripts.fetch_dataset import fetch_dataset
+```
+
+```python
+fetch_dataset( accession: str, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve a dataset by accession.
@@ -46,12 +81,16 @@ Returns:
        text.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
+   Exception: Raised when input validation, retrieval, or response processing fails.
 
-### `fetch_metadata`
+### `fetch_metadata.py`
 
 ```python
-fetch_metadata( self, query: str, format_value: str='json', time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_metadata import fetch_metadata
+```
+
+```python
+fetch_metadata( query: str, format_value: str='json', time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve dataset metadata.
@@ -71,12 +110,16 @@ Returns:
        text.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
+   Exception: Raised when input validation, retrieval, or response processing fails.
 
-### `fetch_assays`
+### `fetch_assays.py`
 
 ```python
-fetch_assays( self, query: str, format_value: str='json', time: int=20 ) -> (Dict[ str, Any ] | None):
+from scripts.fetch_assays import fetch_assays
+```
+
+```python
+fetch_assays( query: str, format_value: str='json', time: int=20 ) -> (Dict[ str, Any ] | None):
 ```
 
 Retrieve assay information.
@@ -96,12 +139,16 @@ Returns:
        text.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
+   Exception: Raised when input validation, retrieval, or response processing fails.
 
-### `fetch_data`
+### `fetch_data.py`
 
 ```python
-fetch_data( self, query: str, format_value: str='json', time: int=20 ) -> (Dict[ str, Any ] | None):
+from scripts.fetch_data import fetch_data
+```
+
+```python
+fetch_data( query: str, format_value: str='json', time: int=20 ) -> (Dict[ str, Any ] | None):
 ```
 
 Retrieve OSDR data.
@@ -121,8 +168,4 @@ Returns:
        text.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when input validation, retrieval, or response processing fails.

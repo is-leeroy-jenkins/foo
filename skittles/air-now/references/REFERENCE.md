@@ -1,36 +1,69 @@
-# Air Now — Reference
+# air-now — Tool reference
 
 Retrieve current air-quality observations or forecasts by ZIP code or geographic coordinates, shape AQI records, and summarize maximum AQI while excluding the API key from returned parameters.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. Applicable environment variables: `AIRNOW_API_KEY`.
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-Environment settings read by the local configuration: `AIRNOW_API_KEY`. Set credentials before importing the module; some settings are optional or provider-specific. Do not print credentials.
-
-## Direct invocation
+### `shape_rows.py`
 
 ```python
-from scripts.fetchers import AirNow
-
-provider = AirNow( )
-result = provider.fetch_current_zip( zip_code='20001' )
+from scripts.shape_rows import shape_rows
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-AirNow( )
+shape_rows( records: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]:
 ```
 
-## Supported operations
+Shape AirNow observation or forecast records.
 
-### `fetch_current_zip`
+Purpose:
+   Extract observed date and hour, reporting area, state, coordinates, pollutant, AQI,
+   category name, action day, and discussion.
+
+Args:
+   records (List[Dict[str, Any]]): Decoded provider record dictionaries.
+
+Returns:
+   List[Dict[str, Any]]: Display-oriented air-quality rows.
+
+Raises:
+   Exception: Raised when argument validation, retrieval, or response processing fails.
+
+### `summarize_rows.py`
 
 ```python
-fetch_current_zip( self, zip_code: str, distance: int=25, time: int=20 ) -> (Dict[ str, Any ] | None):
+from scripts.summarize_rows import summarize_rows
+```
+
+```python
+summarize_rows( rows: List[ Dict[ str, Any ] ] ) -> Dict[ str, Any ]:
+```
+
+Summarize air-quality rows.
+
+Purpose:
+   Count rows, retain the first nonempty reporting area, and find the maximum convertible
+   AQI with its associated pollutant and category.
+
+Args:
+   rows (List[Dict[str, Any]]): Shaped row dictionaries.
+
+Returns:
+   Dict[str, Any]: Count, max_aqi, dominant_parameter, top_category, and reporting_area.
+
+Raises:
+   Exception: Raised when argument validation, retrieval, or response processing fails.
+
+### `fetch_current_zip.py`
+
+```python
+from scripts.fetch_current_zip import fetch_current_zip
+```
+
+```python
+fetch_current_zip( zip_code: str, distance: int=25, time: int=20 ) -> (Dict[ str, Any ] | None):
 ```
 
 Retrieve current observations by ZIP code.
@@ -51,12 +84,16 @@ Returns:
        rows, and raw record list.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
+   Exception: Raised when argument validation, retrieval, or response processing fails.
 
-### `fetch_current_latlon`
+### `fetch_current_latlon.py`
 
 ```python
-fetch_current_latlon( self, latitude: float, longitude: float, distance: int=25, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_current_latlon import fetch_current_latlon
+```
+
+```python
+fetch_current_latlon( latitude: float, longitude: float, distance: int=25, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve current observations by coordinates.
@@ -79,12 +116,16 @@ Returns:
        rows, and raw record list.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
+   Exception: Raised when argument validation, retrieval, or response processing fails.
 
-### `fetch_forecast_zip`
+### `fetch_forecast_zip.py`
 
 ```python
-fetch_forecast_zip( self, zip_code: str, date: str, distance: int=25, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_forecast_zip import fetch_forecast_zip
+```
+
+```python
+fetch_forecast_zip( zip_code: str, date: str, distance: int=25, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve forecasts by ZIP code.
@@ -107,12 +148,16 @@ Returns:
        rows, and raw record list.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
+   Exception: Raised when argument validation, retrieval, or response processing fails.
 
-### `fetch_forecast_latlon`
+### `fetch_forecast_latlon.py`
 
 ```python
-fetch_forecast_latlon( self, latitude: float, longitude: float, date: str, distance: int=25, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_forecast_latlon import fetch_forecast_latlon
+```
+
+```python
+fetch_forecast_latlon( latitude: float, longitude: float, date: str, distance: int=25, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve forecasts by coordinates.
@@ -137,8 +182,4 @@ Returns:
        rows, and raw record list.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when argument validation, retrieval, or response processing fails.

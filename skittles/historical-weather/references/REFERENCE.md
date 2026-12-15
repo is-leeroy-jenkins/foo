@@ -1,35 +1,19 @@
-# Historical Weather — Reference
+# historical-weather — Tool reference
 
 Resolve a named location and retrieve daily and hourly historical weather variables for one calendar date through the Open-Meteo archive endpoint.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `geocode_location.py`
 
 ```python
-from datetime import date
-from scripts.fetchers import HistoricalWeather
-
-provider = HistoricalWeather( )
-result = provider.fetch( location='Washington, DC', date=date.fromisoformat( '2025-01-01' ) )
+from scripts.geocode_location import geocode_location
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-HistoricalWeather( )
-```
-
-## Supported operations
-
-### `geocode_location`
-
-```python
-geocode_location( self, location: str, count: int=10 ) -> Dict[ str, Any ] | None:
+geocode_location( location: str, count: int=10 ) -> Dict[ str, Any ] | None:
 ```
 
 Resolve a location using Open-Meteo geocoding.
@@ -47,13 +31,17 @@ Returns:
    Dict[str, Any] | None: First geocoding record, or None when no candidates are returned.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_historical`
+### `fetch_historical.py`
 
 ```python
-fetch_historical( self, lat: float, long: float, date: dt.date, zone: str='auto' ) -> Dict[ str, Any ] | None:
+from scripts.fetch_historical import fetch_historical
+```
+
+```python
+fetch_historical( lat: float, long: float, date: dt.date, zone: str='auto' ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve historical weather for one date.
@@ -74,13 +62,17 @@ Returns:
        parameters, and decoded archive data.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch`
+### `fetch.py`
 
 ```python
-fetch( self, location: str, date: dt.date, zone: str='auto', count: int=10 ) -> Dict[ str, Any ] | None:
+from scripts.fetch import fetch
+```
+
+```python
+fetch( location: str, date: dt.date, zone: str='auto', count: int=10 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve historical weather for a named location.
@@ -100,9 +92,5 @@ Returns:
        empty data when coordinates cannot be resolved.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.

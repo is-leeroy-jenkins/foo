@@ -1,36 +1,19 @@
-# Google Maps — Reference
+# google-maps — Tool reference
 
 Perform forward and reverse geocoding, validate postal address lines, and retrieve the first available route using configured Google credentials.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. Applicable environment variables: `GOOGLE_API_KEY`.
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-Environment settings read by the local configuration: `GOOGLE_API_KEY`. Set credentials before importing the module; some settings are optional or provider-specific. Do not print credentials.
-
-## Direct invocation
+### `geocode_location.py`
 
 ```python
-from scripts.fetchers import GoogleMaps
-
-provider = GoogleMaps( )
-result = provider.geocode_location( address='Washington, DC' )
+from scripts.geocode_location import geocode_location
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-GoogleMaps( )
-```
-
-## Supported operations
-
-### `geocode_location`
-
-```python
-geocode_location( self, address: str ) -> Tuple[ float, float ]:
+geocode_location( address: str ) -> Tuple[ float, float ]:
 ```
 
 Resolve an address to geographic coordinates.
@@ -46,13 +29,17 @@ Returns:
    Tuple[float, float]: Latitude followed by longitude in decimal degrees.
 
 Raises:
-   Error: Raised when validation, HTTP retrieval, provider status, response structure, or
+   Exception: Raised when validation, HTTP retrieval, provider status, response structure, or
        coordinate extraction fails.
 
-### `geocode_coordinates`
+### `geocode_coordinates.py`
 
 ```python
-geocode_coordinates( self, lat: float, long: float ) -> str | None:
+from scripts.geocode_coordinates import geocode_coordinates
+```
+
+```python
+geocode_coordinates( lat: float, long: float ) -> str | None:
 ```
 
 Resolve geographic coordinates to an address.
@@ -70,13 +57,17 @@ Returns:
        formatted address.
 
 Raises:
-   Error: Raised when validation, HTTP retrieval, JSON decoding, or address extraction fails,
+   Exception: Raised when validation, HTTP retrieval, JSON decoding, or address extraction fails,
        including when no results are returned.
 
-### `validate_address`
+### `validate_address.py`
 
 ```python
-validate_address( self, address: List[ str ] ) -> Dict[ Any, Any ] | None:
+from scripts.validate_address import validate_address
+```
+
+```python
+validate_address( address: List[ str ] ) -> Dict[ Any, Any ] | None:
 ```
 
 Submit postal address lines for validation.
@@ -93,12 +84,16 @@ Returns:
        findings.
 
 Raises:
-   Error: Raised when validation, HTTP retrieval, or JSON decoding fails.
+   Exception: Raised when validation, HTTP retrieval, or JSON decoding fails.
 
-### `request_directions`
+### `request_directions.py`
 
 ```python
-request_directions( self, origin: str, destination: str, mode: str='driving' ) -> Dict[ str, Any ] | None:
+from scripts.request_directions import request_directions
+```
+
+```python
+request_directions( origin: str, destination: str, mode: str='driving' ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve directions between two locations.
@@ -116,8 +111,4 @@ Returns:
    Dict[str, Any]: First route dictionary, or an empty dictionary when no route is returned.
 
 Raises:
-   Error: Raised when validation, HTTP retrieval, JSON decoding, or route extraction fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation, HTTP retrieval, JSON decoding, or route extraction fails.

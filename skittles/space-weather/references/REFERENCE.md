@@ -1,36 +1,19 @@
-# Space Weather — Reference
+# space-weather — Tool reference
 
 Map supported space-weather operations to DONKI endpoints, apply endpoint-specific filters, and package decoded event or notification data without exposing the API key in returned parameters.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. Applicable environment variables: `NASA_API_KEY`.
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-Environment settings read by the local configuration: `NASA_API_KEY`. Set credentials before importing the module; some settings are optional or provider-specific. Do not print credentials.
-
-## Direct invocation
+### `fetch_endpoint.py`
 
 ```python
-from scripts.fetchers import SpaceWeather
-
-provider = SpaceWeather( )
-result = provider.fetch( mode='cme', start_date='2025-01-01', end_date='2025-01-07' )
+from scripts.fetch_endpoint import fetch_endpoint
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-SpaceWeather( )
-```
-
-## Supported operations
-
-### `fetch_endpoint`
-
-```python
-fetch_endpoint( self, endpoint: str, start_date: str, end_date: str, time: int=20, location: str='', catalog: str='', notification_type: str='', most_accurate_only: bool=True, complete_entry_only: bool=True, speed: int=0, half_angle: int=0, keyword: str='' ) -> Dict[ str, Any ] | None:
+fetch_endpoint( endpoint: str, start_date: str, end_date: str, time: int=20, location: str='', catalog: str='', notification_type: str='', most_accurate_only: bool=True, complete_entry_only: bool=True, speed: int=0, half_angle: int=0, keyword: str='' ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve a DONKI endpoint response.
@@ -63,12 +46,16 @@ Returns:
        array or object.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
+   Exception: Raised when input validation, retrieval, or response processing fails.
 
-### `fetch`
+### `fetch.py`
 
 ```python
-fetch( self, mode: str='cme', start_date: str='', end_date: str='', time: int=20, location: str='ALL', catalog: str='ALL', notification_type: str='all', most_accurate_only: bool=True, complete_entry_only: bool=True, speed: int=0, half_angle: int=0, keyword: str='' ) -> Dict[ str, Any ] | None:
+from scripts.fetch import fetch
+```
+
+```python
+fetch( mode: str='cme', start_date: str='', end_date: str='', time: int=20, location: str='ALL', catalog: str='ALL', notification_type: str='all', most_accurate_only: bool=True, complete_entry_only: bool=True, speed: int=0, half_angle: int=0, keyword: str='' ) -> Dict[ str, Any ] | None:
 ```
 
 Dispatch a DONKI retrieval operation.
@@ -101,8 +88,4 @@ Returns:
        array or object.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when input validation, retrieval, or response processing fails.

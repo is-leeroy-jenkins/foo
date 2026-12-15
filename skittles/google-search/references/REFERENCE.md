@@ -1,36 +1,19 @@
-# Google Search — Reference
+# google-search — Tool reference
 
 Submit web or image search requests to the configured programmable search engine and retain the decoded provider payload without transforming search records.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. Applicable environment variables: `GOOGLE_API_KEY`, `GOOGLE_CSE_ID`.
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-Environment settings read by the local configuration: `GOOGLE_API_KEY`, `GOOGLE_CSE_ID`. Set credentials before importing the module; some settings are optional or provider-specific. Do not print credentials.
-
-## Direct invocation
+### `fetch.py`
 
 ```python
-from scripts.fetchers import GoogleSearch
-
-provider = GoogleSearch( )
-result = provider.fetch( keywords='public data', results=3 )
+from scripts.fetch import fetch
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-GoogleSearch( )
-```
-
-## Supported operations
-
-### `fetch`
-
-```python
-fetch( self, keywords: str, results: int=10, start: int=1, exact_terms: str='', exclude_terms: str='', file_type: str='', date_restrict: str='', gl: str='', lr: str='', safe: str='off', search_type: str='', site_search: str='', site_search_filter: str='', sort: str='', img_size: str='', img_type: str='', img_color_type: str='', img_dominant_color: str='', time: int=10, cse_id: str=None ) ->  Dict[ str, Any ] | None:
+fetch( keywords: str, results: int=10, start: int=1, exact_terms: str='', exclude_terms: str='', file_type: str='', date_restrict: str='', gl: str='', lr: str='', safe: str='off', search_type: str='', site_search: str='', site_search_filter: str='', sort: str='', img_size: str='', img_type: str='', img_color_type: str='', img_dominant_color: str='', time: int=10, cse_id: str=None ) ->  Dict[ str, Any ] | None:
 ```
 
 Execute a Google Custom Search request.
@@ -69,8 +52,4 @@ Returns:
    Dict[str, Any]: Decoded Custom Search JSON response, without record normalization.
 
 Raises:
-   Error: Raised when validation, HTTP retrieval, or JSON decoding fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation, HTTP retrieval, or JSON decoding fails.

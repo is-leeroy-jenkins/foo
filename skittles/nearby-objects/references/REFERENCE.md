@@ -1,34 +1,48 @@
-# Nearby Objects — Reference
+# nearby-objects — Tool reference
 
 Retrieve close approaches, small-body object details, human-accessible target summaries and individual objects, and fireball observations through JPL SSD endpoints.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `validate_nhats_options.py`
 
 ```python
-from scripts.fetchers import NearbyObjects
-
-provider = NearbyObjects( )
-result = provider.fetch_close_approaches( start_date='2025-01-01', end_date='2025-01-07' )
+from scripts.validate_nhats_options import validate_nhats_options
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-NearbyObjects( )
+validate_nhats_options( dv: float, dur: int, stay: int, launch: str ) -> None:
 ```
 
-## Supported operations
+Validate NHATS mission filters.
 
-### `fetch_close_approaches`
+Purpose:
+   Store the supplied mission filters and check allowed delta-v, duration, stay, and
+   launch-window values.
+
+Args:
+   dv (float): Delta-v threshold in km/s; accepted whole-number values 4 through 12.
+   dur (int): Mission duration in days, 60 through 450 in 30-day increments.
+   stay (int): Stay duration in days: 8, 16, 24, or 32.
+   launch (str): Launch window: 2020-2025, 2025-2030, 2030-2035, 2035-2040, 2040-2045, or
+       2020-2045.
+
+Returns:
+   None: Stores validated mission filter state; no value is returned.
+
+Raises:
+   Exception: Raised when required mission filters are missing or outside the accepted values.
+
+### `fetch_close_approaches.py`
 
 ```python
-fetch_close_approaches( self, start_date: str, end_date: str, dist_max: str='10LD', body: str='Earth', sort: str='date', limit: int=20, time: int=20 ) -> Dict[ str, Any ]:
+from scripts.fetch_close_approaches import fetch_close_approaches
+```
+
+```python
+fetch_close_approaches( start_date: str, end_date: str, dist_max: str='10LD', body: str='Earth', sort: str='date', limit: int=20, time: int=20 ) -> Dict[ str, Any ]:
 ```
 
 Retrieve small-body close approaches.
@@ -52,12 +66,16 @@ Returns:
    Dict[str, Any]: Mode, URL, parameters, count, fields, data rows, and provider signature.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
+   Exception: Raised when input validation, retrieval, or response processing fails.
 
-### `fetch_object_lookup`
+### `fetch_object_lookup.py`
 
 ```python
-fetch_object_lookup( self, query: str, query_type: str='sstr', include_physical: bool = True, include_close_approaches: bool=True, ca_body: str='Earth', include_discovery: bool = True, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_object_lookup import fetch_object_lookup
+```
+
+```python
+fetch_object_lookup( query: str, query_type: str='sstr', include_physical: bool = True, include_close_approaches: bool=True, ca_body: str='Earth', include_discovery: bool = True, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve small-body object details.
@@ -79,12 +97,16 @@ Returns:
    Dict[str, Any]: Mode, endpoint URL, request parameters, and decoded provider data.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
+   Exception: Raised when input validation, retrieval, or response processing fails.
 
-### `fetch_nhats_summary`
+### `fetch_nhats_summary.py`
 
 ```python
-fetch_nhats_summary( self, dv: float=6.0, dur: int=360, stay: int=8, launch: str = '2020-2045', h: float=26.0, occ: int=7, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_nhats_summary import fetch_nhats_summary
+```
+
+```python
+fetch_nhats_summary( dv: float=6.0, dur: int=360, stay: int=8, launch: str = '2020-2045', h: float=26.0, occ: int=7, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve human-accessible target summaries.
@@ -110,12 +132,16 @@ Returns:
    Dict[str, Any]: Mode, endpoint URL, request parameters, and decoded provider data.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
+   Exception: Raised when input validation, retrieval, or response processing fails.
 
-### `fetch_nhats_object`
+### `fetch_nhats_object.py`
 
 ```python
-fetch_nhats_object( self, designation: str, dv: float=6.0, dur: int=360, stay: int = 8, launch: str='2020-2045', time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_nhats_object import fetch_nhats_object
+```
+
+```python
+fetch_nhats_object( designation: str, dv: float=6.0, dur: int=360, stay: int = 8, launch: str='2020-2045', time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve accessibility data for a designated object.
@@ -138,12 +164,16 @@ Returns:
    Dict[str, Any]: Mode, endpoint URL, request parameters, and decoded provider data.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
+   Exception: Raised when input validation, retrieval, or response processing fails.
 
-### `fetch_fireballs`
+### `fetch_fireballs.py`
 
 ```python
-fetch_fireballs( self, date_min: str='', limit: int=20, time: int=20 ) -> (Dict[ str, Any ] | None):
+from scripts.fetch_fireballs import fetch_fireballs
+```
+
+```python
+fetch_fireballs( date_min: str='', limit: int=20, time: int=20 ) -> (Dict[ str, Any ] | None):
 ```
 
 Retrieve fireball observations.
@@ -162,8 +192,4 @@ Returns:
    Dict[str, Any]: Mode, URL, parameters, count, fields, data rows, and provider signature.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when input validation, retrieval, or response processing fails.

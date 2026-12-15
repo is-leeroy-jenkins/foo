@@ -1,36 +1,207 @@
-# Open Sky — Reference
+# open-sky — Tool reference
 
 Retrieve aircraft state vectors, historical aircraft flights, airport arrivals and departures, and aircraft tracks through OpenSky API endpoints, using OAuth2 client credentials when configured and shaping provider responses into dictionaries.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. Applicable environment variables: `OPENSKY_API_CLIENT_ID`, `OPENSKY_API_CLIENT_SECRET`, `OPENSKY_API_CREDENTIALS`.
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-Environment settings read by the local configuration: `OPENSKY_API_CLIENT_ID`, `OPENSKY_API_CLIENT_SECRET`, `OPENSKY_API_CREDENTIALS`. Set credentials before importing the module; some settings are optional or provider-specific. Do not print credentials.
-
-## Direct invocation
+### `validate_icao24.py`
 
 ```python
-from scripts.fetchers import OpenSky
-
-provider = OpenSky( )
-result = provider.fetch_states( )
+from scripts.validate_icao24 import validate_icao24
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-OpenSky( )
+validate_icao24( icao24: str ) -> str:
 ```
 
-## Supported operations
+Validate an aircraft address.
 
-### `fetch_states`
+Purpose:
+   Trim and lowercase the input and require six hexadecimal characters.
+
+Args:
+   icao24 (str): Six-character hexadecimal aircraft address, trimmed and lowercased.
+
+Returns:
+   str: Normalized aircraft address.
+
+Raises:
+   Exception: Raised when the supplied value fails validation.
+
+### `validate_airport.py`
 
 ```python
-fetch_states( self, icao24: str='', time_value: int=None, lamin: float | None=None, lomin: float | None=None, lamax: float | None=None, lomax: float | None=None, extended: bool=False ) -> Dict[ str, Any ] | None:
+from scripts.validate_airport import validate_airport
+```
+
+```python
+validate_airport( airport: str ) -> str:
+```
+
+Validate an airport code.
+
+Purpose:
+   Trim and uppercase the input and require four letters or digits.
+
+Args:
+   airport (str): Four-character alphanumeric ICAO airport code, trimmed and uppercased.
+
+Returns:
+   str: Normalized airport code.
+
+Raises:
+   Exception: Raised when the supplied value fails validation.
+
+### `validate_time_range.py`
+
+```python
+from scripts.validate_time_range import validate_time_range
+```
+
+```python
+validate_time_range( begin: int, end: int ) -> Tuple[ int, int ]:
+```
+
+Validate a flight query interval.
+
+Purpose:
+   Validate both epoch values and require begin strictly less than end.
+
+Args:
+   begin (int): Nonnegative Unix epoch seconds at the beginning of the interval; booleans
+       are rejected.
+   end (int): Nonnegative Unix epoch seconds strictly greater than begin; booleans are
+       rejected.
+
+Returns:
+   Tuple[int, int]: Original accepted beginning and ending epoch seconds.
+
+Raises:
+   Exception: Raised when the supplied value fails validation.
+
+### `validate_bbox.py`
+
+```python
+from scripts.validate_bbox import validate_bbox
+```
+
+```python
+validate_bbox( lamin: float, lomin: float, lamax: float, lomax: float ) -> Tuple[ float, float, float, float ]:
+```
+
+Validate a geographic bounding box.
+
+Purpose:
+   Validate all four coordinates and require strict increasing latitude and longitude
+   bounds.
+
+Args:
+   lamin (float): Finite minimum latitude from -90 through 90 degrees; booleans are
+       rejected.
+   lomin (float): Finite minimum longitude from -180 through 180 degrees; booleans are
+       rejected.
+   lamax (float): Finite maximum latitude from -90 through 90 degrees, greater than lamin;
+       booleans are rejected.
+   lomax (float): Finite maximum longitude from -180 through 180 degrees, greater than
+       lomin; booleans are rejected.
+
+Returns:
+   Tuple[float, float, float, float]: Original accepted minimum latitude, minimum
+       longitude, maximum latitude, and maximum longitude.
+
+Raises:
+   Exception: Raised when the supplied value fails validation.
+
+### `normalize_states.py`
+
+```python
+from scripts.normalize_states import normalize_states
+```
+
+```python
+normalize_states( payload: Dict[ str, Any ] | None ) -> Dict[ str, Any ] | None:
+```
+
+Shape OpenSky aircraft state vectors.
+
+Purpose:
+   Map the first seventeen positional state-vector fields to named dictionary keys, trim
+   callsigns, use None for missing positions, and skip non-list entries. Additional
+   positional fields are not retained.
+
+Args:
+   payload (Dict[str, Any] | None): Decoded state response object or None.
+
+Returns:
+   Dict[str, Any]: Mode, provider snapshot time, count, and normalized state-vector
+       dictionaries.
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `normalize_flights.py`
+
+```python
+from scripts.normalize_flights import normalize_flights
+```
+
+```python
+normalize_flights( payload: List[ Dict[ str, Any ] ] | None, mode: str ) -> Dict[ str, Any ] | None:
+```
+
+Shape OpenSky flight records.
+
+Purpose:
+   Skip non-dictionary records and map provider fields to named keys for aircraft,
+   callsign, first and last seen times, estimated airports, distances and candidate counts.
+
+Args:
+   payload (List[Dict[str, Any]] | None): Decoded flight records or None.
+   mode (str): Operation label included in the result.
+
+Returns:
+   Dict[str, Any]: Mode, count, and normalized flight record dictionaries.
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `normalize_track.py`
+
+```python
+from scripts.normalize_track import normalize_track
+```
+
+```python
+normalize_track( payload: Dict[ str, Any ] | None ) -> Dict[ str, Any ] | None:
+```
+
+Shape an OpenSky aircraft track.
+
+Purpose:
+   Map path array positions to time, coordinates, barometric altitude, heading and ground
+   status, skip non-list entries, and retain track metadata. Return empty items and None
+   metadata for falsey payloads.
+
+Args:
+   payload (Dict[str, Any] | None): Decoded track object or None.
+
+Returns:
+   Dict[str, Any]: Mode, aircraft address, callsign, start and end times, count, and
+       normalized track-point dictionaries.
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `fetch_states.py`
+
+```python
+from scripts.fetch_states import fetch_states
+```
+
+```python
+fetch_states( icao24: str='', time_value: int=None, lamin: float | None=None, lomin: float | None=None, lamax: float | None=None, lomax: float | None=None, extended: bool=False ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve OpenSky aircraft state vectors.
@@ -63,12 +234,16 @@ Returns:
        dictionaries.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_flights_aircraft`
+### `fetch_flights_aircraft.py`
 
 ```python
-fetch_flights_aircraft( self, icao24: str, begin: int, end: int ) -> Dict[ str, Any ] | None:
+from scripts.fetch_flights_aircraft import fetch_flights_aircraft
+```
+
+```python
+fetch_flights_aircraft( icao24: str, begin: int, end: int ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve historical flights for an aircraft.
@@ -88,12 +263,16 @@ Returns:
    Dict[str, Any]: Mode, count, and normalized flight record dictionaries.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_arrivals_airport`
+### `fetch_arrivals_airport.py`
 
 ```python
-fetch_arrivals_airport( self, airport: str, begin: int, end: int ) -> Dict[ str, Any ] | None:
+from scripts.fetch_arrivals_airport import fetch_arrivals_airport
+```
+
+```python
+fetch_arrivals_airport( airport: str, begin: int, end: int ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve historical arrivals at an airport.
@@ -113,12 +292,16 @@ Returns:
    Dict[str, Any]: Mode, count, and normalized flight record dictionaries.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_departures_airport`
+### `fetch_departures_airport.py`
 
 ```python
-fetch_departures_airport( self, airport: str, begin: int, end: int ) -> Dict[ str, Any ] | None:
+from scripts.fetch_departures_airport import fetch_departures_airport
+```
+
+```python
+fetch_departures_airport( airport: str, begin: int, end: int ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve historical departures from an airport.
@@ -138,12 +321,16 @@ Returns:
    Dict[str, Any]: Mode, count, and normalized flight record dictionaries.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_track_aircraft`
+### `fetch_track_aircraft.py`
 
 ```python
-fetch_track_aircraft( self, icao24: str, time_value: int=None ) -> Dict[ str, Any ] | None:
+from scripts.fetch_track_aircraft import fetch_track_aircraft
+```
+
+```python
+fetch_track_aircraft( icao24: str, time_value: int=None ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve an aircraft track.
@@ -162,8 +349,4 @@ Returns:
        normalized track-point dictionaries.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation, retrieval, or response processing fails.

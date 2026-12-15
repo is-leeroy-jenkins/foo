@@ -1,34 +1,45 @@
-# World Population — Reference
+# world-population — Tool reference
 
 Request the configured WorldPop REST catalog, catalog search, or relative asset endpoint and retain JSON or textual content with response metadata.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `normalize_asset_path.py`
 
 ```python
-from scripts.fetchers import WorldPopulation
-
-provider = WorldPopulation( )
-result = provider.fetch_catalog( )
+from scripts.normalize_asset_path import normalize_asset_path
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-WorldPopulation( )
+normalize_asset_path( asset_path: str ) -> str:
 ```
 
-## Supported operations
+Normalize a relative resource path.
 
-### `fetch_catalog`
+Purpose:
+   Strip surrounding whitespace and leading slashes, then reject an empty result, full HTTP
+   or HTTPS URL, or parent-directory markers.
+
+Args:
+   asset_path (str): Nonblank relative path; surrounding whitespace and leading slashes are
+       removed. Full lowercase HTTP(S) URLs and parent-directory markers are rejected.
+
+Returns:
+   str: Accepted normalized relative path.
+
+Raises:
+   Exception: Raised when the path is missing or fails the path checks.
+
+### `fetch_catalog.py`
 
 ```python
-fetch_catalog( self, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_catalog import fetch_catalog
+```
+
+```python
+fetch_catalog( time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve WorldPop REST catalog content.
@@ -45,12 +56,16 @@ Returns:
        response dictionary.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `search_catalog`
+### `search_catalog.py`
 
 ```python
-search_catalog( self, query: str='', page: int=1, page_size: int=25, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.search_catalog import search_catalog
+```
+
+```python
+search_catalog( query: str='', page: int=1, page_size: int=25, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Search the configured WorldPop catalog.
@@ -71,12 +86,16 @@ Returns:
        response dictionary.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_raster_metadata`
+### `fetch_raster_metadata.py`
 
 ```python
-fetch_raster_metadata( self, asset_path: str, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_raster_metadata import fetch_raster_metadata
+```
+
+```python
+fetch_raster_metadata( asset_path: str, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve content for a relative raster asset path.
@@ -95,8 +114,4 @@ Returns:
        response dictionary.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation, retrieval, or response processing fails.

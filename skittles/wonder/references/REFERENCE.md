@@ -1,34 +1,71 @@
-# Wonder — Reference
+# wonder — Tool reference
 
 Build local XML request templates for CDC WONDER datasets and submit caller-supplied XML as form data to the configured datarequest endpoint.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `normalize_dataset_id.py`
 
 ```python
-from scripts.fetchers import Wonder
-
-provider = Wonder( )
-result = provider.fetch_template( )
+from scripts.normalize_dataset_id import normalize_dataset_id
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-Wonder( )
+normalize_dataset_id( dataset_id: str ) -> str:
 ```
 
-## Supported operations
+Validate a CDC WONDER dataset identifier.
 
-### `fetch_template`
+Purpose:
+   Require uppercase D followed by one to four digits; preserve the accepted identifier.
+
+Args:
+   dataset_id (str): CDC WONDER identifier matching uppercase D followed by one to four
+       digits.
+
+Returns:
+   str: Original accepted dataset identifier.
+
+Raises:
+   Exception: Raised when the supplied value is missing, invalid, or outside the accepted
+       constraints.
+
+### `build_template.py`
 
 ```python
-fetch_template( self, dataset_id: str='D76' ) -> Dict[ str, Any ] | None:
+from scripts.build_template import build_template
+```
+
+```python
+build_template( dataset_id: str='D76' ) -> str:
+```
+
+Build a local XML request template.
+
+Purpose:
+   Validate the dataset identifier and construct XML containing data-use acceptance, B_1,
+   M_1, and totals parameters. No network request is issued.
+
+Args:
+   dataset_id (str): CDC WONDER identifier matching uppercase D followed by one to four
+       digits. Defaults to 'D76'.
+
+Returns:
+   str: Generated XML request template.
+
+Raises:
+   Exception: Raised when dataset validation or template construction fails.
+
+### `fetch_template.py`
+
+```python
+from scripts.fetch_template import fetch_template
+```
+
+```python
+fetch_template( dataset_id: str='D76' ) -> Dict[ str, Any ] | None:
 ```
 
 Package a local CDC WONDER request template.
@@ -46,12 +83,16 @@ Returns:
        submission notes.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `submit_query`
+### `submit_query.py`
 
 ```python
-submit_query( self, dataset_id: str, request_xml: str, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.submit_query import submit_query
+```
+
+```python
+submit_query( dataset_id: str, request_xml: str, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Submit a CDC WONDER XML query.
@@ -71,8 +112,4 @@ Returns:
        and raw response text under data.xml.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation, retrieval, or response processing fails.
