@@ -1,3 +1,0 @@
-beautifulsoup4>=4.12,<5
-lxml>=5,<6
-requests>=2.31.0,<3

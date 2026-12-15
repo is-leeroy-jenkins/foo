@@ -1,2 +1,0 @@
-grokipedia-api>=0.1,<1
-requests>=2.31.0,<3

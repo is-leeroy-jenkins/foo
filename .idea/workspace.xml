@@ -4,10 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="649d1b1c-e24f-435b-9576-30e7d61c1f89" name="Changes" comment="updates">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/skittles/eo-net/scripts/fetch_events.py" beforeDir="false" afterPath="$PROJECT_DIR$/skittles/eo-net/scripts/fetch_events.py" afterDir="false" />
-    </list>
+    <list default="true" id="649d1b1c-e24f-435b-9576-30e7d61c1f89" name="Changes" comment="updates" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -256,15 +253,7 @@
       <workItem from="1795875112612" duration="2456000" />
       <workItem from="1795878582603" duration="5220000" />
       <workItem from="1797288484567" duration="36000" />
-      <workItem from="1797288579460" duration="9616000" />
-    </task>
-    <task id="LOCAL-00185" summary="updates">
-      <option name="closed" value="true" />
-      <created>1788887463795</created>
-      <option name="number" value="00185" />
-      <option name="presentableId" value="LOCAL-00185" />
-      <option name="project" value="LOCAL" />
-      <updated>1788887463795</updated>
+      <workItem from="1797288579460" duration="9716000" />
     </task>
     <task id="LOCAL-00186" summary="updates">
       <option name="closed" value="true" />
@@ -650,7 +639,15 @@
       <option name="project" value="LOCAL" />
       <updated>1797301493106</updated>
     </task>
-    <option name="localTasksCounter" value="234" />
+    <task id="LOCAL-00234" summary="updates">
+      <option name="closed" value="true" />
+      <created>1797337788520</created>
+      <option name="number" value="00234" />
+      <option name="presentableId" value="LOCAL-00234" />
+      <option name="project" value="LOCAL" />
+      <updated>1797337788520</updated>
+    </task>
+    <option name="localTasksCounter" value="235" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">

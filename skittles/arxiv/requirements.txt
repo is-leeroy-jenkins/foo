@@ -1,4 +1,0 @@
-arxiv>=2,<3
-langchain-community==0.4.1
-langchain-core==1.2.20
-requests>=2.31.0,<3
