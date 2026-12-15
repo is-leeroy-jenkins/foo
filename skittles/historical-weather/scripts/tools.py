@@ -45,7 +45,7 @@
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Tuple
-from datetime import date
+import datetime as dt
 from .fetchers import HistoricalWeather
 
 
@@ -83,7 +83,7 @@ def historical_weather_fetch_historical( lat: float, long: float, date: str, zon
 	Args:
 	   lat (float): Finite latitude in decimal degrees, from -90 through 90.
 	   long (float): Finite longitude in decimal degrees, from -180 through 180.
-	   date (dt.date): Target calendar date.
+	   date (str): Target calendar date in ISO YYYY-MM-DD format.
 	   zone (str): Nonblank provider timezone setting. Defaults to 'auto'.
 	
 	Returns:
@@ -95,7 +95,7 @@ def historical_weather_fetch_historical( lat: float, long: float, date: str, zon
 	       fails.
 	"""
 	provider = HistoricalWeather( )
-	return provider.fetch_historical( lat=lat, long=long, date=date.fromisoformat( date ), zone=zone )
+	return provider.fetch_historical( lat=lat, long=long, date=dt.date.fromisoformat( date ), zone=zone )
 
 
 def historical_weather_fetch( location: str, date: str, zone: str='auto', count: int=10 ) -> Dict[ str, Any ] | None:
@@ -107,7 +107,7 @@ def historical_weather_fetch( location: str, date: str, zone: str='auto', count:
 	
 	Args:
 	   location (str): Nonblank location name to search.
-	   date (dt.date): Target calendar date.
+	   date (str): Target calendar date in ISO YYYY-MM-DD format.
 	   zone (str): Nonblank provider timezone setting. Defaults to 'auto'.
 	   count (int): Positive number of geocoding candidates requested. Defaults to 10.
 	
@@ -120,7 +120,7 @@ def historical_weather_fetch( location: str, date: str, zone: str='auto', count:
 	       fails.
 	"""
 	provider = HistoricalWeather( )
-	return provider.fetch( location=location, date=date.fromisoformat( date ), zone=zone, count=count )
+	return provider.fetch( location=location, date=dt.date.fromisoformat( date ), zone=zone, count=count )
 
 TOOL_SCHEMAS = [
     {
