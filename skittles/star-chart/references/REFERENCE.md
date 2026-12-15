@@ -1,34 +1,19 @@
-# Star Chart — Reference
+# star-chart — Tool reference
 
 Resolve named astronomical objects through the XML search endpoint and construct interactive or static chart URLs with configurable imagery and overlays.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `search_object.py`
 
 ```python
-from scripts.fetchers import StarChart
-
-provider = StarChart( )
-result = provider.search_object( name='Vega' )
+from scripts.search_object import search_object
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-StarChart( )
-```
-
-## Supported operations
-
-### `search_object`
-
-```python
-search_object( self, name: str, time: int=20 ) -> Dict[ str, Any ] | None:
+search_object( name: str, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Search for an astronomical object.
@@ -46,13 +31,17 @@ Returns:
        or an empty data dictionary.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_object_chart`
+### `fetch_object_chart.py`
 
 ```python
-fetch_object_chart( self, name: str, zoom: int=5, box_color: str='yellow', show_box: bool=True, image_source: str='', time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_object_chart import fetch_object_chart
+```
+
+```python
+fetch_object_chart( name: str, zoom: int=5, box_color: str='yellow', show_box: bool=True, image_source: str='', time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Construct an interactive object chart and search for the object.
@@ -75,13 +64,17 @@ Returns:
        search result.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_coordinate_chart`
+### `fetch_coordinate_chart.py`
 
 ```python
-fetch_coordinate_chart( self, ra: float, dec: float, zoom: int=5, box_color: str='yellow', show_box: bool=True, show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, image_source: str='' ) -> Dict[ str, Any ] | None:
+from scripts.fetch_coordinate_chart import fetch_coordinate_chart
+```
+
+```python
+fetch_coordinate_chart( ra: float, dec: float, zoom: int=5, box_color: str='yellow', show_box: bool=True, show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, image_source: str='' ) -> Dict[ str, Any ] | None:
 ```
 
 Construct an interactive coordinate chart URL.
@@ -106,12 +99,16 @@ Returns:
    Dict[str, Any]: Mode, base URL, chart parameters, and prepared interactive chart URL.
 
 Raises:
-   Error: Raised when validation or URL construction fails.
+   Exception: Raised when validation or URL construction fails.
 
-### `fetch_static_chart`
+### `fetch_static_chart.py`
 
 ```python
-fetch_static_chart( self, ra: float, dec: float, zoom: int=5, image_source: str='DSS2', show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, show_const_names: bool=False, width: int=900, height: int=450, magnitude: float = 7.5 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_static_chart import fetch_static_chart
+```
+
+```python
+fetch_static_chart( ra: float, dec: float, zoom: int=5, image_source: str='DSS2', show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, show_const_names: bool=False, width: int=900, height: int=450, magnitude: float = 7.5 ) -> Dict[ str, Any ] | None:
 ```
 
 Construct a static chart image URL.
@@ -137,8 +134,4 @@ Returns:
    Dict[str, Any]: Mode, endpoint URL, image parameters, and prepared image URL.
 
 Raises:
-   Error: Raised when validation or URL construction fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation or URL construction fails.

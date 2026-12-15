@@ -1,34 +1,45 @@
-# Star Map — Reference
+# star-map — Tool reference
 
 Request interactive sky-map pages by object or coordinates and retrieve snapshot pages containing links to available image formats.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `extract_links.py`
 
 ```python
-from scripts.fetchers import StarMap
-
-provider = StarMap( )
-result = provider.fetch_object_link( name='Vega' )
+from scripts.extract_links import extract_links
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-StarMap( )
+extract_links( html: str, base_url: str ) -> Dict[ str, str ]:
 ```
 
-## Supported operations
+Extract image-format links from HTML.
 
-### `fetch_object_link`
+Purpose:
+   Match anchor elements labeled JPEG, PNG, GIF, BMP, or TIFF, resolve their references
+   against the base URL, and retain the last link for each lowercase format.
+
+Args:
+   html (str): Snapshot HTML; empty or non-string content returns no links.
+   base_url (str): Base URL for relative references.
+
+Returns:
+   Dict[str, str]: Image-format labels mapped to resolved URLs.
+
+Raises:
+   Exception: Raised when link extraction fails.
+
+### `fetch_object_link.py`
 
 ```python
-fetch_object_link( self, name: str, zoom: int=5, box_color: str='yellow', show_box: bool=True, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_object_link import fetch_object_link
+```
+
+```python
+fetch_object_link( name: str, zoom: int=5, box_color: str='yellow', show_box: bool=True, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve an interactive object map page.
@@ -49,13 +60,17 @@ Returns:
        and first 2000 characters of HTML.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_coordinate_link`
+### `fetch_coordinate_link.py`
 
 ```python
-fetch_coordinate_link( self, ra: float, dec: float, zoom: int=5, box_color: str = 'yellow', show_box: bool=True, show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_coordinate_link import fetch_coordinate_link
+```
+
+```python
+fetch_coordinate_link( ra: float, dec: float, zoom: int=5, box_color: str = 'yellow', show_box: bool=True, show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve an interactive coordinate map page.
@@ -80,13 +95,17 @@ Returns:
        and first 2000 characters of HTML.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_snapshot`
+### `fetch_snapshot.py`
 
 ```python
-fetch_snapshot( self, ra: float, dec: float, zoom: int=10, image_source: str='DSS2', show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, show_const_names: bool=False, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_snapshot import fetch_snapshot
+```
+
+```python
+fetch_snapshot( ra: float, dec: float, zoom: int=10, image_source: str='DSS2', show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, show_const_names: bool=False, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve snapshot image links.
@@ -111,9 +130,5 @@ Returns:
        links, preferred image URL, HTTP status, and HTML preview.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.

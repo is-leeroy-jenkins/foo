@@ -1,34 +1,45 @@
-# United Nations — Reference
+# united-nations — Tool reference
 
 Retrieve content from the configured UNdata download handler or an appended relative query path, decoding JSON responses and preserving other content as text.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `normalize_query_path.py`
 
 ```python
-from scripts.fetchers import UnitedNations
-
-provider = UnitedNations( )
-result = provider.fetch_datasets( )
+from scripts.normalize_query_path import normalize_query_path
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-UnitedNations( )
+normalize_query_path( query_path: str ) -> str:
 ```
 
-## Supported operations
+Normalize a relative resource path.
 
-### `fetch_datasets`
+Purpose:
+   Strip surrounding whitespace and leading slashes, then reject an empty result, full HTTP
+   or HTTPS URL, or parent-directory markers.
+
+Args:
+   query_path (str): Nonblank relative path; surrounding whitespace and leading slashes are
+       removed. Full lowercase HTTP(S) URLs and parent-directory markers are rejected.
+
+Returns:
+   str: Accepted normalized relative path.
+
+Raises:
+   Exception: Raised when the path is missing or fails the path checks.
+
+### `fetch_datasets.py`
 
 ```python
-fetch_datasets( self, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_datasets import fetch_datasets
+```
+
+```python
+fetch_datasets( time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve content from the configured UNdata catalog URL.
@@ -45,12 +56,16 @@ Returns:
        response dictionary.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_sdmx_query`
+### `fetch_sdmx_query.py`
 
 ```python
-fetch_sdmx_query( self, query_path: str, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_sdmx_query import fetch_sdmx_query
+```
+
+```python
+fetch_sdmx_query( query_path: str, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve content using an appended UNdata query path.
@@ -69,8 +84,4 @@ Returns:
        response dictionary.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation, retrieval, or response processing fails.

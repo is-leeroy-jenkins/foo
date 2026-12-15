@@ -1,40 +1,71 @@
-# Socrata Data — Reference
+# socrata-data — Tool reference
 
 Retrieve dataset metadata or rows through Socrata-style portal endpoints, applying optional SoQL clauses and pagination and sending the configured application token when present.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. Applicable environment variables: `SOCRATA_API_KEY`.
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-Environment settings read by the local configuration: `SOCRATA_API_KEY`. Set credentials before importing the module; some settings are optional or provider-specific. Do not print credentials.
-
-## Direct invocation
+### `normalize_domain.py`
 
 ```python
-from scripts.fetchers import Socrata
-
-# Set these to the portal domain and dataset ID selected for the task.
-domain = 'data.cdc.gov'
-dataset_id = 'REPLACE_WITH_DATASET_ID'
-
-provider = Socrata( )
-result = provider.fetch_rows( domain=domain, dataset_id=dataset_id, limit=5 )
+from scripts.normalize_domain import normalize_domain
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-Socrata( )
+normalize_domain( domain: str ) -> str:
 ```
 
-## Supported operations
+Normalize a portal domain.
 
-### `fetch_metadata`
+Purpose:
+   Strip surrounding whitespace, remove HTTP and HTTPS scheme strings and surrounding
+   slashes, then require a nonempty value containing a dot.
+
+Args:
+   domain (str): Nonblank portal domain; scheme and surrounding slashes are removed, and a
+       dot is required.
+
+Returns:
+   str: Normalized domain string.
+
+Raises:
+   Exception: Raised when the supplied domain is missing or fails the nonempty and dot checks.
+
+### `normalize_dataset_id.py`
 
 ```python
-fetch_metadata( self, domain: str, dataset_id: str, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.normalize_dataset_id import normalize_dataset_id
+```
+
+```python
+normalize_dataset_id( dataset_id: str ) -> str:
+```
+
+Normalize a dataset identifier.
+
+Purpose:
+   Strip whitespace, remove .json substrings and surrounding slashes, and reject an empty
+   result.
+
+Args:
+   dataset_id (str): Nonblank dataset identifier; .json and surrounding slashes are
+       removed.
+
+Returns:
+   str: Normalized dataset identifier.
+
+Raises:
+   Exception: Raised when the identifier is missing or becomes empty.
+
+### `fetch_metadata.py`
+
+```python
+from scripts.fetch_metadata import fetch_metadata
+```
+
+```python
+fetch_metadata( domain: str, dataset_id: str, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve dataset metadata.
@@ -54,12 +85,16 @@ Returns:
    Dict[str, Any]: Mode, response URL, empty query parameters, and decoded metadata.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
+   Exception: Raised when argument validation, retrieval, or response processing fails.
 
-### `fetch_rows`
+### `fetch_rows.py`
 
 ```python
-fetch_rows( self, domain: str, dataset_id: str, select: str='', where: str='', order: str='', group: str='', limit: int=25, offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_rows import fetch_rows
+```
+
+```python
+fetch_rows( domain: str, dataset_id: str, select: str='', where: str='', order: str='', group: str='', limit: int=25, offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve dataset rows.
@@ -87,8 +122,4 @@ Returns:
        to the list length or zero for non-list payloads.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when argument validation, retrieval, or response processing fails.

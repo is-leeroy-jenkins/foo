@@ -1,36 +1,92 @@
-# Us Congress — Reference
+# us-congress — Tool reference
 
 Retrieve Congress records, bills, laws, and committee reports through the Congress.gov v3 API, with pagination, type filters, and individual record identifiers.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. Applicable environment variables: `CONGRESS_API_KEY`.
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-Environment settings read by the local configuration: `CONGRESS_API_KEY`. Set credentials before importing the module; some settings are optional or provider-specific. Do not print credentials.
-
-## Direct invocation
+### `normalize_bill_type.py`
 
 ```python
-from scripts.fetchers import Congress
-
-provider = Congress( )
-result = provider.fetch_bill( congress=119, bill_type='hr', bill_number=1 )
+from scripts.normalize_bill_type import normalize_bill_type
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-Congress( )
+normalize_bill_type( bill_type: str ) -> str:
 ```
 
-## Supported operations
+Validate a bill type.
 
-### `fetch_congresses`
+Purpose:
+   Accept only supported lowercase bill and resolution type codes without changing their
+   values.
+
+Args:
+   bill_type (str): Bill type: hr, s, hjres, sjres, hconres, sconres, hres, or sres.
+
+Returns:
+   str: Original accepted bill type.
+
+Raises:
+   Exception: Raised when the type is missing or unsupported.
+
+### `normalize_law_type.py`
 
 ```python
-fetch_congresses( self, limit: int=20, offset: int=0, time: int=20 ) -> (Dict[ str, Any ] | None):
+from scripts.normalize_law_type import normalize_law_type
+```
+
+```python
+normalize_law_type( law_type: str ) -> str:
+```
+
+Validate a law type.
+
+Purpose:
+   Accept only pub or priv without changing the supplied value.
+
+Args:
+   law_type (str): Law type: pub or priv.
+
+Returns:
+   str: Original accepted law type.
+
+Raises:
+   Exception: Raised when the type is missing or unsupported.
+
+### `normalize_report_type.py`
+
+```python
+from scripts.normalize_report_type import normalize_report_type
+```
+
+```python
+normalize_report_type( report_type: str ) -> str:
+```
+
+Validate a committee report type.
+
+Purpose:
+   Accept only hrpt, srpt, or erpt without changing the supplied value.
+
+Args:
+   report_type (str): Report type: hrpt, srpt, or erpt.
+
+Returns:
+   str: Original accepted report type.
+
+Raises:
+   Exception: Raised when the type is missing or unsupported.
+
+### `fetch_congresses.py`
+
+```python
+from scripts.fetch_congresses import fetch_congresses
+```
+
+```python
+fetch_congresses( limit: int=20, offset: int=0, time: int=20 ) -> (Dict[ str, Any ] | None):
 ```
 
 Retrieve Congress records.
@@ -49,13 +105,17 @@ Returns:
        decoded provider data.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_bills`
+### `fetch_bills.py`
 
 ```python
-fetch_bills( self, congress: int, bill_type: str='', offset: int=0, limit: int=20, sort: str='updateDate+desc', from_date_time: str='', to_date_time: str='', time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_bills import fetch_bills
+```
+
+```python
+fetch_bills( congress: int, bill_type: str='', offset: int=0, limit: int=20, sort: str='updateDate+desc', from_date_time: str='', to_date_time: str='', time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve bills for a Congress.
@@ -82,13 +142,17 @@ Returns:
        decoded provider data.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_bill`
+### `fetch_bill.py`
 
 ```python
-fetch_bill( self, congress: int, bill_type: str, bill_number: int, time: int=20 ) -> ( Dict[ str, Any ] | None):
+from scripts.fetch_bill import fetch_bill
+```
+
+```python
+fetch_bill( congress: int, bill_type: str, bill_number: int, time: int=20 ) -> ( Dict[ str, Any ] | None):
 ```
 
 Retrieve an individual bill.
@@ -108,13 +172,17 @@ Returns:
        decoded provider data.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_laws`
+### `fetch_laws.py`
 
 ```python
-fetch_laws( self, congress: int, law_type: str='', offset: int=0, limit: int=20, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_laws import fetch_laws
+```
+
+```python
+fetch_laws( congress: int, law_type: str='', offset: int=0, limit: int=20, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve laws for a Congress.
@@ -135,13 +203,17 @@ Returns:
        decoded provider data.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_law`
+### `fetch_law.py`
 
 ```python
-fetch_law( self, congress: int, law_type: str, law_number: int, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_law import fetch_law
+```
+
+```python
+fetch_law( congress: int, law_type: str, law_number: int, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve an individual law.
@@ -161,13 +233,17 @@ Returns:
        decoded provider data.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_reports`
+### `fetch_reports.py`
 
 ```python
-fetch_reports( self, congress: int, report_type: str='', offset: int=0, limit: int=20, conference: bool=False, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_reports import fetch_reports
+```
+
+```python
+fetch_reports( congress: int, report_type: str='', offset: int=0, limit: int=20, conference: bool=False, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve committee reports for a Congress.
@@ -190,13 +266,17 @@ Returns:
        decoded provider data.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_report`
+### `fetch_report.py`
 
 ```python
-fetch_report( self, congress: int, report_type: str, report_number: int, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_report import fetch_report
+```
+
+```python
+fetch_report( congress: int, report_type: str, report_number: int, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve an individual committee report.
@@ -216,9 +296,5 @@ Returns:
        decoded provider data.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.

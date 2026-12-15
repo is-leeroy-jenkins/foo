@@ -1,34 +1,19 @@
-# Earth Observatory — Reference
+# earth-observatory — Tool reference
 
 Retrieve natural events, categories, sources, and imagery-layer metadata through the NASA EONET v3 API, packaging the selected collection with request metadata.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `fetch_events.py`
 
 ```python
-from scripts.fetchers import EarthObservatory
-
-provider = EarthObservatory( )
-result = provider.fetch_categories( )
+from scripts.fetch_events import fetch_events
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-EarthObservatory( )
-```
-
-## Supported operations
-
-### `fetch_events`
-
-```python
-fetch_events( self, status: str='open', category: str='', source: str='', limit: int=20, days: int=30, start_date: str='', end_date: str='', time: int=20 ) -> Dict[ str, Any ]:
+fetch_events( status: str='open', category: str='', source: str='', limit: int=20, days: int=30, start_date: str='', end_date: str='', time: int=20 ) -> Dict[ str, Any ]:
 ```
 
 Retrieve natural events.
@@ -54,12 +39,16 @@ Returns:
    Dict[str, Any]: Mode, URL, parameters, events collection, title, and description.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
+   Exception: Raised when input validation, retrieval, or response processing fails.
 
-### `fetch_categories`
+### `fetch_categories.py`
 
 ```python
-fetch_categories( self, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_categories import fetch_categories
+```
+
+```python
+fetch_categories( time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve event categories.
@@ -75,12 +64,16 @@ Returns:
    Dict[str, Any]: Mode, URL, parameters, categories collection, title, and description.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
+   Exception: Raised when input validation, retrieval, or response processing fails.
 
-### `fetch_sources`
+### `fetch_sources.py`
 
 ```python
-fetch_sources( self, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_sources import fetch_sources
+```
+
+```python
+fetch_sources( time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve event sources.
@@ -95,12 +88,16 @@ Returns:
    Dict[str, Any]: Mode, URL, parameters, sources collection, title, and description.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
+   Exception: Raised when input validation, retrieval, or response processing fails.
 
-### `fetch_layers`
+### `fetch_layers.py`
 
 ```python
-fetch_layers( self, category: str='', time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_layers import fetch_layers
+```
+
+```python
+fetch_layers( category: str='', time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve imagery-layer metadata.
@@ -119,8 +116,4 @@ Returns:
        description.
 
 Raises:
-   Error: Raised when input validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when input validation, retrieval, or response processing fails.

@@ -1,34 +1,91 @@
-# Astro Catalog — Reference
+# astro-catalog — Tool reference
 
 Query named objects or ICRS coordinate regions through Astroquery, serialize Astropy tables into row dictionaries, and optionally retain CSV or TSV representations.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `normalize_attribute_path.py`
 
 ```python
-from scripts.fetchers import AstroCatalog
-
-provider = AstroCatalog( )
-result = provider.fetch_object( name='Vega' )
+from scripts.normalize_attribute_path import normalize_attribute_path
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-AstroCatalog( )
+normalize_attribute_path( quantity: str='', attributes: str='' ) -> str:
 ```
 
-## Supported operations
+Assemble a legacy attribute path.
 
-### `fetch_object`
+Purpose:
+   Strip nonblank quantity and comma-separated attribute components and join them with
+   slashes.
+
+Args:
+   quantity (str): Optional quantity path component. Defaults to an empty string.
+   attributes (str): Optional comma-separated attribute components. Defaults to an empty
+       string.
+
+Returns:
+   str: Slash-separated path, or an empty string when no components are supplied.
+
+### `parse_argument.py`
 
 ```python
-fetch_object( self, name: str, quantity: str='', attributes: str='', arguments: str='', data_format: str='json', time: int=20 ) -> Any:
+from scripts.parse_argument import parse_argument
+```
+
+```python
+parse_argument( argument_string: str ) -> Dict[ str, Any ]:
+```
+
+Parse provider argument text.
+
+Purpose:
+   Split text on commas and newlines, trim tokens, split each key/value pair on its first
+   equals sign, and use an empty value for bare keys.
+
+Args:
+   argument_string (str): Provider option text; blank text returns an empty dictionary.
+
+Returns:
+   Dict[str, Any]: Parsed option names mapped to string values.
+
+### `serialize_table.py`
+
+```python
+from scripts.serialize_table import serialize_table
+```
+
+```python
+serialize_table( table: Table, catalog: str ) -> Dict[ str, Any ]:
+```
+
+Serialize an Astropy catalog table.
+
+Purpose:
+   Convert table rows to dictionaries, replace masked cells with None, unwrap NumPy
+   scalars, decode bytes as UTF-8, and stringify other unsupported cell values.
+
+Args:
+   table (Table): Astropy table to serialize.
+   catalog (str): Nonblank catalog label.
+
+Returns:
+   Dict[str, Any]: Catalog label, column names, serialized rows, and row count.
+
+Raises:
+   Exception: Raised when validation or table serialization fails.
+
+### `fetch_object.py`
+
+```python
+from scripts.fetch_object import fetch_object
+```
+
+```python
+fetch_object( name: str, quantity: str='', attributes: str='', arguments: str='', data_format: str='json', time: int=20 ) -> Any:
 ```
 
 Query an astronomical object by name.
@@ -53,13 +110,17 @@ Returns:
        and formatted_tables for CSV or TSV output.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `cone_search`
+### `cone_search.py`
 
 ```python
-cone_search( self, ra: str, dec: str, radius: int=2, quantity: str='', attributes: str='', arguments: str='', data_format: str='json', time: int=20 ) -> Any:
+from scripts.cone_search import cone_search
+```
+
+```python
+cone_search( ra: str, dec: str, radius: int=2, quantity: str='', attributes: str='', arguments: str='', data_format: str='json', time: int=20 ) -> Any:
 ```
 
 Query an astronomical coordinate cone.
@@ -86,9 +147,5 @@ Returns:
        and formatted_tables for CSV or TSV output.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.

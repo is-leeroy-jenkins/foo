@@ -1,36 +1,19 @@
-# Google Drive — Reference
+# google-drive — Tool reference
 
 Construct and invoke LangChain GoogleDriveRetriever using configured credential paths, query templates, folder and MIME filters, and document or snippet mode.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. Applicable environment variables: `GOOGLE_DRIVE_FOLDER_ID`, `GOOGLE_ACCOUNT_CREDENTIALS`, `GOOGLE_DRIVE_TOKEN_PATH`.
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-Environment settings read by the local configuration: `GOOGLE_DRIVE_FOLDER_ID`, `GOOGLE_ACCOUNT_CREDENTIALS`, `GOOGLE_DRIVE_TOKEN_PATH`. Set credentials before importing the module; some settings are optional or provider-specific. Do not print credentials.
-
-## Direct invocation
+### `mime_options.py`
 
 ```python
-from scripts.fetchers import GoogleDrive
-
-provider = GoogleDrive( )
-result = provider.fetch( question='annual report' )
+from scripts.mime_options import mime_options
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. For LangChain documents inspect `page_content` and `metadata`. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-GoogleDrive( )
-```
-
-## Supported operations
-
-### `mime_options`
-
-```python
-mime_options( self ) -> List[ str ]:
+mime_options( ) -> List[ str ]:
 ```
 
 Return MIME filter options.
@@ -41,10 +24,14 @@ Purpose:
 Returns:
    List[str]: Supported MIME filter strings.
 
-### `template_options`
+### `template_options.py`
 
 ```python
-template_options( self ) -> List[ str ]:
+from scripts.template_options import template_options
+```
+
+```python
+template_options( ) -> List[ str ]:
 ```
 
 Return Drive query templates.
@@ -55,10 +42,14 @@ Purpose:
 Returns:
    List[str]: Supported template identifiers.
 
-### `mode_options`
+### `mode_options.py`
 
 ```python
-mode_options( self ) -> List[ str ]:
+from scripts.mode_options import mode_options
+```
+
+```python
+mode_options( ) -> List[ str ]:
 ```
 
 Return retrieval mode options.
@@ -69,10 +60,14 @@ Purpose:
 Returns:
    List[str]: documents and snippets.
 
-### `fetch`
+### `fetch.py`
 
 ```python
-fetch( self, question: str, folder_id: str='root', results: int=10, template: str='gdrive-query', mime_type: str=None, mode: str='documents' ) -> List[ Document ] | None:
+from scripts.fetch import fetch
+```
+
+```python
+fetch( question: str, folder_id: str='root', results: int=10, template: str='gdrive-query', mime_type: str=None, mode: str='documents' ) -> List[ Document ] | None:
 ```
 
 Retrieve matching Google Drive documents.
@@ -94,8 +89,4 @@ Returns:
    List[Document]: Documents returned by the LangChain retriever.
 
 Raises:
-   Error: Raised when validation, retriever construction, or retrieval fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation, retriever construction, or retrieval fails.

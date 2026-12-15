@@ -1,36 +1,19 @@
-# Google Geocoding — Reference
+# google-geocoding — Tool reference
 
 Perform forward address, reverse coordinate, and place identifier geocoding, preserving the complete decoded response and excluding the API key from returned request parameters.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. Applicable environment variables: `GOOGLE_API_KEY`.
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-Environment settings read by the local configuration: `GOOGLE_API_KEY`. Set credentials before importing the module; some settings are optional or provider-specific. Do not print credentials.
-
-## Direct invocation
+### `fetch_forward.py`
 
 ```python
-from scripts.fetchers import GoogleGeocoding
-
-provider = GoogleGeocoding( )
-result = provider.fetch_forward( query='Washington, DC' )
+from scripts.fetch_forward import fetch_forward
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-GoogleGeocoding( )
-```
-
-## Supported operations
-
-### `fetch_forward`
-
-```python
-fetch_forward( self, query: str, language: str='en', region: str='', time: int=10 ) -> Dict[ str, Any ] | None:
+fetch_forward( query: str, language: str='en', region: str='', time: int=10 ) -> Dict[ str, Any ] | None:
 ```
 
 Geocode an address or location query.
@@ -50,12 +33,16 @@ Returns:
        results list, and raw decoded response.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
+   Exception: Raised when argument validation, retrieval, or response processing fails.
 
-### `fetch_reverse`
+### `fetch_reverse.py`
 
 ```python
-fetch_reverse( self, latitude: float, longitude: float, language: str='en', result_type: str='', location_type: str='', time: int=10 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_reverse import fetch_reverse
+```
+
+```python
+fetch_reverse( latitude: float, longitude: float, language: str='en', result_type: str='', location_type: str='', time: int=10 ) -> Dict[ str, Any ] | None:
 ```
 
 Reverse-geocode geographic coordinates.
@@ -79,12 +66,16 @@ Returns:
        results list, and raw decoded response.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
+   Exception: Raised when argument validation, retrieval, or response processing fails.
 
-### `fetch_place`
+### `fetch_place.py`
 
 ```python
-fetch_place( self, place_id: str, language: str='en', region: str='', time: int=10 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_place import fetch_place
+```
+
+```python
+fetch_place( place_id: str, language: str='en', region: str='', time: int=10 ) -> Dict[ str, Any ] | None:
 ```
 
 Geocode a Google place identifier.
@@ -103,8 +94,4 @@ Returns:
        results list, and raw decoded response.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when argument validation, retrieval, or response processing fails.

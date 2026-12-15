@@ -1,34 +1,19 @@
-# Open Weather — Reference
+# open-weather — Tool reference
 
 Resolve locations through Open-Meteo geocoding and retrieve current, hourly, or daily weather variables using configured measurement units.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `geocode_location.py`
 
 ```python
-from scripts.fetchers import OpenWeather
-
-provider = OpenWeather( )
-result = provider.fetch( location='Washington, DC' )
+from scripts.geocode_location import geocode_location
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-OpenWeather( )
-```
-
-## Supported operations
-
-### `geocode_location`
-
-```python
-geocode_location( self, location: str, count: int=10 ) -> Dict[ str, Any ] | None:
+geocode_location( location: str, count: int=10 ) -> Dict[ str, Any ] | None:
 ```
 
 Resolve a location using Open-Meteo geocoding.
@@ -46,13 +31,17 @@ Returns:
    Dict[str, Any] | None: First geocoding record, or None when no candidates are returned.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_current`
+### `fetch_current.py`
 
 ```python
-fetch_current( self, lat: float, long: float, zone: str='auto', past_days: int=0 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_current import fetch_current
+```
+
+```python
+fetch_current( lat: float, long: float, zone: str='auto', past_days: int=0 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve current weather by coordinates.
@@ -72,13 +61,17 @@ Returns:
        parameters, and decoded weather data.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_hourly`
+### `fetch_hourly.py`
 
 ```python
-fetch_hourly( self, lat: float, long: float, zone: str='auto', forecast_days: int=7, past_days: int=0 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_hourly import fetch_hourly
+```
+
+```python
+fetch_hourly( lat: float, long: float, zone: str='auto', forecast_days: int=7, past_days: int=0 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve hourly weather by coordinates.
@@ -99,13 +92,17 @@ Returns:
        parameters, and decoded weather data.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch_daily`
+### `fetch_daily.py`
 
 ```python
-fetch_daily( self, lat: float, long: float, zone: str='auto', forecast_days: int=7, past_days: int=0 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_daily import fetch_daily
+```
+
+```python
+fetch_daily( lat: float, long: float, zone: str='auto', forecast_days: int=7, past_days: int=0 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve daily weather by coordinates.
@@ -126,13 +123,17 @@ Returns:
        parameters, and decoded weather data.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
 
-### `fetch`
+### `fetch.py`
 
 ```python
-fetch( self, location: str, mode: str='current', zone: str='auto', forecast_days: int=7, past_days: int=0, count: int=10 ) -> Dict[ str, Any ] | None:
+from scripts.fetch import fetch
+```
+
+```python
+fetch( location: str, mode: str='current', zone: str='auto', forecast_days: int=7, past_days: int=0, count: int=10 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve weather for a named location.
@@ -154,9 +155,5 @@ Returns:
        message and empty data when geocoding fails to resolve coordinates.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.

@@ -1,34 +1,145 @@
-# Usgs Earthquakes — Reference
+# usgs-earthquakes — Tool reference
 
 Retrieve predefined earthquake summary feeds or filtered FDSN event searches, shape GeoJSON features into rows, and package raw data and summary statistics.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `validate_feed.py`
 
 ```python
-from scripts.fetchers import USGSEarthquakes
-
-provider = USGSEarthquakes( )
-result = provider.fetch_feed( )
+from scripts.validate_feed import validate_feed
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-USGSEarthquakes( )
+validate_feed( feed: str ) -> str:
 ```
 
-## Supported operations
+Validate a predefined feed filename.
 
-### `fetch_feed`
+Purpose:
+   Accept only the predefined combinations of magnitude/category prefix and hour, day,
+   week, or month periods.
+
+Args:
+   feed (str): GeoJSON feed filename with prefix all, significant, 4.5, 2.5, or 1.0 and
+       period hour, day, week, or month.
+
+Returns:
+   str: Original accepted feed filename.
+
+Raises:
+   Exception: Raised when the supplied value is missing, invalid, or outside the accepted
+       constraints.
+
+### `validate_magnitude.py`
 
 ```python
-fetch_feed( self, feed: str='all_day.geojson', time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.validate_magnitude import validate_magnitude
+```
+
+```python
+validate_magnitude( name: str, value: float ) -> float:
+```
+
+Validate an earthquake magnitude filter.
+
+Purpose:
+   Require a finite magnitude from zero through ten.
+
+Args:
+   name (str): Nonblank argument label used in validation messages.
+   value (float): Finite magnitude from 0 through 10.
+
+Returns:
+   float: Original accepted magnitude.
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `epoch_millis_to_iso.py`
+
+```python
+from scripts.epoch_millis_to_iso import epoch_millis_to_iso
+```
+
+```python
+epoch_millis_to_iso( value: Any ) -> str:
+```
+
+Convert an epoch timestamp to UTC ISO text.
+
+Purpose:
+   Convert milliseconds since the Unix epoch to seconds and produce a timezone-aware UTC
+   ISO string; return an empty string on missing or invalid input.
+
+Args:
+   value (Any): Epoch milliseconds convertible to float, or None.
+
+Returns:
+   str: UTC ISO 8601 datetime or an empty string.
+
+### `shape_feature_rows.py`
+
+```python
+from scripts.shape_feature_rows import shape_feature_rows
+```
+
+```python
+shape_feature_rows( features: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]:
+```
+
+Shape earthquake GeoJSON features.
+
+Purpose:
+   Extract event properties, longitude, latitude, depth, and UTC timestamps into
+   display-oriented dictionaries.
+
+Args:
+   features (List[Dict[str, Any]]): GeoJSON feature dictionaries.
+
+Returns:
+   List[Dict[str, Any]]: Event rows containing identifiers, magnitude, location, times,
+       alert, status, tsunami flag, felt reports, depth, coordinates, event type, and URL.
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `summarize_features.py`
+
+```python
+from scripts.summarize_features import summarize_features
+```
+
+```python
+summarize_features( rows: List[ Dict[ str, Any ] ] ) -> Dict[ str, Any ]:
+```
+
+Summarize shaped earthquake rows.
+
+Purpose:
+   Count rows, find the greatest convertible magnitude and associated place, and retain the
+   first nonempty event time encountered.
+
+Args:
+   rows (List[Dict[str, Any]]): Shaped row dictionaries.
+
+Returns:
+   Dict[str, Any]: Count, maximum magnitude, strongest place, and most_recent (first
+       nonempty event time, not necessarily chronological maximum).
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `fetch_feed.py`
+
+```python
+from scripts.fetch_feed import fetch_feed
+```
+
+```python
+fetch_feed( feed: str='all_day.geojson', time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve a predefined earthquake feed.
@@ -47,12 +158,16 @@ Returns:
        bounding box, summary, shaped rows, and raw GeoJSON.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_search`
+### `fetch_search.py`
 
 ```python
-fetch_search( self, start_date: str, end_date: str, min_magnitude: float=1.0, max_magnitude: float=10.0, limit: int=25, order_by: str='time', event_type: str='earthquake', latitude: float | None=None, longitude: float | None=None, max_radius_km: float | None=None, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_search import fetch_search
+```
+
+```python
+fetch_search( start_date: str, end_date: str, min_magnitude: float=1.0, max_magnitude: float=10.0, limit: int=25, order_by: str='time', event_type: str='earthquake', latitude: float | None=None, longitude: float | None=None, max_radius_km: float | None=None, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Search USGS earthquake events.
@@ -84,8 +199,4 @@ Returns:
        bounding box, summary, shaped rows, and raw GeoJSON.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation, retrieval, or response processing fails.

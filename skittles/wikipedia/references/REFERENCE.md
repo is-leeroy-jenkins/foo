@@ -1,34 +1,19 @@
-# Wikipedia — Reference
+# wikipedia — Tool reference
 
 Construct and invoke LangChain WikipediaRetriever to obtain article documents with configurable language, document limit, and metadata options.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `fetch.py`
 
 ```python
-from scripts.fetchers import Wikipedia
-
-provider = Wikipedia( )
-result = provider.fetch( question='Machine learning' )
+from scripts.fetch import fetch
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. For LangChain documents inspect `page_content` and `metadata`. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-Wikipedia(language: str='en', max_documents: int=5, include_metadata: bool=False  )
-```
-
-## Supported operations
-
-### `fetch`
-
-```python
-fetch( self, question: str, language: str | None=None, max_documents: int | None=None, include_metadata: bool | None=None ) -> List[ Document ] | None:
+fetch( question: str, language: str | None=None, max_documents: int | None=None, include_metadata: bool | None=None ) -> List[ Document ] | None:
 ```
 
 Retrieve Wikipedia article documents.
@@ -47,8 +32,4 @@ Returns:
    List[Document]: Documents returned by the LangChain retriever.
 
 Raises:
-   Error: Raised when validation, retriever construction, or retrieval fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation, retriever construction, or retrieval fails.

@@ -1,34 +1,146 @@
-# National Map — Reference
+# national-map — Tool reference
 
 Retrieve dataset metadata and product search results through TNMAccess v1, apply geographic and paging filters, and shape records with download and metadata URLs.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `validate_bbox.py`
 
 ```python
-from scripts.fetchers import USGSTheNationalMap
-
-provider = USGSTheNationalMap( )
-result = provider.fetch_datasets( )
+from scripts.validate_bbox import validate_bbox
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-USGSTheNationalMap( )
+validate_bbox( bbox: str ) -> str:
 ```
 
-## Supported operations
+Validate and serialize geographic bounds.
 
-### `fetch_datasets`
+Purpose:
+   Allow an empty selection; otherwise parse four finite coordinates, check geographic
+   ranges and strict axis ordering, and serialize the numeric values.
+
+Args:
+   bbox (str): Optional comma-separated minx,miny,maxx,maxy bounds; finite longitude within
+       -180 through 180 and latitude within -90 through 90, with strictly increasing
+       bounds.
+
+Returns:
+   str: Comma-separated floating-point bounds, or an empty string.
+
+Raises:
+   Exception: Raised when the bounds cannot be parsed or violate geographic constraints.
+
+### `coalesce_records.py`
 
 ```python
-fetch_datasets( self, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.coalesce_records import coalesce_records
+```
+
+```python
+coalesce_records( payload: Any ) -> List[ Dict[ str, Any ] ]:
+```
+
+Extract dictionary records from a response.
+
+Purpose:
+   Filter list payloads to dictionaries, select the first list under items, datasets, data,
+   results, or products in a dictionary payload, or wrap a standalone dictionary. Return an
+   empty list for other payloads.
+
+Args:
+   payload (Any): Decoded provider response.
+
+Returns:
+   List[Dict[str, Any]]: Extracted dictionary records.
+
+Raises:
+   Exception: Raised when argument validation, retrieval, or response processing fails.
+
+### `shape_dataset_rows.py`
+
+```python
+from scripts.shape_dataset_rows import shape_dataset_rows
+```
+
+```python
+shape_dataset_rows( records: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]:
+```
+
+Shape dataset metadata records.
+
+Purpose:
+   Extract dataset identifier, tag, name, category, type, and description using alternate
+   provider field names.
+
+Args:
+   records (List[Dict[str, Any]]): Decoded provider record dictionaries.
+
+Returns:
+   List[Dict[str, Any]]: Display-oriented dataset metadata rows.
+
+Raises:
+   Exception: Raised when argument validation, retrieval, or response processing fails.
+
+### `shape_product_rows.py`
+
+```python
+from scripts.shape_product_rows import shape_product_rows
+```
+
+```python
+shape_product_rows( records: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]:
+```
+
+Shape product metadata records.
+
+Purpose:
+   Extract title, dataset, format, publication date, size, download and metadata URLs, and
+   bounding box using alternate provider field names.
+
+Args:
+   records (List[Dict[str, Any]]): Decoded provider record dictionaries.
+
+Returns:
+   List[Dict[str, Any]]: Display-oriented product rows.
+
+Raises:
+   Exception: Raised when argument validation, retrieval, or response processing fails.
+
+### `summarize_rows.py`
+
+```python
+from scripts.summarize_rows import summarize_rows
+```
+
+```python
+summarize_rows( rows: List[ Dict[ str, Any ] ] ) -> Dict[ str, Any ]:
+```
+
+Summarize shaped TNM records.
+
+Purpose:
+   Count rows and retain the first row's title, name or dataset and its dataset field.
+
+Args:
+   rows (List[Dict[str, Any]]): Shaped row dictionaries.
+
+Returns:
+   Dict[str, Any]: Count, first_title, and first_dataset.
+
+Raises:
+   Exception: Raised when argument validation, retrieval, or response processing fails.
+
+### `fetch_datasets.py`
+
+```python
+from scripts.fetch_datasets import fetch_datasets
+```
+
+```python
+fetch_datasets( time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve TNMAccess dataset metadata.
@@ -45,12 +157,16 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
+   Exception: Raised when argument validation, retrieval, or response processing fails.
 
-### `fetch_products`
+### `fetch_products.py`
 
 ```python
-fetch_products( self, dataset: str='', q: str='', bbox: str='', prod_formats: str='', max_items: int=25, offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_products import fetch_products
+```
+
+```python
+fetch_products( dataset: str='', q: str='', bbox: str='', prod_formats: str='', max_items: int=25, offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Search TNMAccess products.
@@ -75,8 +191,4 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when argument validation, retrieval, or response processing fails.

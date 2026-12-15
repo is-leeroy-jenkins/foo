@@ -1,34 +1,19 @@
-# Arxiv — Reference
+# arxiv — Tool reference
 
 Configure and invoke LangChain ArxivRetriever for scholarly search, using constructor defaults unless per-request overrides are supplied.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `fetch.py`
 
 ```python
-from scripts.fetchers import ArXiv
-
-provider = ArXiv( )
-result = provider.fetch( question='machine learning', max_documents=3 )
+from scripts.fetch import fetch
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. For LangChain documents inspect `page_content` and `metadata`. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-ArXiv(max_documents: int=5, full_documents: bool=False, include_metadata: bool=False  )
-```
-
-## Supported operations
-
-### `fetch`
-
-```python
-fetch( self, question: str, max_documents: int | None=None, full_documents: bool | None=None, include_metadata: bool | None=None ) -> List[ Document ] | None:
+fetch( question: str, max_documents: int | None=None, full_documents: bool | None=None, include_metadata: bool | None=None ) -> List[ Document ] | None:
 ```
 
 Retrieve scholarly documents from arXiv.
@@ -47,8 +32,4 @@ Returns:
    List[Document]: Documents returned by the LangChain retriever.
 
 Raises:
-   Error: Raised when validation, retriever construction, or retrieval fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation, retriever construction, or retrieval fails.

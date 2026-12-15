@@ -1,36 +1,97 @@
-# Us Census — Reference
+# us-census — Tool reference
 
 Retrieve dataset variable metadata and geographic data tables, applying variable selection and optional predicates and converting tabular JSON to column names and row dictionaries.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. Applicable environment variables: `CENSUS_API_KEY`.
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-Environment settings read by the local configuration: `CENSUS_API_KEY`. Set credentials before importing the module; some settings are optional or provider-specific. Do not print credentials.
-
-## Direct invocation
+### `normalize_fields.py`
 
 ```python
-from scripts.fetchers import CensusData
-
-provider = CensusData( )
-result = provider.fetch_variables( year='2022', dataset='acs/acs5' )
+from scripts.normalize_fields import normalize_fields
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-CensusData( )
+normalize_fields( fields: str ) -> str:
 ```
 
-## Supported operations
+Parse Census variable selection.
 
-### `fetch_variables`
+Purpose:
+   Split comma-separated names, trim and discard blank entries, retain the resulting list,
+   and reject an empty selection.
+
+Args:
+   fields (str): Nonblank comma-separated Census variable names.
+
+Returns:
+   str: Comma-separated nonblank variable names.
+
+Raises:
+   Exception: Raised when field selection is missing or cannot produce any variables.
+
+### `parse_predicates.py`
 
 ```python
-fetch_variables( self, year: str, dataset: str, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.parse_predicates import parse_predicates
+```
+
+```python
+parse_predicates( predicates: str='' ) -> Dict[ str, Any ]:
+```
+
+Parse additional Census predicates.
+
+Purpose:
+   Reset the predicate dictionary, parse nonblank lines on the first equals sign, trim
+   names and values, and reject missing separators or blank keys and values.
+
+Args:
+   predicates (str): Optional newline-separated key=value filters. Defaults to an empty
+       string.
+
+Returns:
+   Dict[str, Any]: Parsed predicate names mapped to string values; duplicate names retain
+       the last value.
+
+Raises:
+   Exception: Raised when a predicate line is malformed.
+
+### `shape_table.py`
+
+```python
+from scripts.shape_table import shape_table
+```
+
+```python
+shape_table( rows: List[ Any ] ) -> Dict[ str, Any ]:
+```
+
+Convert Census table rows to records.
+
+Purpose:
+   Use the first list row as column names, convert subsequent list rows to dictionaries,
+   fill missing cells with empty strings, and ignore extra cells and non-list data rows.
+
+Args:
+   rows (List[Any]): Census tabular response containing a header row followed by records.
+
+Returns:
+   Dict[str, Any]: Column names, row dictionaries, and record count; empty collections for
+       empty input.
+
+Raises:
+   Exception: Raised when table shaping fails.
+
+### `fetch_variables.py`
+
+```python
+from scripts.fetch_variables import fetch_variables
+```
+
+```python
+fetch_variables( year: str, dataset: str, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve Census variable metadata.
@@ -49,12 +110,16 @@ Returns:
    Dict[str, Any]: Mode, URL, parameters excluding the key, and decoded variable metadata.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
+   Exception: Raised when argument validation, retrieval, or response processing fails.
 
-### `fetch_data`
+### `fetch_data.py`
 
 ```python
-fetch_data( self, year: str, dataset: str, fields: str, geography_for: str='', geography_in: str='', predicates: str='', time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_data import fetch_data
+```
+
+```python
+fetch_data( year: str, dataset: str, fields: str, geography_for: str='', geography_in: str='', predicates: str='', time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve Census geographic data.
@@ -81,8 +146,4 @@ Returns:
        raw tabular response.
 
 Raises:
-   Error: Raised when argument validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when argument validation, retrieval, or response processing fails.

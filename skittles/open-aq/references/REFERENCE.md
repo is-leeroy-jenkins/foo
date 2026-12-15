@@ -1,36 +1,196 @@
-# Open Aq — Reference
+# open-aq — Tool reference
 
 Retrieve country, provider, parameter, location, and latest-measurement resources through OpenAQ v3, validate geographic and pagination arguments, and package shaped records.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. Applicable environment variables: `OPENAQ_API_KEY`.
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-Environment settings read by the local configuration: `OPENAQ_API_KEY`. Set credentials before importing the module; some settings are optional or provider-specific. Do not print credentials.
-
-## Direct invocation
+### `validate_coordinates.py`
 
 ```python
-from scripts.fetchers import OpenAQ
-
-provider = OpenAQ( )
-result = provider.fetch_countries( limit=5 )
+from scripts.validate_coordinates import validate_coordinates
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-OpenAQ( )
+validate_coordinates( coordinates: str='' ) -> str:
 ```
 
-## Supported operations
+Validate and serialize a coordinate pair.
 
-### `fetch_countries`
+Purpose:
+   Allow blank or parse two finite numeric coordinates, validate geographic ranges, and
+   serialize latitude then longitude.
+
+Args:
+   coordinates (str): Optional comma-separated latitude,longitude pair; finite latitude
+       from -90 through 90 and longitude from -180 through 180 degrees. Defaults to an
+       empty string.
+
+Returns:
+   str: Comma-separated floating-point coordinates or an empty string.
+
+Raises:
+   Exception: Raised when the supplied value fails validation.
+
+### `validate_radius.py`
 
 ```python
-fetch_countries( self, providers_id: str='', parameters_id: str='', limit: int=100, page: int=1, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.validate_radius import validate_radius
+```
+
+```python
+validate_radius( radius: int ) -> int:
+```
+
+Validate the geographic search radius.
+
+Purpose:
+   Delegate positive integer validation with maximum 100000.
+
+Args:
+   radius (int): Integer search radius from 1 through 100000; booleans are rejected.
+
+Returns:
+   int: Original accepted radius.
+
+Raises:
+   Exception: Raised when the supplied value fails validation.
+
+### `coalesce_results.py`
+
+```python
+from scripts.coalesce_results import coalesce_results
+```
+
+```python
+coalesce_results( payload: Any ) -> List[ Dict[ str, Any ] ]:
+```
+
+Extract OpenAQ result objects.
+
+Purpose:
+   Filter a list payload or a dictionary's results list to dictionaries; return an empty
+   list for other input.
+
+Args:
+   payload (Any): Decoded provider response.
+
+Returns:
+   List[Dict[str, Any]]: Extracted result dictionaries.
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `shape_resource_rows.py`
+
+```python
+from scripts.shape_resource_rows import shape_resource_rows
+```
+
+```python
+shape_resource_rows( payload: Any, resource_name: str ) -> List[ Dict[ str, Any ] ]:
+```
+
+Shape OpenAQ resource metadata.
+
+Purpose:
+   Extract identifier, name, display name, code, resource label and date bounds; include
+   parameter count and first parameter for nonempty parameter lists.
+
+Args:
+   payload (Any): Decoded provider response.
+   resource_name (str): Nonblank resource label.
+
+Returns:
+   List[Dict[str, Any]]: Display-oriented resource metadata rows.
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `shape_location_rows.py`
+
+```python
+from scripts.shape_location_rows import shape_location_rows
+```
+
+```python
+shape_location_rows( payload: Any ) -> List[ Dict[ str, Any ] ]:
+```
+
+Shape monitoring location records.
+
+Purpose:
+   Extract location identifiers, names, locality, timezone, country, provider or owner,
+   parameter metadata, coordinates and date bounds.
+
+Args:
+   payload (Any): Decoded provider response.
+
+Returns:
+   List[Dict[str, Any]]: Display-oriented monitoring location rows.
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `shape_latest_rows.py`
+
+```python
+from scripts.shape_latest_rows import shape_latest_rows
+```
+
+```python
+shape_latest_rows( payload: Any ) -> List[ Dict[ str, Any ] ]:
+```
+
+Shape latest measurement records.
+
+Purpose:
+   Extract location and sensor identifiers, parameter metadata, measured value, unit, UTC
+   datetime or supplied date value, period label, and coordinates.
+
+Args:
+   payload (Any): Decoded provider response.
+
+Returns:
+   List[Dict[str, Any]]: Display-oriented latest measurement rows.
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `summarize_rows.py`
+
+```python
+from scripts.summarize_rows import summarize_rows
+```
+
+```python
+summarize_rows( rows: List[ Dict[ str, Any ] ] ) -> Dict[ str, Any ]:
+```
+
+Summarize shaped OpenAQ records.
+
+Purpose:
+   Count rows and extract first-row resource, parameter and country labels using alternate
+   display fields.
+
+Args:
+   rows (List[Dict[str, Any]]): Shaped row dictionaries.
+
+Returns:
+   Dict[str, Any]: Count, first_result, first_parameter, and first_country.
+
+Raises:
+   Exception: Raised when validation, retrieval, or response processing fails.
+
+### `fetch_countries.py`
+
+```python
+from scripts.fetch_countries import fetch_countries
+```
+
+```python
+fetch_countries( providers_id: str='', parameters_id: str='', limit: int=100, page: int=1, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve OpenAQ country resources.
@@ -55,12 +215,16 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_providers`
+### `fetch_providers.py`
 
 ```python
-fetch_providers( self, limit: int=100, page: int=1, time: int=20 ) -> (Dict[ str, Any ] | None):
+from scripts.fetch_providers import fetch_providers
+```
+
+```python
+fetch_providers( limit: int=100, page: int=1, time: int=20 ) -> (Dict[ str, Any ] | None):
 ```
 
 Retrieve OpenAQ providers.
@@ -81,12 +245,16 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_parameters`
+### `fetch_parameters.py`
 
 ```python
-fetch_parameters( self, limit: int=100, page: int=1, time: int=20 ) -> (Dict[ str, Any ] | None):
+from scripts.fetch_parameters import fetch_parameters
+```
+
+```python
+fetch_parameters( limit: int=100, page: int=1, time: int=20 ) -> (Dict[ str, Any ] | None):
 ```
 
 Retrieve OpenAQ parameters.
@@ -107,12 +275,16 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_parameter_latest`
+### `fetch_parameter_latest.py`
 
 ```python
-fetch_parameter_latest( self, parameter_id: int, limit: int=100, page: int=1, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_parameter_latest import fetch_parameter_latest
+```
+
+```python
+fetch_parameter_latest( parameter_id: int, limit: int=100, page: int=1, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve latest measurements by parameter.
@@ -134,12 +306,16 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_locations`
+### `fetch_locations.py`
 
 ```python
-fetch_locations( self, country_id: int=None, coordinates: str='', radius: int=25000, providers_id: str='', parameters_id: str='', limit: int=25, page: int=1, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_locations import fetch_locations
+```
+
+```python
+fetch_locations( country_id: int=None, coordinates: str='', radius: int=25000, providers_id: str='', parameters_id: str='', limit: int=25, page: int=1, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve OpenAQ monitoring locations.
@@ -171,12 +347,16 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
+   Exception: Raised when validation, retrieval, or response processing fails.
 
-### `fetch_latest`
+### `fetch_latest.py`
 
 ```python
-fetch_latest( self, location_id: int, time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_latest import fetch_latest
+```
+
+```python
+fetch_latest( location_id: int, time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve latest measurements by location.
@@ -195,8 +375,4 @@ Returns:
        provider data.
 
 Raises:
-   Error: Raised when validation, retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when validation, retrieval, or response processing fails.

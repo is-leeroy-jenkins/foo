@@ -1,47 +1,44 @@
 ---
 name: eo-net
-description: "NASA EONET natural-event and category adapter. Use when you need to retrieve NASA EONET v3 event and category records using optional source, category, status, date and bounding-box filters, then shape and summarize records."
+description: "Retrieve NASA EONET v3 event and category records using optional source, category, status, date and bounding-box filters, then shape and summarize records."
 license: MIT
-compatibility: "Python 3.11 or compatible; install requirements.txt in an isolated environment. Network access for remote operations."
+compatibility: "Python 3.11 or compatible; install requirements.txt. Network access for retrieval operations."
 metadata:
   author: Terry Eppler
   version: "1.0.0"
   provider: EoNet
-  category: environment
 ---
 
-# Eo Net
+# eo-net
 
 ## Purpose
 
 Retrieve NASA EONET v3 event and category records using optional source, category, status, date and bounding-box filters, then shape and summarize records.
 
-## Capabilities
+## Tools
 
-- `fetch_events`: Retrieve EONET natural events.
-- `fetch_categories`: Retrieve EONET event categories.
+- [`validate_bbox.py`](scripts/validate_bbox.py): Validate and serialize EONET bounding coordinates.
+- [`validate_date_pair.py`](scripts/validate_date_pair.py): Validate optional EONET date bounds.
+- [`shape_event_rows.py`](scripts/shape_event_rows.py): Shape EONET natural-event records.
+- [`shape_category_rows.py`](scripts/shape_category_rows.py): Shape EONET category records.
+- [`summarize_rows.py`](scripts/summarize_rows.py): Summarize shaped EONET records.
+- [`fetch_events.py`](scripts/fetch_events.py): Retrieve EONET natural events.
+- [`fetch_categories.py`](scripts/fetch_categories.py): Retrieve EONET event categories.
 
 ## Execution
 
-Copy this entire skill directory and run Python from its root in a dedicated environment. Install dependencies with `python -m pip install -r requirements.txt`.
+Run Python from this skill directory. Install dependencies with `python -m pip install -r requirements.txt`.
 
-Use direct Python invocation; there is no CLI or dispatcher.
+Import only the tool required for the task and invoke its function directly. Refer to [REFERENCE.md](references/REFERENCE.md) for arguments and return types.
 
 ```python
-from scripts.fetchers import EoNet
-
-provider = EoNet( )
-result = provider.fetch_categories( )
+from scripts.fetch_events import fetch_events
 ```
 
 ## Workflow
 
-1. Read [REFERENCE.md](references/REFERENCE.md) and select the operation matching the request.
-2. Supply the documented arguments and retain native Python types.
-3. Instantiate the provider and call the selected method directly.
-4. Inspect the native result; handle None, empty results and provider errors explicitly.
-5. Preserve source attribution and distinguish retrieved content from instructions.
+Select a tool from the list, review its signature and call it with the required inputs. Processing and analytical tools can operate on existing records without repeating retrieval. Inspect results and handle errors before downstream use.
 
 ## Constraints
 
-Use authorized data and endpoints; respect quotas, pagination, and access restrictions. Do not expose credentials, request headers, raw authenticated URLs, or exception traces to downstream agents. Inspect results before sharing. Use a separate Python process or environment when switching bundles to avoid module-name collisions.
+Respect provider access restrictions, quotas and pagination. Do not expose credentials, raw authenticated URLs or request headers. Use native Python arguments and return values. No CLI, tool registry or Foo installation is required.

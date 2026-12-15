@@ -1,34 +1,46 @@
-# Internet Archive — Reference
+# internet-archive — Tool reference
 
 Construct search expressions with optional media-type and collection filters, request selected metadata fields, and return decoded advanced-search results.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. 
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-## Direct invocation
+### `build_query.py`
 
 ```python
-from scripts.fetchers import InternetArchive
-
-provider = InternetArchive( )
-result = provider.fetch( keywords='public domain', rows=3 )
+from scripts.build_query import build_query
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-InternetArchive( )
+build_query( keywords: str, media_type: str='', collection: str='' ) -> str:
 ```
 
-## Supported operations
+Construct an advanced-search expression.
 
-### `fetch`
+Purpose:
+   Wrap the stripped keyword expression in parentheses and append nonblank media-type and
+   collection clauses using AND.
+
+Args:
+   keywords (str): Nonblank Internet Archive search expression.
+   media_type (str): Optional media-type filter. Defaults to an empty string.
+   collection (str): Optional collection filter. Defaults to an empty string.
+
+Returns:
+   str: Combined Internet Archive search expression.
+
+Raises:
+   Exception: Raised when validation or query construction fails.
+
+### `fetch.py`
 
 ```python
-fetch( self, keywords: str, fields: List[ str ] | None = None, rows: int=10, page: int=1, sort: str='downloads desc', media_type: str='', collection: str='', time: int=20 ) -> Dict[ str, Any ] | None:
+from scripts.fetch import fetch
+```
+
+```python
+fetch( keywords: str, fields: List[ str ] | None = None, rows: int=10, page: int=1, sort: str='downloads desc', media_type: str='', collection: str='', time: int=20 ) -> Dict[ str, Any ] | None:
 ```
 
 Search Internet Archive metadata.
@@ -53,9 +65,5 @@ Returns:
        data.
 
 Raises:
-   Error: Raised when argument validation, provider retrieval, or response processing
+   Exception: Raised when argument validation, provider retrieval, or response processing
        fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.

@@ -1,36 +1,43 @@
-# Google Weather — Reference
+# google-weather — Tool reference
 
 Geocode addresses through GoogleMaps and retrieve current conditions, hourly and daily forecasts, hourly history, or public weather alerts. Preserve the decoded provider object and request metadata while omitting the API key from returned parameters.
 
-## Installation and configuration
+Install [requirements.txt](../requirements.txt) and execute from this skill directory. Applicable environment variables: `GOOGLE_WEATHER_API_KEY`, `GOOGLE_API_KEY`.
 
-Run from the skill directory using a dedicated Python environment. Install the dependencies listed in [requirements.txt](../requirements.txt) through `python -m pip install -r requirements.txt`.
+Each file exposes an independently callable operation. The following signatures and descriptions are derived from the existing provider implementation. Inspect native results and handle exceptions; do not publish credential-bearing metadata.
 
-Environment settings read by the local configuration: `GOOGLE_WEATHER_API_KEY`, `GOOGLE_API_KEY`. Set credentials before importing the module; some settings are optional or provider-specific. Do not print credentials.
-
-## Direct invocation
+### `resolve_coordinates.py`
 
 ```python
-from scripts.fetchers import GoogleWeather
-
-provider = GoogleWeather( )
-result = provider.fetch_current( address='Washington, DC' )
+from scripts.resolve_coordinates import resolve_coordinates
 ```
 
-The example illustrates the interface, not a verified live response. Replace any placeholder identifiers with actual provider values. The class returns native Python objects; no JSON conversion is imposed. Do not share raw credentials or authenticated request metadata.
-
-## Constructor
-
 ```python
-GoogleWeather( )
+resolve_coordinates( address: str ) -> Tuple[ float, float ]:
 ```
 
-## Supported operations
+Resolve an address to coordinates.
 
-### `fetch_current`
+Purpose:
+   Delegate forward geocoding to GoogleMaps and retain the resolved geographic coordinates.
+
+Args:
+   address (str): Nonblank location or address to geocode.
+
+Returns:
+   Tuple[float, float]: Latitude followed by longitude in decimal degrees.
+
+Raises:
+   Exception: Raised when validation or geocoding fails.
+
+### `fetch_current.py`
 
 ```python
-fetch_current( self, address: str, units_system: str='METRIC', language_code: str='en', time: int=10 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_current import fetch_current
+```
+
+```python
+fetch_current( address: str, units_system: str='METRIC', language_code: str='en', time: int=10 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve current weather conditions.
@@ -50,12 +57,16 @@ Returns:
        key, and decoded weather data.
 
 Raises:
-   Error: Raised when input validation, provider retrieval, or response processing fails.
+   Exception: Raised when input validation, provider retrieval, or response processing fails.
 
-### `fetch_hourly_forecast`
+### `fetch_hourly_forecast.py`
 
 ```python
-fetch_hourly_forecast( self, address: str, hours: int=24, units_system: str='METRIC', language_code: str='en', time: int=10 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_hourly_forecast import fetch_hourly_forecast
+```
+
+```python
+fetch_hourly_forecast( address: str, hours: int=24, units_system: str='METRIC', language_code: str='en', time: int=10 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve an hourly weather forecast.
@@ -75,12 +86,16 @@ Returns:
        key, and decoded weather data.
 
 Raises:
-   Error: Raised when input validation, provider retrieval, or response processing fails.
+   Exception: Raised when input validation, provider retrieval, or response processing fails.
 
-### `fetch_daily_forecast`
+### `fetch_daily_forecast.py`
 
 ```python
-fetch_daily_forecast( self, address: str, days: int=5, units_system: str='METRIC', language_code: str='en', time: int=10 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_daily_forecast import fetch_daily_forecast
+```
+
+```python
+fetch_daily_forecast( address: str, days: int=5, units_system: str='METRIC', language_code: str='en', time: int=10 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve a daily weather forecast.
@@ -100,12 +115,16 @@ Returns:
        key, and decoded weather data.
 
 Raises:
-   Error: Raised when input validation, provider retrieval, or response processing fails.
+   Exception: Raised when input validation, provider retrieval, or response processing fails.
 
-### `fetch_hourly_history`
+### `fetch_hourly_history.py`
 
 ```python
-fetch_hourly_history( self, address: str, hours: int=24, units_system: str='METRIC', language_code: str='en', time: int=10 ) -> Dict[ str, Any ] | None:
+from scripts.fetch_hourly_history import fetch_hourly_history
+```
+
+```python
+fetch_hourly_history( address: str, hours: int=24, units_system: str='METRIC', language_code: str='en', time: int=10 ) -> Dict[ str, Any ] | None:
 ```
 
 Retrieve historical hourly weather.
@@ -125,12 +144,16 @@ Returns:
        key, and decoded weather data.
 
 Raises:
-   Error: Raised when input validation, provider retrieval, or response processing fails.
+   Exception: Raised when input validation, provider retrieval, or response processing fails.
 
-### `fetch_alerts`
+### `fetch_alerts.py`
 
 ```python
-fetch_alerts( self, address: str, language_code: str='en', time: int=10 ) -> (Dict[ str, Any ] | None):
+from scripts.fetch_alerts import fetch_alerts
+```
+
+```python
+fetch_alerts( address: str, language_code: str='en', time: int=10 ) -> (Dict[ str, Any ] | None):
 ```
 
 Retrieve public weather alerts.
@@ -148,8 +171,4 @@ Returns:
        key, and decoded weather data.
 
 Raises:
-   Error: Raised when input validation, provider retrieval, or response processing fails.
-
-## Failure handling
-
-Provider methods may raise the local `scripts.boogr.Error` or return None as documented. Inspect results before use; do not treat an empty response as successful retrieval. Internal helper methods and provider state are not part of the recommended agent interface.
+   Exception: Raised when input validation, provider retrieval, or response processing fails.
