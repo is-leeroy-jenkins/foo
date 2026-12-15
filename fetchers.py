@@ -51,44 +51,36 @@
 from __future__ import annotations
 
 import base64
+import csv
 import datetime as dt
-import math
 import io
+import math
 import re
-import os
+import time
 import urllib.parse
+import xml.etree.ElementTree as ET
 from pathlib import Path
-import pandas as pd
-import numpy as np
 from typing import Any, Dict, Optional, Pattern, List, Tuple
-import matplotlib.pyplot as plt
-import matplotlib.ticker as mticker
+import numpy as np
 import requests
-from PIL.Image import Image
+from astropy import units as u
 from astropy.coordinates import SkyCoord
 from astropy.table import Table
-from astropy import units as u
 from astroquery.simbad import Simbad
 from astroquery.vizier import Vizier
 from bs4 import BeautifulSoup
 from cartopy.mpl.gridliner import LONGITUDE_FORMATTER, LATITUDE_FORMATTER
-import crawl4ai
-import csv
-from google import genai
 from grokipedia_api import GrokipediaClient
 from langchain_community.retrievers import ArxivRetriever, WikipediaRetriever
 from langchain_core.documents import Document
-from langchain_core.tools import Tool
 from langchain_googledrive.retrievers import GoogleDriveRetriever
 from playwright.sync_api import sync_playwright
-from owslib.wms import WebMapService
 from requests import Response
 from sscws.sscws import SscWs
-import time
+
 import config as cfg
 from boogr import Error, Logger
 from core import Result
-import xml.etree.ElementTree as ET
 
 def throw_if( name: str, value: object ) -> None:
 	"""Throw if.
@@ -109,8 +101,10 @@ def throw_if( name: str, value: object ) -> None:
 	"""
 	if value is None:
 		raise ValueError( f'Argument "{name}" cannot be empty!' )
+	
 	if isinstance( value, str ) and not value.strip( ):
 		raise ValueError( f'Argument "{name}" cannot be empty!' )
+	
 	if isinstance( value, (list, tuple, dict, set) ) and len( value ) == 0:
 		raise ValueError( f'Argument "{name}" cannot be empty!' )
 
@@ -4069,7 +4063,9 @@ class EarthObservatory( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def fetch( self, mode: str='events', status: str='open', category: str='', source: str='', limit: int=20, days: int=30, start_date: str='', end_date: str='', time: int=20 ) ->  Dict[ str, Any ]:
+	def fetch( self, mode: str='events', status: str='open', category: str='', source: str='',
+			limit: int=20, days: int=30, start_date: str='', end_date: str='',
+			time: int=20 ) ->  Dict[ str, Any ]:
 		"""Dispatch an EONET operation.
 
 		Purpose:
@@ -4130,7 +4126,8 @@ class EarthObservatory( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None:
+	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
+			required: list[ str ] ) -> Dict[ str, str ] | None:
 		"""Build a function schema.
 
 		Purpose:
@@ -8592,7 +8589,7 @@ class Congress( Fetcher ):
 		"""Retrieve Congress records.
 
 		Purpose:
-		    Build the congress endpoint with common list parameters and descending update-date
+		    Build the us-congress endpoint with common list parameters and descending update-date
 		    sorting.
 
 		Args:
@@ -8609,7 +8606,7 @@ class Congress( Fetcher ):
 		        fails.
 		"""
 		try:
-			self.url = f'{self.base_url}/congress'
+			self.url = f'{self.base_url}/us-congress'
 			self.params = self.build_params( limit=limit, offset=offset, sort='updateDate+desc' )
 			
 			return self.request( mode='congresses', url=self.url, params=self.params, time=time )
@@ -8656,7 +8653,7 @@ class Congress( Fetcher ):
 		        fails.
 		"""
 		try:
-			throw_if( 'congress', congress )
+			throw_if( 'us-congress', congress )
 			
 			self.congress_number = congress
 			self.bill_type = bill_type
@@ -8683,7 +8680,7 @@ class Congress( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = "fetch_bills( self, congress: int, bill_type: str='', offset: int=0, limit: int=20, sort: str='updateDate+desc', from_date_time: str='', to_date_time: str='', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_bills( self, us-congress: int, bill_type: str='', offset: int=0, limit: int=20, sort: str='updateDate+desc', from_date_time: str='', to_date_time: str='', time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8710,7 +8707,7 @@ class Congress( Fetcher ):
 		        fails.
 		"""
 		try:
-			throw_if( 'congress', congress )
+			throw_if( 'us-congress', congress )
 			throw_if( 'bill_type', bill_type )
 			throw_if( 'bill_number', bill_number )
 			
@@ -8730,7 +8727,7 @@ class Congress( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = 'fetch_bill( self, congress: int, bill_type: str, bill_number: int, time: int=20 ) -> ( Dict[ str, Any ] | None)'
+			exception.method = 'fetch_bill( self, us-congress: int, bill_type: str, bill_number: int, time: int=20 ) -> ( Dict[ str, Any ] | None)'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8758,7 +8755,7 @@ class Congress( Fetcher ):
 		        fails.
 		"""
 		try:
-			throw_if( 'congress', congress )
+			throw_if( 'us-congress', congress )
 			
 			self.congress_number = congress
 			self.law_type = law_type
@@ -8780,7 +8777,7 @@ class Congress( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = "fetch_laws( self, congress: int, law_type: str='', offset: int=0, limit: int=20, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_laws( self, us-congress: int, law_type: str='', offset: int=0, limit: int=20, time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8807,7 +8804,7 @@ class Congress( Fetcher ):
 		        fails.
 		"""
 		try:
-			throw_if( 'congress', congress )
+			throw_if( 'us-congress', congress )
 			throw_if( 'law_type', law_type )
 			throw_if( 'law_number', law_number )
 			
@@ -8827,7 +8824,7 @@ class Congress( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = 'fetch_law( self, congress: int, law_type: str, law_number: int, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_law( self, us-congress: int, law_type: str, law_number: int, time: int=20 ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8859,7 +8856,7 @@ class Congress( Fetcher ):
 		try:
 			throw_if( 'conference', conference )
 
-			throw_if( 'congress', congress )
+			throw_if( 'us-congress', congress )
 			
 			self.congress_number = congress
 			self.report_type = report_type
@@ -8884,7 +8881,7 @@ class Congress( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = "fetch_reports( self, congress: int, report_type: str='', offset: int=0, limit: int = 20, conference: bool=False, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_reports( self, us-congress: int, report_type: str='', offset: int=0, limit: int = 20, conference: bool=False, time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8911,7 +8908,7 @@ class Congress( Fetcher ):
 		        fails.
 		"""
 		try:
-			throw_if( 'congress', congress )
+			throw_if( 'us-congress', congress )
 			throw_if( 'report_type', report_type )
 			throw_if( 'report_number', report_number )
 			
@@ -8929,7 +8926,7 @@ class Congress( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = 'fetch_report( self, congress: int, report_type: str, report_number: int, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_report( self, us-congress: int, report_type: str, report_number: int, time: int=20 ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -9014,7 +9011,7 @@ class Congress( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = "fetch( self, mode: str='congresses', congress: int=0, bill_type: str='', bill_number: int=0, law_type: str='', law_number: int=0, report_type: str='', report_number: int=0, offset: int=0, limit: int=20, sort: str = 'updateDate+desc', from_date_time: str='', to_date_time: str='', conference: bool = False, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, mode: str='congresses', us-congress: int=0, bill_type: str='', bill_number: int=0, law_type: str='', law_number: int=0, report_type: str='', report_number: int=0, offset: int=0, limit: int=20, sort: str = 'updateDate+desc', from_date_time: str='', to_date_time: str='', conference: bool = False, time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	

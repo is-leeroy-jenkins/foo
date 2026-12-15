@@ -4753,7 +4753,7 @@ elif mode == 'Retrieval':
 			
 			govinfo_query = st.text_area( 'Query',
 				value=st.session_state.get( 'govinfo_query', '' ), height=120,
-				key='govinfo_query', placeholder=( 'Example: collection:BILLS AND congress:118 ') )
+				key='govinfo_query', placeholder=( 'Example: collection:BILLS AND us-congress:118 ') )
 			
 			c1, c2 = st.columns( 2 )
 			with c1:
@@ -5110,7 +5110,7 @@ elif mode == 'Retrieval':
 									or f'Result {index}')
 						
 						id_parts: List[ str ] = [ ]
-						for key in [ 'congress', 'type', 'number', 'billType', 'billNumber',
+						for key in [ 'us-congress', 'type', 'number', 'billType', 'billNumber',
 								'lawType', 'lawNumber', 'reportType', 'reportNumber' ]:
 							if key in item and str( item.get( key ) ).strip( ):
 								id_parts.append( f'{key}={item.get( key )}' )
@@ -5142,7 +5142,7 @@ elif mode == 'Retrieval':
 					
 					st.markdown( f'### {title_value}' )
 					summary_fields: Dict[ str, Any ] = { }
-					for key in [ 'congress', 'type', 'number', 'billType', 'billNumber', 'lawType',
+					for key in [ 'us-congress', 'type', 'number', 'billType', 'billNumber', 'lawType',
 							'lawNumber', 'reportType', 'reportNumber', 'updateDate', 'actionDate' ]:
 						if key in data:
 							summary_fields[ key ] = data.get( key )

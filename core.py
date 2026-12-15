@@ -66,10 +66,13 @@ def throw_if( name: str, value: object ) -> None:
 		ValueError: Raised when the value is ``None`` or an empty string.
 	"""
 	if value is None:
-		raise ValueError( f'Argument "{name}" cannot be None.' )
+		raise ValueError( f'Argument "{name}" cannot be empty!' )
 	
 	if isinstance( value, str ) and not value.strip( ):
-		raise ValueError( f'Argument "{name}" cannot be empty.' )
+		raise ValueError( f'Argument "{name}" cannot be empty!' )
+	
+	if isinstance( value, (list, tuple, dict, set) ) and len( value ) == 0:
+		raise ValueError( f'Argument "{name}" cannot be empty!' )
 
 class Result( ):
 	"""Represent an HTTP response result.

@@ -5,8 +5,291 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="649d1b1c-e24f-435b-9576-30e7d61c1f89" name="Changes" comment="updates">
+      <change afterPath="$PROJECT_DIR$/skittles/New folde7/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folde7/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folde7/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folde7/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folde7/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folde7/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folde7/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder0/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder0/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder0/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder0/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder0/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder0/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder0/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder1/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder1/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder1/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder1/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder1/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder1/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder1/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder2/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder2/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder2/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder2/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder2/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder2/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder2/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder3/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder3/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder3/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder3/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder3/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder3/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder3/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder4/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder4/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder4/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder4/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder4/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder4/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder4/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder5/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder5/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder5/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder5/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder5/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder5/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder5/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder6/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder6/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder6/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder6/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder6/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder6/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder6/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder9/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder9/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder9/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder9/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder9/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder9/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/New folder9/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/arxiv/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/arxiv/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/arxiv/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/arxiv/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/arxiv/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/arxiv/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/arxiv/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-catalog/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-catalog/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-catalog/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-catalog/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-catalog/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-catalog/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-catalog/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-query/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-query/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-query/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-query/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-query/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-query/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/astro-query/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/earth-observatory/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/earth-observatory/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/earth-observatory/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/earth-observatory/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/earth-observatory/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/earth-observatory/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-health/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-health/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-health/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-health/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-health/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-health/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-health/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-imagery/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-imagery/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-imagery/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-imagery/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-imagery/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-imagery/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/global-imagery/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-drive/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-drive/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-drive/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-drive/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-drive/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-drive/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-drive/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-geocoding/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-geocoding/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-geocoding/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-geocoding/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-geocoding/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-geocoding/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-geocoding/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-maps/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-maps/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-maps/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-maps/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-maps/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-maps/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-maps/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-search/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-search/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-search/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-search/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-search/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-search/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-search/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-weather/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-weather/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-weather/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-weather/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-weather/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-weather/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/google-weather/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/gov-data/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/gov-data/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/gov-data/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/gov-data/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/gov-data/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/gov-data/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/grokipedia/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/grokipedia/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/grokipedia/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/grokipedia/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/grokipedia/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/grokipedia/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/grokipedia/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/health-data/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/health-data/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/health-data/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/health-data/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/health-data/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/health-data/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/health-data/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/historical-weather/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/historical-weather/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/historical-weather/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/historical-weather/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/historical-weather/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/historical-weather/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/historical-weather/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/internet-archive/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/internet-archive/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/internet-archive/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/internet-archive/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/internet-archive/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/internet-archive/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/internet-archive/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/naval-observatory/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/naval-observatory/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/naval-observatory/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/naval-observatory/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/naval-observatory/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/naval-observatory/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/nearby-objects/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/nearby-objects/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/nearby-objects/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/nearby-objects/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/nearby-objects/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/nearby-objects/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/nearby-objects/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-aq/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-aq/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-aq/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-aq/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-aq/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-aq/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-aq/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-science/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-science/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-science/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-science/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-science/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-science/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-science/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-sky/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-sky/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-sky/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-sky/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-sky/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-sky/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-sky/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-weather/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-weather/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-weather/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-weather/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-weather/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-weather/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/open-weather/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/satellite-center/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/satellite-center/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/satellite-center/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/satellite-center/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/satellite-center/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/satellite-center/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/space-weather/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/space-weather/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/space-weather/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/space-weather/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/space-weather/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/space-weather/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/space-weather/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-chart/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-chart/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-chart/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-chart/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-chart/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-chart/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-chart/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-map/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-map/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-map/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-map/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-map/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-map/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/star-map/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/the-news/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/the-news/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/the-news/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/the-news/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/the-news/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/the-news/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-census/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-census/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-census/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-census/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-census/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-census/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-census/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-congress/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-congress/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-congress/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-congress/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-congress/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-congress/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/us-congress/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/web-crawler/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/web-crawler/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/web-crawler/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/web-crawler/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/web-crawler/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/web-crawler/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/web-crawler/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/web-fetcher/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/web-fetcher/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/web-fetcher/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/web-fetcher/scripts/config.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/wikipedia/LICENSE" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/wikipedia/SKILL.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/wikipedia/references/REFERENCE.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/wikipedia/requirements.txt" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/wikipedia/scripts/__init__.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/wikipedia/scripts/boogr.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/skittles/wikipedia/scripts/config.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/foo-py.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/foo-py.iml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app.py" beforeDir="false" afterPath="$PROJECT_DIR$/app.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/fetchers.py" beforeDir="false" afterPath="$PROJECT_DIR$/fetchers.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/palantir/app.py" beforeDir="false" afterPath="$PROJECT_DIR$/palantir/app.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/palantir/fetchers.py" beforeDir="false" afterPath="$PROJECT_DIR$/palantir/fetchers.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -17,6 +300,7 @@
     <option name="RECENT_TEMPLATES">
       <list>
         <option value="Dockerfile" />
+        <option value="Python Script" />
       </list>
     </option>
   </component>
@@ -37,7 +321,6 @@
             <option value="$PROJECT_DIR$/agents.py" />
             <option value="$PROJECT_DIR$/app.py" />
             <option value="$PROJECT_DIR$/fetchers.py" />
-            <option value="$PROJECT_DIR$/app.py" />
             <option value="$PROJECT_DIR$/fetchers.py" />
           </set>
         </option>
@@ -54,59 +337,59 @@
     <decayedCancelled>
       <entry key="MS100" value="1.0" />
       <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0000001058160657" />
-      <entry key="S5" value="1.0020013271452004" />
-      <entry key="S10" value="1.0611602481363964" />
-      <entry key="S30" value="1.7841698900290064" />
-      <entry key="S60" value="2.7533464603705666" />
-      <entry key="M2" value="3.8571105681741122" />
-      <entry key="M5" value="5.4447686421355455" />
-      <entry key="M10" value="7.915613689152818" />
-      <entry key="M15" value="10.938801735251246" />
-      <entry key="M30" value="19.397721312618952" />
-      <entry key="H1" value="29.901606963051943" />
-      <entry key="H2" value="39.576158202174" />
-      <entry key="H4" value="49.39633775596047" />
-      <entry key="D1" value="80.03109616808382" />
-      <entry key="W1" value="93.30129200487775" />
+      <entry key="S2" value="1.0" />
+      <entry key="S5" value="1.0" />
+      <entry key="S10" value="1.0" />
+      <entry key="S30" value="1.0000005127474996" />
+      <entry key="S60" value="1.0010524702678572" />
+      <entry key="M2" value="1.0632306225150403" />
+      <entry key="M5" value="3.5051015062190194" />
+      <entry key="M10" value="14.396408185554813" />
+      <entry key="M15" value="25.519205454551606" />
+      <entry key="M30" value="47.64823696298582" />
+      <entry key="H1" value="72.48506812359344" />
+      <entry key="H2" value="102.98979185188628" />
+      <entry key="H4" value="134.87891706026176" />
+      <entry key="D1" value="199.11006600805393" />
+      <entry key="W1" value="222.35949450477483" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
       <entry key="MS500" value="0.0" />
       <entry key="S2" value="0.0" />
-      <entry key="S5" value="3.325377241500545E-232" />
-      <entry key="S10" value="1.8235616911693822E-116" />
-      <entry key="S30" value="2.6321268781672074E-39" />
-      <entry key="S60" value="5.130425789510269E-20" />
-      <entry key="M2" value="2.265044323961535E-10" />
-      <entry key="M5" value="1.3868572828285283E-4" />
-      <entry key="M10" value="0.011795128001565179" />
-      <entry key="M15" value="0.052465224858350874" />
-      <entry key="M30" value="0.2540326542308033" />
-      <entry key="H1" value="0.6398329593505746" />
-      <entry key="H2" value="1.0941864783362685" />
-      <entry key="H4" value="1.4663007463981717" />
-      <entry key="D1" value="1.8967928228508075" />
-      <entry key="W1" value="1.9848583207931252" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="9.691215097293028E-157" />
+      <entry key="S60" value="9.844396932922307E-79" />
+      <entry key="M2" value="9.921893434683972E-40" />
+      <entry key="M5" value="2.504026454338113E-16" />
+      <entry key="M10" value="1.584915924010681E-8" />
+      <entry key="M15" value="6.388622876675145E-6" />
+      <entry key="M30" value="0.002803221418447477" />
+      <entry key="H1" value="0.06721257534518156" />
+      <entry key="H2" value="0.3546363984604394" />
+      <entry key="H4" value="0.834774237868934" />
+      <entry key="D1" value="1.7268086999061671" />
+      <entry key="W1" value="1.958413600938171" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="2.5167616095979584E-6" />
-      <entry key="MS500" value="0.07588718027469044" />
-      <entry key="S2" value="0.5248583971683488" />
-      <entry key="S5" value="0.7742483018771974" />
-      <entry key="S10" value="0.9326195969970581" />
-      <entry key="S30" value="1.7114229072718083" />
-      <entry key="S60" value="2.700138181924987" />
-      <entry key="M2" value="3.821228903013189" />
-      <entry key="M5" value="5.424157011861632" />
-      <entry key="M10" value="7.911982476803023" />
-      <entry key="M15" value="10.976935033715915" />
-      <entry key="M30" value="19.638722482504267" />
-      <entry key="H1" value="30.530987939768995" />
-      <entry key="H2" value="40.663192082686294" />
-      <entry key="H4" value="50.85820361225228" />
-      <entry key="D1" value="81.92681204510384" />
-      <entry key="W1" value="95.28597661854829" />
+      <entry key="MS100" value="0.5248583418115337" />
+      <entry key="MS500" value="0.879039560911787" />
+      <entry key="S2" value="0.9682825499083982" />
+      <entry key="S5" value="0.9871902151912016" />
+      <entry key="S10" value="0.993574463838117" />
+      <entry key="S30" value="0.9978540627538889" />
+      <entry key="S60" value="0.9999779759852095" />
+      <entry key="M2" value="1.062674801745101" />
+      <entry key="M5" value="3.5047480968247062" />
+      <entry key="M10" value="14.39603332188117" />
+      <entry key="M15" value="25.518837696725523" />
+      <entry key="M30" value="47.650569204755136" />
+      <entry key="H1" value="72.5508550916162" />
+      <entry key="H2" value="103.34179601559559" />
+      <entry key="H4" value="135.71093031277513" />
+      <entry key="D1" value="200.83583702777835" />
+      <entry key="W1" value="224.31772796950094" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -126,40 +409,40 @@
     <option name="showLibraryContents" value="true" />
     <option name="showMembers" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;ASKED_SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
-    &quot;SHELLCHECK.PATH&quot;: &quot;C:\\Users\\terry\\AppData\\Roaming\\JetBrains\\PyCharm2025.2\\plugins\\Shell Script\\shellcheck.exe&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/terry/source/repos/foo/palantir&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.standard&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
-    &quot;node.js.selected.package.standard&quot;: &quot;&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;com.intellij.pycharm.community.ide.impl.configuration.interpreter.PyAllInterpretersConfigurable&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ASKED_SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
+    "SHELLCHECK.PATH": "C:\\Users\\terry\\AppData\\Roaming\\JetBrains\\PyCharm2025.2\\plugins\\Shell Script\\shellcheck.exe",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "main",
+    "last_opened_file_path": "C:/Users/terry/source/repos/foo/skittles/world-population/scripts",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.jshint": "true",
+    "node.js.detected.package.standard": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.jshint": "",
+    "node.js.selected.package.standard": "",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
+    "settings.editor.selected.configurable": "com.intellij.pycharm.community.ide.impl.configuration.interpreter.PyAllInterpretersConfigurable",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
-      <recent name="C:\Users\terry\source\repos\foo\palantir" />
-      <recent name="C:\Users\terry\source\repos\foo\resources\images" />
-      <recent name="C:\Users\terry\source\repos\foo\resources\setup" />
-      <recent name="C:\Users\terry\source\repos\Foo\docs\assets" />
-      <recent name="C:\Users\terry\source\repos\Foo\docs\api" />
+      <recent name="C:\Users\terry\source\repos\foo\skittles\world-population\scripts" />
+      <recent name="C:\Users\terry\source\repos\foo\skittles\wonder\scripts" />
+      <recent name="C:\Users\terry\source\repos\foo\skittles\wikipedia\scripts" />
+      <recent name="C:\Users\terry\source\repos\foo\skittles\web-fetcher\scripts" />
+      <recent name="C:\Users\terry\source\repos\foo\skittles\web-crawler\scripts" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
       <recent name="C:\Users\terry\source\repos\Foo\docs" />
@@ -254,15 +537,9 @@
       <workItem from="1795731205019" duration="11539000" />
       <workItem from="1795823072396" duration="12440000" />
       <workItem from="1795875112612" duration="2456000" />
-      <workItem from="1795878582603" duration="5170000" />
-    </task>
-    <task id="LOCAL-00182" summary="updates">
-      <option name="closed" value="true" />
-      <created>1788887215914</created>
-      <option name="number" value="00182" />
-      <option name="presentableId" value="LOCAL-00182" />
-      <option name="project" value="LOCAL" />
-      <updated>1788887215914</updated>
+      <workItem from="1795878582603" duration="5220000" />
+      <workItem from="1797288484567" duration="36000" />
+      <workItem from="1797288579460" duration="6379000" />
     </task>
     <task id="LOCAL-00183" summary="updates">
       <option name="closed" value="true" />
@@ -648,7 +925,15 @@
       <option name="project" value="LOCAL" />
       <updated>1795878717075</updated>
     </task>
-    <option name="localTasksCounter" value="231" />
+    <task id="LOCAL-00231" summary="updates">
+      <option name="closed" value="true" />
+      <created>1795884039422</created>
+      <option name="number" value="00231" />
+      <option name="presentableId" value="LOCAL-00231" />
+      <option name="project" value="LOCAL" />
+      <updated>1795884039422</updated>
+    </task>
+    <option name="localTasksCounter" value="232" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">

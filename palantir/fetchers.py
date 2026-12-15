@@ -8024,7 +8024,7 @@ class Congress( Fetcher ):
 	    instance.
 	    mode (Optional[str]): Current mode retained by the Congress workflow between related
 	    operations.
-	    congress_number (Optional[int]): Current congress number retained by the Congress workflow
+	    congress_number (Optional[int]): Current us-congress number retained by the Congress workflow
 	    between related operations.
 	    bill_type (Optional[str]): Current bill type retained by the Congress workflow between
 	    related operations.
@@ -8425,7 +8425,7 @@ class Congress( Fetcher ):
 		    to the application logger, and re-raises it.
 		"""
 		try:
-			self.url = f'{self.base_url}/congress'
+			self.url = f'{self.base_url}/us-congress'
 			self.params = self.build_params( limit=limit, offset=offset, sort='updateDate+desc' )
 			
 			return self.request( mode='congresses', url=self.url, params=self.params, time=time )
@@ -8475,7 +8475,7 @@ class Congress( Fetcher ):
 		    to the application logger, and re-raises it.
 		"""
 		try:
-			throw_if( 'congress', congress )
+			throw_if( 'us-congress', congress )
 			
 			self.congress_number = int( congress )
 			self.bill_type = str( bill_type or '' ).strip( ).lower( )
@@ -8532,7 +8532,7 @@ class Congress( Fetcher ):
 		    to the application logger, and re-raises it.
 		"""
 		try:
-			throw_if( 'congress', congress )
+			throw_if( 'us-congress', congress )
 			throw_if( 'bill_type', bill_type )
 			throw_if( 'bill_number', bill_number )
 			
@@ -8582,7 +8582,7 @@ class Congress( Fetcher ):
 		    to the application logger, and re-raises it.
 		"""
 		try:
-			throw_if( 'congress', congress )
+			throw_if( 'us-congress', congress )
 			
 			self.congress_number = int( congress )
 			self.law_type = str( law_type or '' ).strip( ).lower( )
@@ -8633,7 +8633,7 @@ class Congress( Fetcher ):
 		    to the application logger, and re-raises it.
 		"""
 		try:
-			throw_if( 'congress', congress )
+			throw_if( 'us-congress', congress )
 			throw_if( 'law_type', law_type )
 			throw_if( 'law_number', law_number )
 			
@@ -8684,7 +8684,7 @@ class Congress( Fetcher ):
 		    to the application logger, and re-raises it.
 		"""
 		try:
-			throw_if( 'congress', congress )
+			throw_if( 'us-congress', congress )
 			
 			self.congress_number = int( congress )
 			self.report_type = str( report_type or '' ).strip( ).lower( )
@@ -8740,7 +8740,7 @@ class Congress( Fetcher ):
 		    to the application logger, and re-raises it.
 		"""
 		try:
-			throw_if( 'congress', congress )
+			throw_if( 'us-congress', congress )
 			throw_if( 'report_type', report_type )
 			throw_if( 'report_number', report_number )
 			
