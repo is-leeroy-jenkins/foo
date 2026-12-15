@@ -42,8 +42,22 @@
   ******************************************************************************************
 '''
 from __future__ import annotations
-from typing import Any, Dict, Optional
+
+
+from typing import Any, Dict, Optional, Pattern, List, Tuple
+import requests
 from requests import Response
+from langchain_community.retrievers import ArxivRetriever
+from langchain_core.documents import Document
+
+if __package__:
+	from . import config as cfg
+	from .boogr import Error, Logger
+	from .core import Result
+else:
+	import config as cfg
+	from boogr import Error, Logger
+	from core import Result
 
 def throw_if( name: str, value: object ) -> None:
 	"""Throw if.
@@ -71,13 +85,11 @@ def throw_if( name: str, value: object ) -> None:
 	if isinstance( value, (list, tuple, dict, set) ) and len( value ) == 0:
 		raise ValueError( f'Argument "{name}" cannot be empty!' )
 
-
 class Fetcher:
 	"""Shared retrieval contract and request state.
 
 	Purpose:
-	    Defines the common instance state for Foo retrieval adapters. Subclasses implement the
-	    fetch operation and determine the concrete result format.
+	    Defines the common instance state for Foo retrieval adapters. Subclasses implement the fetch operation and determine the concrete result format.
 
 	Attributes:
 	    timeout (Optional[int]): Request timeout in seconds.
@@ -121,12 +133,11 @@ class Fetcher:
 		"""
 		return [ 'timeout', 'headers', 'response', 'url', 'result', 'query', 'fetch' ]
 	
-	def fetch( self, query: str, url: str, time: int =10 ) -> Result | None:
+	def fetch( self, query: str, url: str, time: int=10 ) -> Result | None:
 		"""Define the subclass retrieval contract.
 
 		Purpose:
-		    Provide the base method signature for retrieval adapters. This implementation always
-		    raises NotImplementedError and issues no request.
+		    Provide the base method signature for retrieval adapters. This implementation always raises NotImplementedError and issues no request.
 
 		Args:
 		    query (str): Search text or provider query.
@@ -140,3 +151,114 @@ class Fetcher:
 		    NotImplementedError: Always raised because subclasses must implement retrieval.
 		"""
 		raise NotImplementedError( 'Must be implemented by a subclass.' )
+
+class ArXiv( Fetcher ):
+	"""arXiv scholarly document retriever.
+
+	Purpose:
+	    Configure and invoke LangChain ArxivRetriever for scholarly search, using constructor defaults unless per-request overrides are supplied.
+
+	Attributes:
+	    fetcher (Optional[ArxivRetriever]): Active LangChain arXiv retriever.
+	    documents (Optional[List[Document]]): Documents returned by the latest search.
+	    max_documents (Optional[int]): Default document limit.
+	    full_documents (Optional[bool]): Default full-document retrieval flag.
+	    include_metadata (Optional[bool]): Default all-metadata flag.
+	    query (Optional[str]): Latest scholarly search query.
+	    load_max_docs (int): Effective document limit for the current search.
+	    get_full_documents (bool): Effective full-document retrieval flag.
+	    load_all_available_meta (bool): Effective all-metadata flag.
+	"""
+	fetcher: Optional[ ArxivRetriever ]
+	documents: Optional[ List[ Document ] ]
+	max_documents: Optional[ int ]
+	full_documents: Optional[ bool ]
+	include_metadata: Optional[ bool ]
+	query: Optional[ str ]
+	load_max_docs: int
+	get_full_documents: bool
+	load_all_available_meta: bool
+	
+	def __init__( self, max_documents: int=5, full_documents: bool=False,
+			include_metadata: bool=False ) -> None:
+		"""Initialize arXiv retrieval defaults.
+
+		Purpose:
+		    Store the default document limit, full-document and metadata options,
+		    and initialize retriever and response state without issuing a search.
+
+		Args:
+		    max_documents (int): Default maximum documents, 5.
+		    full_documents (bool): Request full documents by default. Defaults to False.
+		    include_metadata (bool): Load all available metadata by default. Defaults to False.
+
+		Returns:
+		    None: Initializes instance state.
+		"""
+		super( ).__init__( )
+		self.fetcher = None
+		self.documents = None
+		self.query = None
+		self.max_documents = max_documents
+		self.full_documents = full_documents
+		self.include_metadata = include_metadata
+		self.load_max_docs = self.max_documents
+		self.get_full_documents = self.full_documents
+		self.load_all_available_meta = self.include_metadata
+	
+	def fetch( self, question: str, max_documents: int | None=None,
+			full_documents: bool | None=None,
+			include_metadata: bool | None=None ) -> List[ Document ] | None:
+		"""Retrieve scholarly documents from arXiv.
+
+		Purpose:
+		    Resolve optional overrides against constructor defaults, construct ArxivRetriever,
+		    invoke it with the query, and store the resulting documents.
+
+		Args:
+		    question (str): Nonblank scholarly search query.
+		    max_documents (int | None): Document limit; defaults to None to use the constructor setting.
+		    full_documents (bool | None): Full-document flag; defaults to None to use the constructor setting.
+		    include_metadata (bool | None): All-metadata flag; defaults to None to use the constructor setting.
+
+		Returns:
+		    List[Document]: Documents returned by the LangChain retriever.
+
+		Raises:
+		    Error: Raised when validation, retriever construction, or retrieval fails.
+		"""
+		try:
+			throw_if( 'question', question )
+			self.query = question
+			if max_documents is None:
+				self.load_max_docs = self.max_documents
+			else:
+				throw_if( 'max_documents', max_documents )
+				self.load_max_docs = max_documents
+			
+			if full_documents is None:
+				self.get_full_documents = self.full_documents
+			else:
+				throw_if( 'full_documents', full_documents )
+				self.get_full_documents = full_documents
+			
+			if include_metadata is None:
+				self.load_all_available_meta = self.include_metadata
+			else:
+				throw_if( 'include_metadata', include_metadata )
+				self.load_all_available_meta = include_metadata
+			
+			self.fetcher = ArxivRetriever( load_max_docs=self.load_max_docs,
+				get_full_documents=self.get_full_documents,
+				load_all_available_meta=self.load_all_available_meta )
+			
+			self.documents = self.fetcher.invoke( self.query )
+			return self.documents
+		
+		except Exception as e:
+			exception = Error( e )
+			exception.module = 'fetchers'
+			exception.cause = 'ArXiv'
+			exception.method = 'fetch( self, **args ) -> List[ Document ] | None'
+			Logger( ).write( exception )
+			raise exception

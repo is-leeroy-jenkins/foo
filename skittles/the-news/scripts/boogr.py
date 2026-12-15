@@ -49,7 +49,10 @@ from sys import exc_info
 from typing import List, Optional
 import re
 import sqlite3
-import config as cfg
+if __package__:
+	from . import config as cfg
+else:
+	import config as cfg
 import datetime
 from datetime import timedelta
 
