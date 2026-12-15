@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import USGSEarthquakes
+
+__all__ = [ 'USGSEarthquakes' ]

@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import TidesAndCurrents
+
+__all__ = [ 'TidesAndCurrents' ]

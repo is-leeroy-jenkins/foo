@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import USGSScienceBase
+
+__all__ = [ 'USGSScienceBase' ]

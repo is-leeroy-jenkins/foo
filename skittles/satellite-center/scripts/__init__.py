@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import SatelliteCenter
+
+__all__ = [ 'SatelliteCenter' ]

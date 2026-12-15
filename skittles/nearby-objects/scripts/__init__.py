@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import NearbyObjects
+
+__all__ = [ 'NearbyObjects' ]

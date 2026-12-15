@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import InternetArchive
+
+__all__ = [ 'InternetArchive' ]

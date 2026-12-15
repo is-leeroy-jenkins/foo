@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import EarthObservatory
+
+__all__ = [ 'EarthObservatory' ]

@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import GlobalHealthData
+
+__all__ = [ 'GlobalHealthData' ]

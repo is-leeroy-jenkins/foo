@@ -41,3 +41,7 @@
   </summary>
   ******************************************************************************************
   '''
+
+from .fetchers import NavalObservatory
+
+__all__ = [ 'NavalObservatory' ]
