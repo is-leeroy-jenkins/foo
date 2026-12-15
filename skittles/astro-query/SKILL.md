@@ -35,6 +35,20 @@ provider = AstroQuery( )
 result = provider.object_search( name='Vega' )
 ```
 
+## Ad-hoc tools
+
+Import `TOOLS` and `TOOL_SCHEMAS` from `scripts.tools`. Select individual provider-prefixed tool names or the entire bundle. Each schema has a matching directly callable Python function. The consuming agent SDK may require its own schema envelope.
+
+```python
+from scripts.tools import TOOLS, TOOL_SCHEMAS
+
+name = TOOL_SCHEMAS[ 0 ][ 'name' ]
+tool = TOOLS[ name ]
+# Invoke tool using the named arguments specified by its schema.
+```
+
+Each tool creates a fresh provider instance and returns native Python results. Inspect and serialize results as needed; never expose credentials or authenticated request metadata.
+
 ## Workflow
 
 1. Read [REFERENCE.md](references/REFERENCE.md) and select the operation matching the request.
