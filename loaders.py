@@ -381,7 +381,6 @@ class TextLoader( Loader ):
 				self.file_path ), 'loader':  'TextLoader', 'path': self.file_path, } ) ]
 			
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -452,9 +451,6 @@ class TextLoader( Loader ):
 		try:
 			if not isinstance( self.raw_text, str ) or not self.raw_text:
 				raise ValueError( 'No text loaded!' )
-			
-			throw_if( 'size', size )
-			throw_if( 'amount', amount )
 			self.chunk_size = size
 			self.overlap_amount = amount
 			self.separator = seps
@@ -599,14 +595,10 @@ class CsvLoader( Loader ):
 		try:
 			if self.documents is None:
 				raise ValueError( 'No documents loaded!' )
-			
-			throw_if( 'size', size )
-			throw_if( 'amount', amount )
 			self.chunk_size = size
 			self.overlap_amount = amount
 			self.documents = self.split_documents( self.documents, chunk=self.chunk_size,
 				overlap=self.overlap_amount )
-			
 			return self.documents
 		except Exception as e:
 			exception = Error( e )
@@ -760,13 +752,13 @@ class XmlLoader( Loader ):
 		    Error: Wraps the source exception with module, class, and method metadata, writes it to the application logger, and re-raises it.
 		"""
 		try:
+			throw_if( 'filepath', filepath )
 			self.file_path = self.verify_exists( filepath )
 			parser = etree.XMLParser( recover=True, remove_comments=True, remove_blank_text=True )
 			self.xml_tree = etree.parse( self.file_path, parser )
 			self.xml_root = self.xml_tree.getroot( )
 			self.xml_namespaces = { prefix if prefix is not None else 'default': uri for prefix,
 			uri in (self.xml_root.nsmap or { }).items( ) }
-			
 			return self.xml_tree
 		except Exception as e:
 			exception = Error( e )
@@ -994,7 +986,6 @@ class WebLoader( Loader ):
 			
 			self.documents = self.loader.load( )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -1170,14 +1161,11 @@ class PdfLoader( Loader ):
 		    Error: Wraps the source exception with module, class, and method metadata, writes it to the application logger, and re-raises it.
 		"""
 		try:
-			throw_if( 'path', filepath )
+			throw_if( 'filepath', filepath )
 			self.file_path = self.verify_exists( filepath )
-			throw_if( 'mode', mode )
 			self.mode = mode
-			throw_if( 'extract', extract )
 			self.extraction = extract
 			self.include_images = include
-			throw_if( 'format', format )
 			self.image_format = format
 			if self.include_images:
 				self.image_parser = RapidOCRBlobParser( )
@@ -1190,7 +1178,6 @@ class PdfLoader( Loader ):
 			
 			self.documents = self.loader.load( )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -1357,7 +1344,6 @@ class ExcelLoader( Loader ):
 				overlap=self.overlap_amount )
 			
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -1558,7 +1544,6 @@ class MarkdownLoader( Loader ):
 		try:
 			throw_if( 'path', path )
 			self.file_path = self.verify_exists( path )
-			throw_if( 'mode', mode )
 			self.mode = mode
 			self.loader = UnstructuredMarkdownLoader( file_path=self.file_path, mode=self.mode )
 			self.documents = self.loader.load( )
@@ -1597,13 +1582,11 @@ class MarkdownLoader( Loader ):
 			_documents = self.split_documents( docs=self.documents, chunk=self.chunk_size,
 				overlap=self.overlap_amount )
 			return _documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'MarkdownLoader'
-			exception.method = ('split( self, chunk: int=800, overlap: int=50 ) -> '
-			                    'List[ Document ] | None')
+			exception.method = ('split( self, **args ) -> List[ Document ] | None')
 			Logger( ).write( exception )
 			raise exception
 
@@ -1777,7 +1760,7 @@ class JsonLoader( Loader ):
 			'text_content', 'json_lines', 'verify_exists', 'resolve_paths', 'split_documents',
 			'load', 'split', ]
 	
-	def load( self, filepath: str, jq_schema: str='.', content_key: Optional[ str ] = None,
+	def load( self, filepath: str, jq_schema: str='.', content_key: Optional[ str ]=None,
 		is_text: bool=True, is_lines: bool=False ) -> List[ Document ] | None:
 		"""Load.
 
@@ -1800,9 +1783,6 @@ class JsonLoader( Loader ):
 		try:
 			throw_if( 'filepath', filepath )
 			self.file_path = self.verify_exists( filepath )
-			throw_if( 'jq_schema', jq_schema )
-			throw_if( 'is_text', is_text )
-			throw_if( 'is_lines', is_lines )
 			if content_key is not None:
 				throw_if( 'content_key', content_key )
 			self.jq_schema = jq_schema
@@ -1851,7 +1831,6 @@ class JsonLoader( Loader ):
 			self.documents = self.split_documents( docs=self.documents, chunk=self.chunk_size,
 				overlap=self.overlap_amount )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -2073,7 +2052,6 @@ class WikiLoader( Loader ):
 			
 			self.documents = self.loader.load( )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -2108,7 +2086,6 @@ class WikiLoader( Loader ):
 				overlap=self.overlap_amount )
 			
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -2204,7 +2181,6 @@ class GithubLoader( Loader ):
 			throw_if( 'url', url )
 			throw_if( 'repo', repo )
 			throw_if( 'branch', branch )
-			
 			self.github_url = url
 			self.repo = repo
 			self.branch = branch
@@ -2220,7 +2196,6 @@ class GithubLoader( Loader ):
 			self.loader = GithubFileLoader( **kwargs )
 			self.documents = self.loader.load( )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -2256,13 +2231,11 @@ class GithubLoader( Loader ):
 			self.documents = self.split_documents( self.documents, chunk=self.chunk_size,
 				overlap=self.overlap_amount )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'GithubLoader'
-			exception.method = ('split( self, chunk: int=800, overlap: int=50 ) -> '
-			                    'List[ Document ] | None')
+			exception.method = ('split( self, **args ) -> List[ Document ] | None')
 			Logger( ).write( exception )
 			raise exception
 
@@ -2338,20 +2311,16 @@ class PowerPointLoader( Loader ):
 		"""
 		try:
 			throw_if( 'path', path )
-			
 			self.file_path = self.verify_exists( path )
-			throw_if( 'mode', mode )
 			self.mode = mode
 			self.loader = UnstructuredPowerPointLoader( file_path=self.file_path, mode=self.mode )
 			self.documents = self.loader.load( )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'PowerPointLoader'
-			exception.method = ('load( self, path: str, mode: str="single" ) -> '
-			                    'List[ Document ] | None')
+			exception.method = ('load( self, **args ) -> List[ Document ] | None')
 			Logger( ).write( exception )
 			raise exception
 	
@@ -2406,13 +2375,11 @@ class PowerPointLoader( Loader ):
 			self.documents = self.split_documents( self.documents, chunk=self.chunk_size,
 				overlap=self.overlap_amount )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'PowerPointLoader'
-			exception.method = ('split( self, chunk: int=800, overlap: int=50 ) -> '
-			                    'List[ Document ] | None')
+			exception.method = ('split( self, **args ) -> List[ Document ] | None')
 			Logger( ).write( exception )
 			raise exception
 
@@ -2529,8 +2496,7 @@ class OutlookLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'OutlookLoader'
-			exception.method = ('split( self, chunk: int=800, overlap: int=50 ) -> List[ '
-			                    'Document ]')
+			exception.method = ('split( self, **args ) -> List[ Document ]')
 			Logger( ).write( exception )
 			raise exception
 
@@ -2618,8 +2584,7 @@ class WebCrawler( Loader ):
 			'max_depth', 'timeout', 'ignore', 'with_progress', 'recursive', 'prevent_outside',
 			'verify_exists', 'resolve_paths', 'split_documents', 'load', 'load_pages', 'split', ]
 	
-	def load( self, urls: str | List[ str ], depth: int=2, timeout: int=10, ignore: bool=
-	True,
+	def load( self, urls: str | List[ str ], depth: int=2, timeout: int=10, ignore: bool=True,
 		progress: bool=True, prevent_outside: bool=True ) -> List[ Document ] | None:
 		"""Load.
 
@@ -2646,7 +2611,6 @@ class WebCrawler( Loader ):
 					prevent_outside=prevent_outside )
 			
 			return self.load_pages( urls=urls, timeout=timeout, ignore=ignore, progress=progress )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -2676,26 +2640,21 @@ class WebCrawler( Loader ):
 		"""
 		try:
 			throw_if( 'urls', urls )
-			
 			self.web_paths = [ urls ] if isinstance( urls, str ) else list( urls )
 			self.timeout = timeout
 			self.ignore = ignore
 			self.with_progress = progress
-			
 			self.loader = WebBaseLoader( web_paths=self.web_paths,
 				show_progress=self.with_progress,
 				continue_on_failure=self.ignore, requests_kwargs={ 'timeout': self.timeout } )
 			
 			self.documents = self.loader.load( )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'WebCrawler'
-			exception.method = ('load_pages( self, urls: str | List[ str ], timeout: int=10, '
-			                    'ignore: bool=True, progress: bool=True ) -> '
-			                    'List[ Document ] | None')
+			exception.method = ('load_pages( self, **args ) -> List[ Document ] | None')
 			Logger( ).write( exception )
 			raise exception
 	
@@ -2727,14 +2686,12 @@ class WebCrawler( Loader ):
 			self.timeout = timeout
 			self.ignore = ignore
 			self.prevent_outside = prevent_outside
-			
 			self.loader = RecursiveUrlLoader( url=self.url, max_depth=self.max_depth,
 				timeout=self.timeout, continue_on_failure=self.ignore,
 				prevent_outside=self.prevent_outside )
 			
 			self.documents = self.loader.load( )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -2772,8 +2729,7 @@ class WebCrawler( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'WebCrawler'
-			exception.method = ('split( self, chunk: int=800, overlap: int=50 ) -> '
-			                    'List[ Document ] | None')
+			exception.method = ('split( self, **ars ) -> List[ Document ] | None')
 			Logger( ).write( exception )
 			raise exception
 
@@ -2936,8 +2892,7 @@ class SpfxLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'SpfxLoader'
-			exception.method = ('split( self, chunk: int=800, overlap: int=50 ) -> List[ '
-			                    'Document ]')
+			exception.method = ('split( self, **args ) -> List[ Document ]')
 			Logger( ).write( exception )
 			raise exception
 
@@ -3037,18 +2992,15 @@ class OneDriveDocLoader( Loader ):
 			self.folder_path = folder_path
 			self.object_ids = object_ids
 			self.auth_with_token = auth_with_token
-			self.loader = OneDriveLoader(
-				drive_id=self.drive_id,
-				folder_path=self.folder_path,
-				object_ids=self.object_ids,
-				auth_with_token=self.auth_with_token )
+			self.loader = OneDriveLoader( drive_id=self.drive_id, folder_path=self.folder_path,
+				object_ids=self.object_ids, auth_with_token=self.auth_with_token )
 			self.documents = self.loader.load( )
 			return self.documents
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'OneDriveDocLoader'
-			exception.method = 'load( self, drive_id: str, folder_path: Optional[ str ], object_ids: Optional[ List[ str ] ], auth_with_token: bool )'
+			exception.method = 'load( self, **args )'
 			Logger( ).write( exception )
 			raise exception
 
@@ -3111,8 +3063,7 @@ class OneDriveDocLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'WikiLoader'
-			exception.method = ('split( self, chunk: int=800, overlap: int=50 ) -> List[ '
-			                    'Document ]')
+			exception.method = ('split( self, **args ) -> List[ Document ]')
 			Logger( ).write( exception )
 			raise exception
 
@@ -3280,8 +3231,7 @@ class GoogleLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'GoogleDriveLoader'
-			exception.method = ('split( self, chunk: int=800, overlap: int=50 ) -> List[ '
-			                    'Document ]')
+			exception.method = ('split( self, **args ) -> List[ Document ]')
 			Logger( ).write( exception )
 			raise exception
 
@@ -3369,8 +3319,7 @@ class EmailLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'EmailLoader'
-			exception.method = ('load( self, path: str, mode: str=elements, '
-			                    'include_headers: bool=True ) -> List[ Document ]')
+			exception.method = ('load( self, **args ) -> List[ Document ]')
 			Logger( ).write( exception )
 			raise exception
 	
@@ -3400,8 +3349,7 @@ class EmailLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'EmailLoader'
-			exception.method = ('split( self, chunk: int=800, overlap: int=50 ) -> List[ '
-			                    'Document ]')
+			exception.method = ('split( self, **args ) -> List[ Document ]')
 			Logger( ).write( exception )
 			raise exception
 
@@ -3441,14 +3389,14 @@ class PubMedSearchLoader( Loader ):
 		"""Return visible member names.
 
 		Purpose:
-		    Returns the stable public-member ordering used by introspection, interactive tools, and generated documentation.
+		    Returns the stable public-member ordering used by introspection, interactive tools,
+		    and generated documentation.
 
 		Returns:
 		    List[str]: Ordered public member names exposed by the instance.
 		"""
 		return [ 'loader', 'documents', 'query', 'max_docs', 'chunk_size', 'overlap_amount',
-			'load',
-			'split', 'split_documents', ]
+			'load', 'split', 'split_documents', ]
 	
 	def load( self, query: str, max_docs: int=5 ) -> List[ Document ] | None:
 		"""Load.
@@ -3477,8 +3425,7 @@ class PubMedSearchLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'PubMedSearchLoader'
-			exception.method = (
-				'load( self, query: str, max_docs: int=5 ) -> List[ Document ] | None')
+			exception.method = ( 'load( self, **args ) -> List[ Document ] | None')
 			Logger( ).write( exception )
 			raise exception
 	
@@ -3509,8 +3456,7 @@ class PubMedSearchLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'PubMedSearchLoader'
-			exception.method = (
-				'split( self, chunk: int=800, overlap: int=50 ) -> List[ Document ] | None')
+			exception.method = 'split( self, **args ) -> List[ Document ] | None'
 			Logger( ).write( exception )
 			raise exception
 
@@ -3592,8 +3538,7 @@ class OpenCityLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'OpenCityLoader'
-			exception.method = ('load( self, city_id: str, dataset_id: str, limit: int=100 ) '
-			                    '-> List[ Document ] | None')
+			exception.method = ('load( self, **args ) -> List[ Document ] | None')
 			Logger( ).write( exception )
 			raise exception
 	
@@ -3624,8 +3569,7 @@ class OpenCityLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'OpenCityLoader'
-			exception.method = (
-				'split( self, chunk: int=800, overlap: int=50 ) -> List[ Document ] | None')
+			exception.method = 'split( self, **args ) -> List[ Document ] | None'
 			Logger( ).write( exception )
 			raise exception
 
@@ -3710,13 +3654,11 @@ class JupyterNotebookLoader( Loader ):
 			self.max_output_length = max_output_length
 			self.remove_newline = remove_newline
 			self.traceback = traceback
-			
 			self.loader = NotebookLoader( self.file_path, include_outputs=self.include_outputs,
 				max_output_length=self.max_output_length, remove_newline=self.remove_newline,
 				traceback=self.traceback )
 			self.documents = self.loader.load( )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -3752,8 +3694,7 @@ class JupyterNotebookLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'JupyterNotebookLoader'
-			exception.method = (
-				'split( self, chunk: int=800, overlap: int=50 ) -> List[ Document ] | None')
+			exception.method = 'split( self, **args ) -> List[ Document ] | None'
 			Logger( ).write( exception )
 			raise exception
 
@@ -3836,8 +3777,7 @@ class GoogleCloudFileLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'GoogleCloudStorageFileLoader'
-			exception.method = ('load( self, project_name: str, bucket: str, blob: str ) '
-			                    '-> List[ Document ] | None')
+			exception.method = ('load( self, **args ) -> List[ Document ] | None')
 			Logger( ).write( exception )
 			raise exception
 	
@@ -3868,8 +3808,7 @@ class GoogleCloudFileLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'GoogleCloudStorageFileLoader'
-			exception.method = (
-				'split( self, chunk: int=800, overlap: int=50 ) -> List[ Document ] | None')
+			exception.method = 'split( self, **args) -> List[ Document ] | None'
 			Logger( ).write( exception )
 			raise exception
 
@@ -3942,10 +3881,9 @@ class AwsFileLoader( Loader ):
 			'aws_secret_access_key', 'aws_session_token', 'region_name', 'chunk_size',
 			'overlap_amount', 'load', 'split', 'split_documents', ]
 	
-	def load( self, bucket: str, key: str,
-		region_name: Optional[ str ] = None, api_version: Optional[ str ] = None,
-	use_ssl: bool = True, verify: str | bool | None = None,
-	endpoint_url: Optional[ str ] = None ) -> List[ Document ] | None:
+	def load( self, bucket: str, key: str, region_name: Optional[ str ]=None,
+			api_version: Optional[ str ]=None, use_ssl: bool=True, verify: str | bool | None=None,
+			endpoint_url: Optional[ str ]=None ) -> List[ Document ] | None:
 		"""Load an Amazon S3 object.
 
 		Purpose:
@@ -3977,15 +3915,9 @@ class AwsFileLoader( Loader ):
 			self.use_ssl = use_ssl
 			self.verify = verify
 			self.endpoint_url = endpoint_url
-			self.loader = S3FileLoader(
-				self.bucket,
-				self.key,
-				region_name=self.region_name,
-				api_version=self.api_version,
-				use_ssl=self.use_ssl,
-				verify=self.verify,
-				endpoint_url=self.endpoint_url,
-				aws_access_key_id=self.aws_access_key_id,
+			self.loader = S3FileLoader( self.bucket, self.key, region_name=self.region_name,
+				api_version=self.api_version, use_ssl=self.use_ssl, verify=self.verify,
+				endpoint_url=self.endpoint_url, aws_access_key_id=self.aws_access_key_id,
 				aws_secret_access_key=self.aws_secret_access_key,
 				aws_session_token=self.aws_session_token )
 			self.documents = self.loader.load( )
@@ -4026,8 +3958,7 @@ class AwsFileLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'AwsFileLoader'
-			exception.method = ('split( self, chunk: int=800, overlap: int=50 ) '
-			                    '-> List[ Document ] | None')
+			exception.method = ('split( self, **args ) -> List[ Document ] | None')
 			Logger( ).write( exception )
 			raise exception
 
@@ -4099,7 +4030,6 @@ class GoogleSpeechToTextLoader( Loader ):
 		try:
 			throw_if( 'project_id', project_id )
 			throw_if( 'file_path', file_path )
-			
 			self.project_id = project_id
 			self.file_path = file_path
 			self.config = config
@@ -4118,9 +4048,7 @@ class GoogleSpeechToTextLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'GoogleSpeechToTextAudioLoader'
-			exception.method = ('load( self, project_id: str, file_path: str, '
-			                    'config: Optional[ Dict[ str, Any ] ]=None ) -> List[ Document ] | '
-			                    'None')
+			exception.method = ('load( self, **args ) -> List[ Document ]')
 			Logger( ).write( exception )
 			raise exception
 	
@@ -4151,8 +4079,7 @@ class GoogleSpeechToTextLoader( Loader ):
 			exception = Error( e )
 			exception.module = 'loaders'
 			exception.cause = 'GoogleSpeechToTextAudioLoader'
-			exception.method = ('split( self, chunk: int=800, overlap: int=50 ) '
-			                    '-> List[ Document ] | None')
+			exception.method = ('split( self, **args ) -> List[ Document ] | None')
 			Logger( ).write( exception )
 			raise exception
 
@@ -4206,7 +4133,7 @@ class GoogleBucketLoader( Loader ):
 		return [ 'loader', 'documents', 'project_name', 'bucket', 'prefix', 'continue_on_failure',
 			'chunk_size', 'overlap_amount', 'load', 'split', 'split_documents', ]
 	
-	def load( self, project_name: str, bucket: str, prefix: Optional[ str ] = None,
+	def load( self, project_name: str, bucket: str, prefix: Optional[ str ]=None,
 		continue_on_failure: bool=False ) -> List[ Document ] | None:
 		"""Load.
 
@@ -4241,7 +4168,6 @@ class GoogleBucketLoader( Loader ):
 			self.loader = GCSDirectoryLoader( **kwargs )
 			self.documents = self.loader.load( )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -4350,10 +4276,9 @@ class AwsBucketLoader( Loader ):
 			'aws_secret_access_key', 'aws_session_token', 'region_name', 'endpoint_url',
 			'chunk_size', 'overlap_amount', 'load', 'split', 'split_documents', ]
 	
-	def load( self, bucket: str, prefix: Optional[ str ] = None,
-		region_name: Optional[ str ] = None, endpoint_url: Optional[ str ] = None,
-	api_version: Optional[ str ] = None, use_ssl: bool = True,
-	verify: str | bool | None = None ) -> List[ Document ] | None:
+	def load( self, bucket: str, prefix: Optional[ str ]=None, region_name: Optional[ str ]=None,
+			endpoint_url: Optional[ str ]=None, api_version: Optional[ str ]=None,
+			use_ssl: bool=True, verify: str | bool | None=None ) -> List[ Document ] | None:
 		"""Load an Amazon S3 directory.
 
 		Purpose:
@@ -4384,14 +4309,9 @@ class AwsBucketLoader( Loader ):
 			self.api_version = api_version
 			self.use_ssl = use_ssl
 			self.verify = verify
-			self.loader = S3DirectoryLoader(
-				self.bucket,
-				prefix=self.prefix or '',
-				region_name=self.region_name,
-				api_version=self.api_version,
-				use_ssl=self.use_ssl,
-				verify=self.verify,
-				endpoint_url=self.endpoint_url,
+			self.loader = S3DirectoryLoader( self.bucket, prefix=self.prefix or '',
+				region_name=self.region_name, api_version=self.api_version, use_ssl=self.use_ssl,
+				verify=self.verify, endpoint_url=self.endpoint_url,
 				aws_access_key_id=self.aws_access_key_id,
 				aws_secret_access_key=self.aws_secret_access_key,
 				aws_session_token=self.aws_session_token )
