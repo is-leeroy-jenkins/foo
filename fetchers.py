@@ -77,7 +77,6 @@ from langchain_googledrive.retrievers import GoogleDriveRetriever
 from playwright.sync_api import sync_playwright
 from requests import Response
 from sscws.sscws import SscWs
-
 import config as cfg
 from boogr import Error, Logger
 from core import Result
@@ -126,11 +125,10 @@ def encode_image( path: str ) -> str:
 	"""
 
 	throw_if( 'path', path )
-
 	data = Path( path ).read_bytes( )
 	return base64.b64encode( data ).decode( "utf-8" )
 
-class Fetcher:
+class Fetcher( ):
 	"""Shared retrieval contract and request state.
 
 	Purpose:
@@ -150,6 +148,7 @@ class Fetcher:
 	url: Optional[ str ]
 	result: Optional[ Result ]
 	query: Optional[ str ]
+	requried: Optional[ List[ str ] ]
 	
 	def __init__( self ) -> None:
 		"""Initialize shared retrieval state.
@@ -166,6 +165,7 @@ class Fetcher:
 		self.url = None
 		self.result = None
 		self.query = None
+		self.required = None
 	
 	def __dir__( self ) -> list[ str ]:
 		"""Return exposed base member names.
@@ -280,7 +280,6 @@ class WebFetcher( Fetcher ):
 		self.soup = None
 		self.headers = { }
 		self.agents = cfg.AGENTS
-		
 		self.headers[ 'User-Agent' ] = self.agents
 		self.headers[ 'Accept' ] = ('text/html,application/xhtml+xml,application/xml;q=0.9,'
 		                            '*/*;q=0.8')
@@ -959,7 +958,7 @@ class WebFetcher( Fetcher ):
 			raise exception
 	
 	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
+			required: List[ str ] ) -> Dict[ str, str ] | None:
 		"""Build a function schema.
 
 		Purpose:
@@ -1002,7 +1001,8 @@ class WebCrawler( WebFetcher ):
 	"""HTTP and browser-based web crawler.
 
 	Purpose:
-	    Extends WebFetcher with optional Playwright rendering, per-page extraction, and breadth-first link traversal governed by page and depth limits.
+	    Extends WebFetcher with optional Playwright rendering, per-page extraction,
+	    and breadth-first link traversal governed by page and depth limits.
 
 	Attributes:
 	    use_playwright (Optional[bool]): Whether browser rendering is enabled.
@@ -1089,7 +1089,7 @@ class WebCrawler( WebFetcher ):
 				self.soup = BeautifulSoup( self.html, 'html.parser' )
 				return None
 			
-			return super( ).fetch( url=url, time=time )
+			return super( ).fetch( url=self.raw_url, time=self.timeout )
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -1158,7 +1158,6 @@ class WebCrawler( WebFetcher ):
 		page_result: Dict[ str, Any ] = { 'url': url, 'status_code': None, 'encoding': None,
 				'title': '', 'plain_text': '', 'raw_html': '', 'links_discovered': [ ], 'data': { },
 				'errors': [ ], 'content_bytes': 0, 'truncated_by_max_bytes': False, }
-		
 		try:
 			throw_if( 'include_title', include_title )
 			throw_if( 'include_basic_text', include_basic_text )
@@ -1231,11 +1230,6 @@ class WebCrawler( WebFetcher ):
 		    Error: Raised when crawl setup or traversal fails; individual page failures are recorded in page results.
 		"""
 		try:
-			throw_if( 'include_title', include_title )
-			throw_if( 'include_basic_text', include_basic_text )
-			throw_if( 'include_raw_html', include_raw_html )
-			throw_if( 'recursive', recursive )
-			throw_if( 'same_domain_only', same_domain_only )
 			throw_if( 'seed_url', seed_url )
 			started_at = dt.datetime.now( )
 			normalized_seed = self.normalize_url( seed_url, seed_url )
@@ -1297,10 +1291,8 @@ class WebCrawler( WebFetcher ):
 					'errors': error_count, 'total_content_bytes': total_bytes,
 					'recursive_requested': recursive, 'max_depth': max_depth,
 					'max_pages': max_pages, 'same_domain_only': same_domain_only,
-					'request_timeout': request_timeout,
-					'delay_seconds': delay_seconds, 'max_bytes_per_page': (
-						max_bytes ),
-					'use_playwright': self.use_playwright,
+					'request_timeout': request_timeout, 'delay_seconds': delay_seconds,
+					'max_bytes_per_page': (max_bytes), 'use_playwright': self.use_playwright,
 					'started_at': started_at.isoformat( ), 'finished_at': finished_at.isoformat( ),
 					'elapsed_seconds': round( (finished_at - started_at).total_seconds( ), 3 ),
 					'visited_urls': list( visited ), 'skipped_urls': skipped_urls, }
@@ -1395,19 +1387,16 @@ class ArXiv( Fetcher ):
 			if max_documents is None:
 				self.load_max_docs = self.max_documents
 			else:
-				throw_if( 'max_documents', max_documents )
 				self.load_max_docs = max_documents
 			
 			if full_documents is None:
 				self.get_full_documents = self.full_documents
 			else:
-				throw_if( 'full_documents', full_documents )
 				self.get_full_documents = full_documents
 			
 			if include_metadata is None:
 				self.load_all_available_meta = self.include_metadata
 			else:
-				throw_if( 'include_metadata', include_metadata )
 				self.load_all_available_meta = include_metadata
 			
 			self.fetcher = ArxivRetriever( load_max_docs=self.load_max_docs,
@@ -1606,7 +1595,6 @@ class GoogleDrive( Fetcher ):
 			self.fetcher = GoogleDriveRetriever( **self.retriever_kwargs )
 			self.documents = self.fetcher.invoke( self.invoke_query )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -2432,10 +2420,6 @@ class GoogleMaps( Fetcher ):
 			self.coordinates = (self.latitude, self.longitude)
 			self.result = self.coordinates
 			return self.coordinates
-		
-		except Error:
-			raise
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -2520,10 +2504,6 @@ class GoogleMaps( Fetcher ):
 			self.response.raise_for_status( )
 			self.result = self.response.json( )
 			return self.result
-		
-		except Error:
-			raise
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -2532,7 +2512,8 @@ class GoogleMaps( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def request_directions( self, origin: str, destination: str, mode: str='driving' ) -> Dict[ str, Any ] | None:
+	def request_directions( self, origin: str, destination: str,
+			mode: str='driving' ) -> Dict[ str, Any ] | None:
 		"""Retrieve directions between two locations.
 
 		Purpose:
@@ -2702,7 +2683,6 @@ class GoogleWeather( Fetcher ):
 		self.path = None
 		self.request_url = ''
 		self.agents = cfg.AGENTS
-		
 		if 'User-Agent' not in self.headers:
 			self.headers[ 'User-Agent' ] = self.agents
 		
@@ -2720,10 +2700,10 @@ class GoogleWeather( Fetcher ):
 		"""
 		return [ 'api_key', 'url', 'timeout', 'headers', 'gmaps', 'mode', 'latitude', 'longitude',
 				'coordinates', 'address', 'params', 'response', 'payload', 'result',
-				'units_system',
-				'language_code', 'hours', 'days', 'path', 'request_url', 'agents', 'resolve_coordinates',
-				'request', 'package_response', 'fetch_current', 'fetch_hourly_forecast',
-				'fetch_daily_forecast', 'fetch_hourly_history', 'fetch_alerts' ]
+				'units_system', 'language_code', 'hours', 'days', 'path', 'request_url',
+				'agents', 'resolve_coordinates', 'request', 'package_response', 'fetch_current',
+				'fetch_hourly_forecast', 'fetch_daily_forecast',
+				'fetch_hourly_history', 'fetch_alerts' ]
 	
 	def resolve_coordinates( self, address: str ) -> Tuple[ float, float ]:
 		"""Resolve an address to coordinates.
@@ -2806,9 +2786,6 @@ class GoogleWeather( Fetcher ):
 					if key != 'key' }, 'data': self.payload }
 			
 			return self.result
-		except Error:
-			raise
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -2842,9 +2819,6 @@ class GoogleWeather( Fetcher ):
 						if key != 'key' }, 'data': self.payload or { } }
 			
 			return self.result
-		except Error:
-			raise
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -2922,10 +2896,6 @@ class GoogleWeather( Fetcher ):
 		"""
 		try:
 			throw_if( 'address', address )
-			throw_if( 'hours', hours )
-			throw_if( 'units_system', units_system )
-			throw_if( 'language_code', language_code )
-			throw_if( 'time', time )
 			self.address = address
 			self.mode = 'hourly_forecast'
 			self.hours = hours
@@ -2942,10 +2912,6 @@ class GoogleWeather( Fetcher ):
 			
 			self.request( path='forecast/hours:lookup', params=self.params, time=self.timeout )
 			return self.package_response( )
-		
-		except Error:
-			raise
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -2978,10 +2944,6 @@ class GoogleWeather( Fetcher ):
 		try:
 			throw_if( 'address', address )
 			self.address = address
-			throw_if( 'days', days )
-			throw_if( 'units_system', units_system )
-			throw_if( 'language_code', language_code )
-			throw_if( 'time', time )
 			self.mode = 'daily_forecast'
 			self.days = days
 			self.units_system = units_system
@@ -3028,10 +2990,6 @@ class GoogleWeather( Fetcher ):
 		"""
 		try:
 			throw_if( 'address', address )
-			throw_if( 'hours', hours )
-			throw_if( 'units_system', units_system )
-			throw_if( 'language_code', language_code )
-			throw_if( 'time', time )
 			self.address = address
 			self.mode = 'hourly_history'
 			self.hours = hours
@@ -3056,7 +3014,8 @@ class GoogleWeather( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def fetch_alerts( self, address: str, language_code: str='en', time: int=10 ) -> (Dict[ str, Any ] | None):
+	def fetch_alerts( self, address: str, language_code: str='en',
+			time: int=10 ) -> (Dict[ str, Any ] | None):
 		"""Retrieve public weather alerts.
 
 		Purpose:
@@ -3076,8 +3035,6 @@ class GoogleWeather( Fetcher ):
 		"""
 		try:
 			throw_if( 'address', address )
-			throw_if( 'language_code', language_code )
-			throw_if( 'time', time )
 			self.address = address
 			self.mode = 'alerts'
 			self.language_code = language_code
@@ -3088,10 +3045,6 @@ class GoogleWeather( Fetcher ):
 			
 			self.request( path='publicAlerts:lookup', params=self.params, time=self.timeout )
 			return self.package_response( )
-		
-		except Error:
-			raise
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -3268,7 +3221,7 @@ class NavalObservatory( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'NavalObservatory'
-			exception.method = 'validate_coordinates( self, latitude: float, longitude: float ) -> tuple[ float, float ]'
+			exception.method = 'validate_coordinates( self, **args ) -> tuple[ float, float ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -3599,9 +3552,6 @@ class SatelliteCenter( Fetcher ):
 			throw_if( 'observatories', observatories )
 			throw_if( 'start_time', start_time )
 			throw_if( 'end_time', end_time )
-			throw_if( 'coordinate_systems', coordinate_systems )
-			throw_if( 'resolution_factor', resolution_factor )
-			throw_if( 'time', time )
 			self.observatory_ids = observatories
 			self.start_time = start_time
 			self.end_time = end_time
@@ -3803,8 +3753,6 @@ class EarthObservatory( Fetcher ):
 		    Error: Raised when input validation, retrieval, or response processing fails.
 		"""
 		try:
-
-			throw_if( 'time', time )
 			self.timeout = time
 			self.response = requests.get( url=self.url, params=self.params,
 				headers=self.headers, timeout=self.timeout )
@@ -3852,9 +3800,6 @@ class EarthObservatory( Fetcher ):
 		    Error: Raised when input validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'status', status )
-			throw_if( 'limit', limit )
-			throw_if( 'days', days )
 			self.mode = 'events'
 			self.status = status
 			self.category = category
@@ -3893,7 +3838,6 @@ class EarthObservatory( Fetcher ):
 				'title': self.payload.get( 'title', '' ),
 				'description': self.payload.get( 'description', '' ) }
 			return self.result
-
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -3930,7 +3874,6 @@ class EarthObservatory( Fetcher ):
 				'title': self.payload.get( 'title', '' ),
 				'description': self.payload.get( 'description', '' ) }
 			return self.result
-
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -3966,7 +3909,6 @@ class EarthObservatory( Fetcher ):
 				'title': self.payload.get( 'title', '' ),
 				'description': self.payload.get( 'description', '' ) }
 			return self.result
-
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -4021,7 +3963,6 @@ class EarthObservatory( Fetcher ):
 				'title': self.payload.get( 'title', '' ),
 				'description': self.payload.get( 'description', '' ) }
 			return self.result
-
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -4060,10 +4001,7 @@ class EarthObservatory( Fetcher ):
 		    Error: Raised when input validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'mode', mode )
 			self.mode = mode
-
-			throw_if( 'time', time )
 			self.timeout = time
 			if self.mode == 'events':
 				self.status = status
@@ -4084,12 +4022,11 @@ class EarthObservatory( Fetcher ):
 				self.category = category
 				return self.fetch_layers( category=self.category, time=self.timeout )
 			raise ValueError( "Use 'events', 'categories', 'sources', or 'layers'." )
-
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'EarthObservatory'
-			exception.method = "fetch( self, mode: str='events', status: str='open', category: str='', source: str='', limit: int=20, days: int=30, start_date: str='', end_date: str='', time: int=20 ) ->  Dict[ str, Any ]"
+			exception.method = "fetch( self, **args ) ->  Dict[ str, Any ]"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -4134,7 +4071,7 @@ class EarthObservatory( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'EarthObservatory'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
+			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
 			Logger( ).write( exception )
 			raise exception
 
@@ -4288,11 +4225,8 @@ class GlobalImagery( Fetcher ):
 		    Error: Raised when input validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'projection', projection )
 			self.projection = projection.strip( ).lower( ).replace( ':', '' )
-			throw_if( 'quality', quality )
 			self.quality = quality
-			throw_if( 'version', version )
 			self.version = version
 			if self.projection not in ( 'epsg4326', 'epsg3857', 'epsg3413', 'epsg3031' ):
 				raise ValueError( 'Unsupported NASA GIBS WMS projection.' )
@@ -4305,12 +4239,11 @@ class GlobalImagery( Fetcher ):
 			self.params = { 'SERVICE': 'WMS', 'REQUEST': 'GetCapabilities',
 				'VERSION': self.version }
 			return f'{self.wms_url}?{urllib.parse.urlencode( self.params )}'
-
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GlobalImagery'
-			exception.method = "get_capabilities_url( self, projection: str='epsg4326', quality: str='best', version: str='1.1.1' ) -> str"
+			exception.method = "get_capabilities_url( self, **args ) -> str"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -4353,15 +4286,10 @@ class GlobalImagery( Fetcher ):
 			throw_if( 'bbox', bbox )
 			self.layer = layer
 			self.image_date = image_date
-			throw_if( 'projection', projection )
 			self.projection = projection.strip( ).lower( ).replace( ':', '' )
-			throw_if( 'quality', quality )
 			self.quality = quality
-			throw_if( 'version', version )
 			self.version = version
-			throw_if( 'image_format', image_format )
 			self.image_format = image_format
-			throw_if( 'width', width )
 			self.width = width
 			throw_if( 'height', height )
 			self.height = height
@@ -4407,12 +4335,11 @@ class GlobalImagery( Fetcher ):
 				self.params[ 'SRS' ] = self.epsg
 				self.params[ 'BBOX' ] = f'{west},{south},{east},{north}'
 			return f'{self.wms_url}?{urllib.parse.urlencode( self.params )}'
-
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GlobalImagery'
-			exception.method = "build_wms_url( self, layer: str, image_date: str, bbox: Tuple[ float, float, float, float ], width: int=1200, height: int=600, projection: str='epsg4326', quality: str='best', image_format: str='image/png', transparent: bool=True, version: str='1.1.1' ) -> str"
+			exception.method = "build_wms_url( self, **args ) -> str"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -4464,12 +4391,9 @@ class GlobalImagery( Fetcher ):
 			self.image_date = image_date
 			self.bbox = bbox
 			self.mode = 'wms_map'
-
-			throw_if( 'time', time )
 			self.timeout = time
 			self.url = self.build_wms_url( layer=self.layer, image_date=self.image_date,
-				bbox=self.bbox,
-				width=width, height=height, projection=projection, quality=quality,
+				bbox=self.bbox, width=width, height=height, projection=projection, quality=quality,
 				image_format=image_format, transparent=transparent )
 			
 			directory = Path( output_dir or 'python-examples' )
@@ -4505,14 +4429,11 @@ class GlobalImagery( Fetcher ):
 							'description': 'NASA GIBS WMS image written to disk.' } }
 			
 			return self.result
-		except Error:
-			raise
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GlobalImagery'
-			exception.method = "fetch_wms_map( self, layer: str, image_date: str, bbox: Tuple[ float, float, float, float ], width: int=1200, height: int=600, projection: str='epsg4326', quality: str='best', image_format: str='image/png', transparent: bool=True, output_dir: str='python-examples', output_name: str='', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_wms_map( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -4607,7 +4528,6 @@ class GlobalImagery( Fetcher ):
 			throw_if( 'tool', tool )
 			throw_if( 'description', description )
 			throw_if( 'parameters', parameters )
-			
 			if not isinstance( parameters, dict ):
 				raise ValueError( 'parameters must be a dict of parameter schema definitions.' )
 			
@@ -4625,7 +4545,7 @@ class GlobalImagery( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GlobalImagery'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
+			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
 			Logger( ).write( exception )
 			raise exception
 
@@ -4740,8 +4660,6 @@ class NearbyObjects( Fetcher ):
 		    Error: Raised when input validation, retrieval, or response processing fails.
 		"""
 		try:
-
-			throw_if( 'time', time )
 			self.timeout = time
 			self.response = requests.get( url=self.url, params=self.params,
 				headers=self.headers, timeout=self.timeout )
@@ -4802,7 +4720,7 @@ class NearbyObjects( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'NearbyObjects'
-			exception.method = 'validate_nhats_options( self, dv: float, dur: int, stay: int, launch: str ) -> None'
+			exception.method = 'validate_nhats_options( self, **ars ) -> None'
 			Logger( ).write( exception )
 			raise exception
 
@@ -4833,9 +4751,7 @@ class NearbyObjects( Fetcher ):
 		    Error: Raised when input validation, retrieval, or response processing fails.
 		"""
 		try:
-
 			throw_if( 'limit', limit )
-
 			throw_if( 'start_date', start_date )
 			throw_if( 'end_date', end_date )
 			self.mode = 'close_approaches'
@@ -4870,13 +4786,13 @@ class NearbyObjects( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'NearbyObjects'
-			exception.method = "fetch_close_approaches( self, start_date: str, end_date: str, dist_max: str='10LD', body: str='Earth', sort: str='date', limit: int=20, time: int=20 ) -> Dict[ str, Any ]"
+			exception.method = "fetch_close_approaches( self, **args ) -> Dict[ str, Any ]"
 			Logger( ).write( exception )
 			raise exception
 	
 	def fetch_object_lookup( self, query: str, query_type: str='sstr',
-			include_physical: bool = True, include_close_approaches: bool=True,
-			ca_body: str='Earth', include_discovery: bool = True,
+			include_physical: bool=True, include_close_approaches: bool=True,
+			ca_body: str='Earth', include_discovery: bool=True,
 			time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Retrieve small-body object details.
 
@@ -4900,16 +4816,9 @@ class NearbyObjects( Fetcher ):
 		    Error: Raised when input validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'include_physical', include_physical )
-
-			throw_if( 'include_close_approaches', include_close_approaches )
-
-			throw_if( 'include_discovery', include_discovery )
-
 			throw_if( 'query', query )
 			self.mode = 'object_lookup'
 			self.query = query
-			throw_if( 'query_type', query_type )
 			self.query_type = query_type
 			if self.query_type not in ('sstr', 'spk', 'des'):
 				raise ValueError( 'query_type must be sstr, spk, or des.' )
@@ -4932,7 +4841,7 @@ class NearbyObjects( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'NearbyObjects'
-			exception.method = "fetch_object_lookup( self, query: str, query_type: str='sstr', include_physical: bool = True, include_close_approaches: bool=True, ca_body: str='Earth', include_discovery: bool = True, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_object_lookup( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -4984,7 +4893,7 @@ class NearbyObjects( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'NearbyObjects'
-			exception.method = "fetch_nhats_summary( self, dv: float=6.0, dur: int=360, stay: int=8, launch: str = '2020-2045', h: float=26.0, occ: int=7, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_nhats_summary( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -5028,7 +4937,7 @@ class NearbyObjects( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'NearbyObjects'
-			exception.method = "fetch_nhats_object( self, designation: str, dv: float=6.0, dur: int=360, stay: int = 8, launch: str='2020-2045', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_nhats_object( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -5053,9 +4962,6 @@ class NearbyObjects( Fetcher ):
 		    Error: Raised when input validation, retrieval, or response processing fails.
 		"""
 		try:
-
-			throw_if( 'limit', limit )
-
 			self.limit = limit
 			if self.limit < 1:
 				raise ValueError( 'limit must be positive.' )
@@ -5076,7 +4982,7 @@ class NearbyObjects( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'NearbyObjects'
-			exception.method = "fetch_fireballs( self, date_min: str='', limit: int=20, time: int=20 ) -> (Dict[ str, Any ] | None)"
+			exception.method = "fetch_fireballs( self, **args ) -> (Dict[ str, Any ] | None)"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -5132,7 +5038,6 @@ class NearbyObjects( Fetcher ):
 		try:
 			throw_if( 'mode', mode )
 			self.mode = mode
-			
 			if self.mode == 'close_approaches':
 				return self.fetch_close_approaches( start_date=start_date, end_date=end_date,
 					dist_max=dist_max, body=body, sort=sort, limit=limit, time=time )
@@ -5159,7 +5064,7 @@ class NearbyObjects( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'NearbyObjects'
-			exception.method = "fetch( self, mode: str='close_approaches', start_date: str='', end_date: str='', query: str='', query_type: str='sstr', dist_max: str='10LD', body: str = 'Earth', sort: str='date', limit: int=20, dv: float=6.0, dur: int=360, stay: int=8, launch: str='2020-2045', h: float=26.0, occ: int=7, include_physical: bool=True, include_close_approaches: bool=True, ca_body: str = 'Earth', include_discovery: bool=True, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -5190,9 +5095,8 @@ class NearbyObjects( Fetcher ):
 			throw_if( 'tool', tool )
 			throw_if( 'description', description )
 			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
+			throw_if( 'required', required )
+			required = list( parameters.keys( ) )
 			
 			return { 'name': function.strip( ),
 					'description': f'{description.strip( )} This function uses the '
@@ -5205,7 +5109,7 @@ class NearbyObjects( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'NearbyObjects'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
+			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
 			Logger( ).write( exception )
 			raise exception
 
@@ -5241,7 +5145,6 @@ class OpenScience( Fetcher ):
 	size: Optional[ int ]
 	endpoint: Optional[ str ]
 	agents: Optional[ str ]
-	
 	accession: str
 	
 	def __init__( self ) -> None:
@@ -5299,13 +5202,11 @@ class OpenScience( Fetcher ):
 		"""
 		try:
 			throw_if( 'format_value', format_value )
-			
 			allowed = { 'json', 'csv', 'tsv', 'browser' }
 			if format_value not in allowed:
 				raise ValueError( "Unsupported format. Use one of: json, csv, tsv, browser." )
 			
 			return format_value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -5332,8 +5233,8 @@ class OpenScience( Fetcher ):
 		    Error: Raised when response processing fails outside the text fallback.
 		"""
 		try:
+			throw_if( 'response', response )
 			content_type = str( response.headers.get( 'Content-Type', '' ) ).lower( )
-			
 			if 'application/json' in content_type:
 				return response.json( )
 			
@@ -5341,12 +5242,11 @@ class OpenScience( Fetcher ):
 				return response.json( )
 			except Exception:
 				return response.text
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenScience'
-			exception.method = 'coerce_response( self, response: requests.Response ) -> Dict[ str, Any ] | str'
+			exception.method = 'coerce_response( self, **args ) -> Dict[ str, Any ] | str'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -5367,8 +5267,6 @@ class OpenScience( Fetcher ):
 		    Error: Raised when input validation, retrieval, or response processing fails.
 		"""
 		try:
-
-			throw_if( 'time', time )
 			self.timeout = time
 			self.response = requests.get( url=self.url, params=self.params,
 				headers=self.headers, timeout=self.timeout )
@@ -5419,7 +5317,7 @@ class OpenScience( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenScience'
-			exception.method = 'fetch_dataset( self, accession: str, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_dataset( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -5461,7 +5359,7 @@ class OpenScience( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenScience'
-			exception.method = "fetch_metadata( self, query: str, format_value: str='json', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_metadata( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -5503,7 +5401,7 @@ class OpenScience( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenScience'
-			exception.method = "fetch_assays( self, query: str, format_value: str='json', time: int=20 ) -> (Dict[ str, Any ] | None)"
+			exception.method = "fetch_assays( self, **args ) -> (Dict[ str, Any ] | None)"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -5545,7 +5443,7 @@ class OpenScience( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenScience'
-			exception.method = "fetch_data( self, query: str, format_value: str='json', time: int=20 ) -> (Dict[ str, Any ] | None)"
+			exception.method = "fetch_data( self, **args ) -> (Dict[ str, Any ] | None)"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -5575,7 +5473,6 @@ class OpenScience( Fetcher ):
 		"""
 		try:
 			active_mode = ( mode or 'dataset' ).strip( ).lower( )
-			
 			if active_mode == 'dataset':
 				return self.fetch_dataset( accession=accession, time=time )
 			
@@ -5594,12 +5491,12 @@ class OpenScience( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenScience'
-			exception.method = "fetch( self, mode: str='dataset', query: str='', accession: str='', format_value: str = 'json', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
 	def create_schema( self, function: str, tool: str, description: str,
-			parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None:
+			parameters: dict, required: List[ str ] ) -> Dict[ str, str ] | None:
 		"""Build a function schema.
 
 		Purpose:
@@ -5625,10 +5522,8 @@ class OpenScience( Fetcher ):
 			throw_if( 'tool', tool )
 			throw_if( 'description', description )
 			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
+			throw_if( 'required', required )
+			required = list( parameters.keys( ) )
 			return { 'name': function.strip( ), 'description': (f'{description.strip( )} '
 			                                                    f'This function uses the '
 			                                                    f'{tool.strip( )} service.'),
@@ -5639,7 +5534,7 @@ class OpenScience( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenScience'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
+			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
 			Logger( ).write( exception )
 			raise exception
 
