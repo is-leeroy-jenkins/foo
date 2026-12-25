@@ -160,12 +160,12 @@ class Fetcher( ):
 		    None: Initializes instance state.
 		"""
 		self.timeout = None
-		self.headers = None
+		self.headers = { }
 		self.response = None
 		self.url = None
 		self.result = None
 		self.query = None
-		self.required = None
+		self.required = [ ]
 	
 	def __dir__( self ) -> list[ str ]:
 		"""Return exposed base member names.
@@ -3719,7 +3719,6 @@ class EarthObservatory( Fetcher ):
 		self.start_date = ''
 		self.end_date = ''
 		self.agents = cfg.AGENTS
-		
 		if 'User-Agent' not in self.headers:
 			self.headers[ 'User-Agent' ] = self.agents
 	
@@ -4291,9 +4290,7 @@ class GlobalImagery( Fetcher ):
 			self.version = version
 			self.image_format = image_format
 			self.width = width
-			throw_if( 'height', height )
 			self.height = height
-			throw_if( 'transparent', transparent )
 			self.transparent = transparent
 			if self.projection not in ( 'epsg4326', 'epsg3857', 'epsg3413', 'epsg3031' ):
 				raise ValueError( 'Unsupported NASA GIBS WMS projection.' )
@@ -4638,10 +4635,9 @@ class NearbyObjects( Fetcher ):
 		    List[str]: Ordered member names.
 		"""
 		return [ 'base_url', 'url', 'params', 'mode', 'start_date', 'end_date', 'query',
-				'dist_max',
-				'body', 'sort', 'limit', 'fetch_close_approaches', 'fetch_object_lookup',
-				'request', 'validate_nhats_options', 'fetch_nhats_summary', 'fetch_nhats_object', 'fetch_fireballs', 'fetch',
-				'create_schema' ]
+				'dist_max', 'body', 'sort', 'limit', 'fetch_close_approaches', 'fetch_object_lookup',
+				'request', 'validate_nhats_options', 'fetch_nhats_summary', 'fetch_nhats_object',
+				'fetch_fireballs', 'fetch', 'create_schema' ]
 	
 	def request( self, time: int=20 ) -> Dict[ str, Any ]:
 		"""Execute the configured endpoint request.
@@ -5616,7 +5612,6 @@ class SpaceWeather( Fetcher ):
 		self.notification_type = 'all'
 		self.limit_note = None
 		self.agents = cfg.AGENTS
-		
 		if 'User-Agent' not in self.headers:
 			self.headers[ 'User-Agent' ] = self.agents
 		self.most_accurate_only = True
@@ -5677,15 +5672,11 @@ class SpaceWeather( Fetcher ):
 		    Error: Raised when input validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'most_accurate_only', most_accurate_only )
-			self.most_accurate_only = most_accurate_only
-
-			throw_if( 'complete_entry_only', complete_entry_only )
-			self.complete_entry_only = complete_entry_only
-
 			throw_if( 'endpoint', endpoint )
-
-			throw_if( 'time', time )
+			throw_if( 'start_date', start_date )
+			throw_if( 'end_date', end_date )
+			self.most_accurate_only = most_accurate_only
+			self.complete_entry_only = complete_entry_only
 			self.timeout = time
 			self.endpoint = endpoint
 			supported = { 'CME', 'CMEAnalysis', 'GST', 'IPS', 'FLR', 'SEP',
@@ -5748,7 +5739,7 @@ class SpaceWeather( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'SpaceWeather'
-			exception.method = "fetch_endpoint( self, endpoint: str, start_date: str, end_date: str, time: int=20, location: str='', catalog: str='', notification_type: str='', most_accurate_only: bool=True, complete_entry_only: bool=True, speed: int=0, half_angle: int=0, keyword: str='' ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_endpoint( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -5812,7 +5803,7 @@ class SpaceWeather( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'SpaceWeather'
-			exception.method = "fetch( self, mode: str='cme', start_date: str='', end_date: str='', time: int=20, location: str='ALL', catalog: str='ALL', notification_type: str='all', most_accurate_only: bool=True, complete_entry_only: bool=True, speed: int=0, half_angle: int=0, keyword: str='' ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -5857,7 +5848,7 @@ class SpaceWeather( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'SpaceWeather'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
+			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
 			Logger( ).write( exception )
 			raise exception
 
@@ -5993,13 +5984,11 @@ class AstroCatalog( Fetcher ):
 		    Dict[str, Any]: Parsed option names mapped to string values.
 		"""
 		params: Dict[ str, Any ] = { }
-		
 		if not argument_string or not argument_string.strip( ):
 			return params
 		
 		raw_items = re.split( r'[\n,]+', argument_string )
 		items = [ item.strip( ) for item in raw_items if item and item.strip( ) ]
-		
 		for item in items:
 			if '=' in item:
 				k, v = item.split( '=', 1 )
@@ -6082,8 +6071,6 @@ class AstroCatalog( Fetcher ):
 		"""
 		try:
 			throw_if( 'route', route )
-
-			throw_if( 'time', time )
 			self.timeout = time
 			self.route = route.strip( ).lstrip( '/' )
 			self.params = params if params is not None else { }
@@ -6154,7 +6141,7 @@ class AstroCatalog( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'AstroCatalog'
-			exception.method = 'request( self, route: str, params: Dict[ str, Any ] | None=None, time: int=20 ) -> Any'
+			exception.method = 'request( self, **args ) -> Any'
 			Logger( ).write( exception )
 			raise exception
 
@@ -6188,7 +6175,6 @@ class AstroCatalog( Fetcher ):
 		try:
 			throw_if( 'name', name )
 			self.name = name
-			throw_if( 'data_format', data_format )
 			self.format = data_format
 			if self.format not in ('json', 'csv', 'tsv'):
 				raise ValueError( 'Unsupported AstroCatalog output format.' )
@@ -6210,7 +6196,7 @@ class AstroCatalog( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'AstroCatalog'
-			exception.method = "fetch_object( self, name: str, quantity: str='', attributes: str='', arguments: str='', data_format: str='json', time: int=20 ) -> Any"
+			exception.method = "fetch_object( self, *args ) -> Any"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -6249,7 +6235,6 @@ class AstroCatalog( Fetcher ):
 			self.right_ascension = ra
 			self.declination = dec
 			self.radius = radius
-			throw_if( 'data_format', data_format )
 			self.format = data_format
 			if self.radius < 1:
 				raise ValueError( 'radius must be positive.' )
