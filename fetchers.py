@@ -15161,7 +15161,7 @@ class AirNow( Fetcher ):
 				raise ValueError( 'zip_code must contain exactly five digits.' )
 			self.distance = distance
 			if type( self.distance ) is not int or self.distance < 1:
-				raise ValueError( 'distance must be a positive integer.'
+				raise ValueError( 'distance must be a positive integer.' )
 			self.timeout = time
 			self.request( endpoint='observation/zipCode/current/', params={
 					'zipCode': self.zip_code, 'distance': self.distance }, time=self.timeout )
@@ -15205,12 +15205,6 @@ class AirNow( Fetcher ):
 			self.mode = 'current-latlon'
 			self.latitude = latitude
 			self.longitude = longitude
-			if isinstance( self.latitude, bool ) or not (math.isfinite( self.latitude ) \
-			                                             and -90 <= self.latitude <= 90):
-				raise ValueError( 'latitude must be finite and between -90 and 90.' )
-			if isinstance( self.longitude, bool ) or not (math.isfinite( self.longitude ) \
-			                                              and -180 <= self.longitude <= 180):
-				raise ValueError( 'longitude must be finite and between -180 and 180.' )
 			self.distance = distance
 			if type( self.distance ) is not int or self.distance < 1:
 				raise ValueError( 'distance must be a positive integer.' )
