@@ -4151,9 +4151,7 @@ elif mode == 'Scraping':
 			st.subheader( 'Summary' )
 			st.json( summary )
 		
-		if not results:
-			st.info( 'No results.' )
-		else:
+		if results:
 			st.subheader( 'Results' )
 			for idx, page in enumerate( results, start=1 ):
 				title = page.get( 'title', '' ) or page.get( 'url', f'Page {idx}' )
@@ -4825,9 +4823,7 @@ elif mode == 'Retrieval':
 					st.error( str( exc ) )
 					result = st.session_state.get( 'govinfo_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				mode_value = result.get( 'mode', '' ) if isinstance( result, dict ) else ''
 				data = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 				params = result.get( 'params', { } ) if isinstance( result, dict ) else { }
@@ -4925,8 +4921,6 @@ elif mode == 'Retrieval':
 				elif data:
 					st.markdown( '#### Result' )
 					st.text_area( 'Output', value=str( data ), height=320 )
-				else:
-					st.info( 'No results returned.' )
 				
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
@@ -5080,9 +5074,7 @@ elif mode == 'Retrieval':
 					st.error( str( exc ) )
 			
 			result = st.session_state.get( 'congress_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				mode_value = result.get( 'mode', '' ) if isinstance( result, dict ) else ''
 				data = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 				params = result.get( 'params', { } ) if isinstance( result, dict ) else { }
@@ -5161,8 +5153,6 @@ elif mode == 'Retrieval':
 				elif data:
 					st.markdown( '#### Result' )
 					st.text_area( 'Output', value=str( data ), height=320 )
-				else:
-					st.info( 'No results returned.' )
 				
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
@@ -5261,9 +5251,7 @@ elif mode == 'Retrieval':
 				
 				result = st.session_state.get( 'internetarchive_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				mode_value = result.get( 'mode', '' ) if isinstance( result, dict ) else ''
 				data = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 				params = result.get( 'params', { } ) if isinstance( result, dict ) else { }
@@ -5346,8 +5334,6 @@ elif mode == 'Retrieval':
 				elif data:
 					st.markdown( '#### Result' )
 					st.text_area( 'Output', value=str( data ), height=320 )
-				else:
-					st.info( 'No results returned.' )
 				
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
@@ -5454,9 +5440,7 @@ elif mode == 'Retrieval':
 			
 			result = st.session_state.get( 'grokipedia_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				mode_value = result.get( 'mode', '' ) if isinstance( result, dict ) else ''
 				data = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 				st.markdown( '#### Request Metadata' )
@@ -5481,8 +5465,6 @@ elif mode == 'Retrieval':
 							st.info( 'No structured search hits were detected. '
 							         'Showing raw output.' )
 							st.json( data )
-						else:
-							st.info( 'No results returned.' )
 					else:
 						for index, item in enumerate( items, start=1 ):
 							title_value = (
@@ -5537,8 +5519,6 @@ elif mode == 'Retrieval':
 					if not page_item:
 						if data:
 							st.text_area( 'Output', value=str( data ), height=320 )
-						else:
-							st.info( 'No results returned.' )
 					else:
 						title_value = (
 									page_item.get( 'title' ) or page_item.get( 'name' ) \
@@ -5581,8 +5561,6 @@ elif mode == 'Retrieval':
 						st.json( data )
 					elif data:
 						st.text_area( 'Output', value=str( data ), height=320 )
-					else:
-						st.info( 'No results returned.' )
 		
 
 			render_source_processing_controls( 'Grokipedia', 'retrieval_grokipedia' )
@@ -5957,9 +5935,7 @@ elif mode == 'Retrieval':
 		if active_source == 'ArXiv':
 			st.markdown( 'Results' )
 			results = st.session_state.get( 'arxiv_results', [ ] )
-			if not results:
-				st.text( 'No results.' )
-			else:
+			if results:
 				for idx, doc in enumerate( results, start=1 ):
 					title = ''
 					if isinstance( doc, Document ):
@@ -5997,9 +5973,7 @@ elif mode == 'Retrieval':
 		if active_source == 'Google Drive':
 			st.markdown( 'Results', help=cfg.GOOGLE_DRIVE )
 			results = st.session_state.get( 'googledrive_results', [ ] )
-			if not results:
-				st.text( 'No results.' )
-			else:
+			if results:
 				for idx, doc in enumerate( results, start=1 ):
 					title = ''
 					if isinstance( doc, Document ):
@@ -6040,9 +6014,7 @@ elif mode == 'Retrieval':
 		if active_source == 'Wikipedia':
 			st.markdown( 'Results' )
 			results = st.session_state.get( 'wikipedia_results', [ ] )
-			if not results:
-				st.text( 'No results.' )
-			else:
+			if results:
 				for idx, doc in enumerate( results, start=1 ):
 					title = ''
 					if isinstance( doc, Document ):
@@ -6108,9 +6080,7 @@ elif mode == 'Retrieval':
 			
 			result = st.session_state.get( 'googlesearch_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				queries = result.get( 'queries', { } ) if isinstance( result, dict ) else { }
 				search_info = result.get(
 					'searchInformation', { } ) if isinstance( result, dict ) else { }
@@ -6143,9 +6113,7 @@ elif mode == 'Retrieval':
 					with st.expander( 'Raw Search Metadata', expanded=False ):
 						st.json( { 'queries': queries, 'searchInformation': search_info, } )
 				
-				if not items:
-					st.info( 'No results returned.' )
-				else:
+				if items:
 					for idx, item in enumerate( items, start=1 ):
 						title = item.get( 'title', f'Result {idx}' )
 						
@@ -6213,9 +6181,7 @@ elif mode == 'Retrieval':
 			
 			result = st.session_state.get( 'openscience_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				mode_value = result.get( 'mode', '' ) if isinstance( result, dict ) else ''
 				data = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 				params = result.get( 'params', { } ) if isinstance( result, dict ) else { }
@@ -6277,8 +6243,6 @@ elif mode == 'Retrieval':
 				
 				elif data:
 					st.text_area( 'Output', value=str( data ), height=320 )
-				else:
-					st.info( 'No results returned.' )
 				
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
@@ -6325,9 +6289,7 @@ elif mode == 'Retrieval':
 			
 			result = st.session_state.get( 'jupyter_notebook_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'IncludeOutputs': result.get( 'include_outputs', False ),
 						'MaxOutputLength': result.get( 'max_output_length', 0 ),
@@ -6394,9 +6356,7 @@ elif mode == 'Retrieval':
 			
 			result = st.session_state.get( 'google_cloud_file_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'ProjectName': result.get( 'project_name', '' ),
 						'Bucket': result.get( 'bucket', '' ), 'Blob': result.get( 'blob', '' ),
@@ -6456,9 +6416,7 @@ elif mode == 'Retrieval':
 			
 			result = st.session_state.get( 'aws_file_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'Bucket': result.get( 'bucket', '' ), 'Key': result.get( 'key', '' ),
 						'Region': result.get( 'region_name', '' ),
@@ -6525,9 +6483,7 @@ elif mode == 'Retrieval':
 			
 			result = st.session_state.get( 'onedrive_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'DriveId': result.get( 'drive_id', '' ),
 						'FolderPath': result.get( 'folder_path', '' ),
@@ -6611,9 +6567,7 @@ elif mode == 'Retrieval':
 			
 			result = st.session_state.get( 'google_speech_to_text_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'ProjectId': result.get( 'project_id', '' ),
 						'FilePath': result.get( 'file_path', '' ),
@@ -6677,9 +6631,7 @@ elif mode == 'Retrieval':
 			
 			result = st.session_state.get( 'aws_bucket_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'Bucket': result.get( 'bucket', '' ), 'Prefix': result.get( 'prefix', '' ),
 						'Region': result.get( 'region_name', '' ),
@@ -6749,9 +6701,7 @@ elif mode == 'Retrieval':
 			
 			result = st.session_state.get( 'google_bucket_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'ProjectName': result.get( 'project_name', '' ),
 						'Bucket': result.get( 'bucket', '' ), 'Prefix': result.get( 'prefix', '' ),
@@ -8009,9 +7959,7 @@ elif mode == 'Geospatial':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'googlegeocoding_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				st.markdown( '#### Request Metadata' )
 				st.json( { 'mode': result.get( 'mode', '' ), 'url': result.get( 'url', '' ),
 						'params': result.get( 'params', { } ),
@@ -8126,9 +8074,7 @@ elif mode == 'Geospatial':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'googlemaps_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				st.markdown( '#### Request Summary' )
 				summary_rows = [ ]
 				for key, value in result.items( ):
@@ -8236,9 +8182,7 @@ elif mode == 'Geospatial':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'googleweather_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				mode_value = result.get( 'mode', '' ) if isinstance( result, dict ) else ''
 				data = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 				params = result.get( 'params', { } ) if isinstance( result, dict ) else { }
@@ -8314,9 +8258,7 @@ elif mode == 'Geospatial':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'openweather_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				with meta_c1:
 					if 'mode' in result:
@@ -8370,9 +8312,7 @@ elif mode == 'Geospatial':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'historicalweather_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				with meta_c1:
 					if 'location' in result:
@@ -8455,9 +8395,7 @@ elif mode == 'Geospatial':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'usgsearthquakes_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				with meta_c1:
 					if 'mode' in result:
@@ -8577,9 +8515,7 @@ elif mode == 'Geospatial':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'earthobservatory_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				with meta_c1:
 					if 'mode' in result:
@@ -8638,9 +8574,7 @@ elif mode == 'Geospatial':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'usgstnm_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				with meta_c1:
 					if 'mode' in result:
@@ -8726,9 +8660,7 @@ elif mode == 'Geospatial':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'usgssb_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				with meta_c1:
 					if 'mode' in result:
@@ -8837,9 +8769,7 @@ elif mode == 'Geospatial':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'opensky_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'Returned': int( result.get( 'count', 0 ) or 0 ),
 						'Time': result.get( 'time', '' ) or result.get( 'start_time', '' ),
@@ -10224,9 +10154,7 @@ elif mode == 'Environmental':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'airnow_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				with meta_c1:
 					if 'mode' in result:
@@ -10345,9 +10273,7 @@ elif mode == 'Environmental':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'climatedata_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				with meta_c1:
 					if 'mode' in result:
@@ -10447,9 +10373,7 @@ elif mode == 'Environmental':
 			
 			result = st.session_state.get( 'eonet_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				
 				with meta_c1:
@@ -10549,9 +10473,7 @@ elif mode == 'Environmental':
 			
 			result = st.session_state.get( 'envirofacts_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				
 				with meta_c1:
@@ -10644,9 +10566,7 @@ elif mode == 'Environmental':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'tidesandcurrents_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				with meta_c1:
 					if 'mode' in result:
@@ -10746,9 +10666,7 @@ elif mode == 'Environmental':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'uvindex_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				
 				with meta_c1:
@@ -10863,9 +10781,7 @@ elif mode == 'Environmental':
 			
 			result = st.session_state.get( 'purpleair_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				with meta_c1:
 					if 'mode' in result:
@@ -10972,9 +10888,7 @@ elif mode == 'Environmental':
 			
 			result = st.session_state.get( 'openaq_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				
 				with meta_c1:
@@ -11082,9 +10996,7 @@ elif mode == 'Environmental':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'firms_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				
 				with meta_c1:
@@ -11199,9 +11111,7 @@ elif mode == 'Environmental':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'usgswaterdata_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				with meta_c1:
 					if 'mode' in result:
@@ -12423,9 +12333,7 @@ elif mode == 'Astronomical':
 			
 			result = st.session_state.get( 'navalobservatory_results', { } )
 			
-			if not result:
-				naval_output.text( 'No results.' )
-			else:
+			if result:
 				data = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 				params = result.get( 'params', { } ) if isinstance( result, dict ) else { }
 				
@@ -12433,9 +12341,7 @@ elif mode == 'Astronomical':
 				st.json( { 'mode': result.get( 'mode', '' ), 'url': result.get( 'url', '' ),
 						'params': params, 'location_label': result.get( 'location_label', '' ), } )
 				
-				if not data:
-					st.info( 'No results returned.' )
-				else:
+				if data:
 					st.markdown( '#### Observation Summary' )
 					c1, c2 = st.columns( 2 )
 					
@@ -12518,9 +12424,7 @@ elif mode == 'Astronomical':
 			
 			result_wrapper = st.session_state.get( 'satellitecenter_results', { } )
 			
-			if not result_wrapper:
-				st.text( 'No results.' )
-			else:
+			if result_wrapper:
 				if (
 						isinstance( result_wrapper, dict ) and 'request' in result_wrapper and
 						'data' in result_wrapper):
@@ -12650,9 +12554,7 @@ elif mode == 'Astronomical':
 			
 			result = st.session_state.get( 'astrocatalog_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				st.markdown( '#### Request Metadata' )
 				st.json( { 'mode': astro_mode, 'query': astro_query, 'quantity': astro_quantity,
 						'attributes': astro_attributes, 'arguments': astro_arguments,
@@ -12753,9 +12655,7 @@ elif mode == 'Astronomical':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'astroquery_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_col1, meta_col2 = st.columns( 2 )
 				with meta_col1:
 					if isinstance( result, dict ) and 'mode' in result:
@@ -12830,9 +12730,7 @@ elif mode == 'Astronomical':
 			
 			result = st.session_state.get( 'starmap_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_col1, meta_col2 = st.columns( 2 )
 				
 				with meta_col1:
@@ -12897,9 +12795,7 @@ elif mode == 'Astronomical':
 			
 			result = st.session_state.get( 'simbad_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				
 				with meta_c1:
@@ -12959,9 +12855,7 @@ elif mode == 'Astronomical':
 					st.exception( exc )
 			
 			result = st.session_state.get( 'satellitecenter_results', { } )
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				st.markdown( '#### Result Summary' )
 				
 				if satellite_mode == 'observatories':
@@ -13055,9 +12949,7 @@ elif mode == 'Astronomical':
 			
 			result = st.session_state.get( 'starchart_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				mode_value = result.get( 'mode', '' ) if isinstance( result, dict ) else ''
 				params = result.get( 'params', { } ) if isinstance( result, dict ) else { }
 				search_payload = result.get( 'search', { } ) if isinstance( result, dict ) else { }
@@ -13179,9 +13071,7 @@ elif mode == 'Astronomical':
 			
 			result = st.session_state.get( 'nearbyobjects_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				meta_c1, meta_c2 = st.columns( 2 )
 				with meta_c1:
 					if 'mode' in result:
@@ -14427,9 +14317,7 @@ elif mode == 'Demographic':
 					st.error( 'Census request failed.' )
 					st.exception( exc )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_result_metadata( result )
 				
 				if result.get( 'mode', '' ) == 'variables':
@@ -14483,9 +14371,7 @@ elif mode == 'Demographic':
 					st.error( 'CDC Socrata request failed.' )
 					st.exception( exc )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_result_metadata( result )
 				if result.get( 'mode', '' ) == 'metadata':
 					payload = result.get( 'data', { } )
@@ -14540,9 +14426,7 @@ elif mode == 'Demographic':
 					st.error( 'HealthData request failed.' )
 					st.exception( exc )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_result_metadata( result )
 				
 				if result.get( 'mode', '' ) == 'metadata':
@@ -14609,9 +14493,7 @@ elif mode == 'Demographic':
 					st.error( 'WHO Global Health request failed.' )
 					st.exception( exc )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_result_metadata( result )
 				
 				if result.get( 'mode', '' ) == 'indicator_registry':
@@ -14675,9 +14557,7 @@ elif mode == 'Demographic':
 					st.error( 'United Nations request failed.' )
 					st.exception( exc )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_result_metadata( result )
 				
 				if result.get( 'mode', '' ) == 'datasets':
@@ -14748,9 +14628,7 @@ elif mode == 'Demographic':
 					st.error( 'World Population request failed.' )
 					st.exception( exc )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_result_metadata( result )
 				
 				if result.get( 'mode', '' ) == 'catalog':
@@ -14833,9 +14711,7 @@ elif mode == 'Demographic':
 					st.error( 'CDC WONDER request failed.' )
 					st.exception( exc )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_result_metadata( result )
 				
 				if result.get( 'mode', '' ) == 'metadata_template':
@@ -14913,9 +14789,7 @@ elif mode == 'Demographic':
 			
 			result = st.session_state.get( 'pubmed_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'Query': result.get( 'query', '' ), 'MaxDocs': result.get( 'max_docs', 0 ),
 						'Returned': result.get( 'count', 0 ), } )
@@ -14996,9 +14870,7 @@ elif mode == 'Demographic':
 			
 			result = st.session_state.get( 'open_city_results', { } )
 			
-			if not result:
-				st.text( 'No results.' )
-			else:
+			if result:
 				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'CityId': result.get( 'city_id', '' ),
 						'DatasetId': result.get( 'dataset_id', '' ),
