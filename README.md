@@ -113,10 +113,6 @@ ___
       └── ☁️ Cloud        └── 📝 Raw Text       └── 🤖 LLM Providers
 ```
 
-Foo uses a Streamlit UI over modular Python classes. The application imports loader classes from
-`loaders.py`, provider classes from `generators.py`, and API/data-source wrappers from `fetchers.py`.
-Shared working state is coordinated through `st.session_state`, allowing loaded documents, raw text,
-processed text, tokens, metrics, and database results to flow between controls.
 
 ![](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/images/foo-architecture.png)
 
@@ -146,8 +142,8 @@ foo/
 
 The Service APIs enable foo to retrieve and load ground-truth data from diverse domains such as meteorological, geological, environmental, aritficial intellengce, and government research agencies.
 
- - [API keys](resources/API-Setup.md) - sign up
-  - [Environment](resources/environments.md) - setting environment variables
+- [API keys](resources/API-Setup.md) - sign up
+- [Environment](resources/environments.md) - setting environment variables
 
 ## 🛡️ Installation
 
