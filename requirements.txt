@@ -55,6 +55,7 @@ sscws
 grokipedia-api
 crawl4ai
 playwright
+pyarrow<26
 streamlit
 streamlit-extras
 streamlit-pdf
