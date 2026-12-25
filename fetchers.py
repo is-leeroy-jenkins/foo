@@ -10267,7 +10267,6 @@ class Socrata( Fetcher ):
 		self.timeout = 20
 		self.agents = cfg.AGENTS
 		self.headers = { 'Accept': 'application/json', 'User-Agent': self.agents }
-		
 		if self.api_key:
 			self.headers[ 'X-App-Token' ] = self.api_key
 	
