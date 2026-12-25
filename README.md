@@ -116,7 +116,7 @@ ___
 
 ![](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/images/foo-architecture.png)
 
-___
+
 
 ## 🗂️ Directory Structure
 
