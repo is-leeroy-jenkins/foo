@@ -1,6 +1,6 @@
 """
   ******************************************************************************************
-      Assembly:                Foo
+      Assembly:                foo
       Filename:                fetchers.py
       Author:                  Terry D. Eppler
       Created:                 05-31-2022
@@ -44,8 +44,8 @@
         class and concrete wrappers for web pages, crawlers, public datasets, scientific
         APIs, geospatial services, weather services, astronomy services, archive providers,
         and other retrieval workflows used by the Streamlit application and ML pipelines.
-</summary>
-  ******************************************************************************************
+   </summary>
+******************************************************************************************
   
 """
 from __future__ import annotations
@@ -182,7 +182,8 @@ class Fetcher:
 		"""Define the subclass retrieval contract.
 
 		Purpose:
-		    Provide the base method signature for retrieval adapters. This implementation always raises NotImplementedError and issues no request.
+		    Provide the base method signature for retrieval adapters. This implementation always
+		    raises NotImplementedError and issues no request.
 
 		Args:
 		    query (str): Search text or provider query.
@@ -258,7 +259,8 @@ class WebFetcher( Fetcher ):
 		"""Initialize HTTP and HTML extraction state.
 
 		Purpose:
-		    Configure the ten-second timeout, compiled tag and whitespace patterns, user-agent and Accept headers, and empty response and extraction state. No network request is issued.
+		    Configure the ten-second timeout, compiled tag and whitespace patterns, user-agent and
+		    Accept headers, and empty response and extraction state. No network request is issued.
 
 		Returns:
 		    None: Initializes instance state.
@@ -319,10 +321,7 @@ class WebFetcher( Fetcher ):
 		try:
 
 			throw_if( 'url', url )
-
 			self.url = url
-
-			throw_if( 'time', time )
 			self.timeout = time
 			self.response = requests.get( url=self.url, headers=self.headers,
 				timeout=self.timeout )
@@ -330,9 +329,7 @@ class WebFetcher( Fetcher ):
 			self.html = self.response.text or ''
 			self.soup = BeautifulSoup( self.html, 'html.parser' )
 			self.result = Result( self.response )
-			
 			return self.result
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -366,9 +363,7 @@ class WebFetcher( Fetcher ):
 				self.text, flags=re.IGNORECASE )
 			self.text = re.sub( self.re_tag, ' ', self.text )
 			self.text = re.sub( self.re_ws, ' ', self.text ).strip( )
-			
 			return self.text
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -426,7 +421,6 @@ class WebFetcher( Fetcher ):
 				return ''
 			
 			return re.sub( r'\s+', ' ', match.group( 1 ) ).strip( )
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -452,9 +446,6 @@ class WebFetcher( Fetcher ):
 		    Error: Raised when validation or truncation fails.
 		"""
 		try:
-
-			throw_if( 'limit', limit )
-
 			throw_if( 'text', text )
 			self.text = text
 			self.limit = limit
@@ -504,9 +495,13 @@ class WebFetcher( Fetcher ):
 				fragment='' )
 			
 			return self.normalized_url.geturl( )
-		
-		except Exception:
-			return ''
+		except Exception as exc:
+			exception = Error( exc )
+			exception.module = 'fetchers'
+			exception.cause = 'WebFetcher'
+			exception.method = 'normalize_url( self, **args ) -> str'
+			Logger( ).write( exception )
+			raise exception
 	
 	def same_domain( self, left_url: str, right_url: str ) -> bool:
 		"""Compare the network locations of two URLs.
@@ -528,11 +523,14 @@ class WebFetcher( Fetcher ):
 			self.right_url = right_url.strip( )
 			self.left_host = urllib.parse.urlparse( self.left_url ).netloc.lower( )
 			self.right_host = urllib.parse.urlparse( self.right_url ).netloc.lower( )
-			
 			return self.left_host != '' and self.left_host == self.right_host
-		
-		except Exception:
-			return False
+		except Exception as exc:
+			exception = Error( exc )
+			exception.module = 'fetchers'
+			exception.cause = 'WebFetcher'
+			exception.method = 'same_domain( self, **args ) -> bool'
+			Logger( ).write( exception )
+			raise exception
 	
 	def extract_links( self, base_url: str, html: str ) -> List[ str ]:
 		"""Extract unique page hyperlinks.
@@ -565,7 +563,6 @@ class WebFetcher( Fetcher ):
 					self.results.append( self.candidate )
 			
 			return self.results
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -653,7 +650,6 @@ class WebFetcher( Fetcher ):
 				self.results[ self.label ] = self.deduped
 			
 			return self.results
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -962,7 +958,8 @@ class WebFetcher( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None:
+	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
+			required: list[ str ] ) -> Dict[ str, str ] | None:
 		"""Build a function schema.
 
 		Purpose:
@@ -997,7 +994,7 @@ class WebFetcher( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'WebFetcher'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
+			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
 			Logger( ).write( exception )
 			raise exception
 
@@ -1085,8 +1082,6 @@ class WebCrawler( WebFetcher ):
 			throw_if( 'url', url )
 			if self.use_playwright:
 				self.url = url.strip( )
-
-				throw_if( 'time', time )
 				self.timeout = time
 				self.raw_url = self.url
 				self.raw_html = self.render_with_playwright( self.url, timeout=self.timeout )
@@ -1095,7 +1090,6 @@ class WebCrawler( WebFetcher ):
 				return None
 			
 			return super( ).fetch( url=url, time=time )
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -1121,12 +1115,7 @@ class WebCrawler( WebFetcher ):
 		    Error: Raised when validation or browser rendering fails.
 		"""
 		try:
-
-
 			throw_if( 'url', url )
-
-			throw_if( 'timeout', timeout )
-
 			self.url = url
 			self.timeout = timeout
 			with sync_playwright( ) as p:
@@ -1427,7 +1416,6 @@ class ArXiv( Fetcher ):
 			
 			self.documents = self.fetcher.invoke( self.query )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -1576,10 +1564,7 @@ class GoogleDrive( Fetcher ):
 		    Error: Raised when validation, retriever construction, or retrieval fails.
 		"""
 		try:
-			throw_if( 'template', template )
-			throw_if( 'folder_id', folder_id )
-			throw_if( 'results', results )
-			throw_if( 'mode', mode )
+			throw_if( 'question', question )
 			self.query = question
 			self.folder_id = folder_id
 			self.num_results = results
@@ -1654,9 +1639,9 @@ class Wikipedia( Fetcher ):
 	include_metadata: Optional[ bool ]
 	language: Optional[ str ]
 	query: Optional[ str ]
-	lang: str
-	load_max_docs: int
-	load_all_available_meta: bool
+	lang: Optional[ str ]
+	load_max_docs: Optional[ int ]
+	load_all_available_meta: Optional[ bool ]
 	
 	def __init__( self, language: str='en', max_documents: int=5,
 			include_metadata: bool=False ) -> None:
@@ -1707,23 +1692,19 @@ class Wikipedia( Fetcher ):
 		try:
 			throw_if( 'question', question )
 			self.query = question
-			
 			if language is None:
 				self.lang = self.language
 			else:
-				throw_if( 'language', language )
 				self.lang = language
 			
 			if max_documents is None:
 				self.load_max_docs = self.max_documents
 			else:
-				throw_if( 'max_documents', max_documents )
 				self.load_max_docs = max_documents
 			
 			if include_metadata is None:
 				self.load_all_available_meta = self.include_metadata
 			else:
-				throw_if( 'include_metadata', include_metadata )
 				self.load_all_available_meta = include_metadata
 			
 			self.fetcher = WikipediaRetriever( lang=self.lang, load_max_docs=self.load_max_docs,
@@ -1731,7 +1712,6 @@ class Wikipedia( Fetcher ):
 			
 			self.documents = self.fetcher.invoke( input=self.query )
 			return self.documents
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -1786,22 +1766,22 @@ class TheNews( Fetcher ):
 	endpoint: Optional[ str ]
 	limit: Optional[ int ]
 	page: Optional[ int ]
-	query: str
-	language: str
-	categories: str
-	exclude_categories: str
-	locale: str
-	domains: str
-	exclude_domains: str
-	source_ids: str
-	exclude_source_ids: str
-	published_after: str
-	published_before: str
-	published_on: str
-	sort: str
-	include_similar: bool
-	headlines_per_category: int
-	request_url: str
+	query: Optional[ str ]
+	language: Optional[ str ]
+	categories: Optional[ str ]
+	exclude_categories: Optional[ str ]
+	locale: Optional[ str ]
+	domains: Optional[ str ]
+	exclude_domains: Optional[ str ]
+	source_ids: Optional[ str ]
+	exclude_source_ids: Optional[ str ]
+	published_after: Optional[ str ]
+	published_before: Optional[ str ]
+	published_on: Optional[ str ]
+	sort: Optional[ str ]
+	include_similar: Optional[ bool ]
+	headlines_per_category: Optional[ int ]
+	request_url: Optional[ str ]
 	
 	def __init__( self ) -> None:
 		"""Initialize news retrieval configuration.
@@ -1913,12 +1893,6 @@ class TheNews( Fetcher ):
 		    Error: Raised when validation, HTTP retrieval, or JSON decoding fails.
 		"""
 		try:
-			throw_if( 'endpoint', endpoint )
-			throw_if( 'time', time )
-			throw_if( 'limit', limit )
-			throw_if( 'page', page )
-			throw_if( 'headlines_per_category', headlines_per_category )
-			throw_if( 'include_similar', include_similar )
 			self.include_similar = include_similar
 			self.headlines_per_category = headlines_per_category
 			self.endpoint = endpoint
@@ -2030,7 +2004,6 @@ class TheNews( Fetcher ):
 			
 			self.response.raise_for_status( )
 			return self.response.json( )
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -2150,7 +2123,6 @@ class GoogleSearch( Fetcher ):
 		self.img_color_type = None
 		self.img_dominant_color = None
 		self.agents = cfg.AGENTS
-		
 		if 'User-Agent' not in self.headers:
 			self.headers[ 'User-Agent' ] = self.agents
 		
@@ -2217,14 +2189,10 @@ class GoogleSearch( Fetcher ):
 		    Error: Raised when validation, HTTP retrieval, or JSON decoding fails.
 		"""
 		try:
-			throw_if( 'results', results )
-			throw_if( 'start', start )
 			throw_if( 'keywords', keywords )
 			if cse_id:
-				throw_if( 'cse_id', cse_id )
 				self.cse_id = cse_id
-			
-			throw_if( 'time', time )
+				
 			self.timeout = time
 			self.keywords = keywords
 			self.results = results
@@ -2309,7 +2277,6 @@ class GoogleSearch( Fetcher ):
 			self.payload = self.response.json( )
 			self.result = self.payload
 			return self.result
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'

@@ -143,7 +143,7 @@ foo/
 The Service APIs enable foo to retrieve and load ground-truth data from diverse domains such as meteorological, geological, environmental, aritficial intellengce, and government research agencies.
 
 - [API keys](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/setup/API-Setup.md) - sign up
-- [Environment](resources/environments.md) - setting environment variables
+- [Environment](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/setup/environments.md) - setting environment variables
 
 ## 🛡️ Installation
 
