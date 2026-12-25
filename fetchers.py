@@ -6723,9 +6723,7 @@ class StarMap( Fetcher ):
 		    Error: Raised when validation or conversion fails.
 		"""
 		try:
-
 			throw_if( 'value', value )
-
 			return '1' if value else '0'
 		except Exception as exc:
 			exception = Error( exc )
@@ -6799,18 +6797,12 @@ class StarMap( Fetcher ):
 		        fails.
 		"""
 		try:
-			throw_if( 'show_box', show_box )
-
 			throw_if( 'name', name )
-			
 			self.object = name
 			self.zoom = zoom
 			self.box_color = box_color
 			self.show_box = show_box
-
-			throw_if( 'time', time )
 			self.timeout = time
-			
 			self.params = { 'object': self.object, 'show_box': self.normalize( self.show_box ),
 					'zoom': str( self.zoom ), 'box_color': self.box_color, 'box_width': '50',
 					'box_height': '50', }
