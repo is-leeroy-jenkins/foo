@@ -6260,7 +6260,7 @@ class AstroCatalog( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'AstroCatalog'
-			exception.method = "cone_search( self, ra: str, dec: str, radius: int=2, quantity: str='', attributes: str='', arguments: str='', data_format: str='json', time: int=20 ) -> Any"
+			exception.method = "cone_search( self, **args ) -> Any"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -6306,11 +6306,8 @@ class AstroCatalog( Fetcher ):
 			self.attributes = attributes
 			self.arguments = arguments
 			self.format = data_format
-
-			throw_if( 'time', time )
 			self.timeout = time
 			if self.mode == 'object_query':
-				throw_if( 'query', query )
 				self.name = query
 				return self.fetch_object( name=self.name, quantity=self.quantity,
 					attributes=self.attributes, arguments=self.arguments,
@@ -6331,7 +6328,7 @@ class AstroCatalog( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'AstroCatalog'
-			exception.method = "fetch( self, mode: str='object_query', query: str='', quantity: str='', attributes:str='', arguments: str='', ra: str='', dec: str='', radius: int=2, data_format: str='json', time: int=20 ) -> Any"
+			exception.method = "fetch( self, **args ) -> Any"
 			Logger( ).write( exception )
 			raise exception
 
