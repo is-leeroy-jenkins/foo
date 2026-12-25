@@ -410,9 +410,6 @@ class TextLoader( Loader ):
 		try:
 			if not isinstance( self.raw_text, str ) or not self.raw_text:
 				raise ValueError( 'No text loaded!' )
-			
-			throw_if( 'size', size )
-			throw_if( 'amount', amount )
 			self.chunk_size = size
 			self.overlap_amount = amount
 			self.splitter = CharacterTextSplitter.from_tiktoken_encoder(
@@ -427,7 +424,6 @@ class TextLoader( Loader ):
 				document.metadata[ 'split_mode' ] = 'tokens'
 			
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'
@@ -541,7 +537,7 @@ class CsvLoader( Loader ):
 			'candidates', 'resolved', 'chunk_size', 'overlap_amount', 'verify_exists',
 			'resolve_paths', 'split_documents', 'load', 'split', 'csv_args', 'columns', ]
 	
-	def load( self, filepath: str, columns: Optional[ List[ str ] ] = None, delimiter: str=',',
+	def load( self, filepath: str, columns: Optional[ List[ str ] ]=None, delimiter: str=',',
 		quotechar: str='"' ) -> List[ Document ] | None:
 		"""Load.
 
@@ -558,7 +554,8 @@ class CsvLoader( Loader ):
 		    List[Document] | None: LangChain documents produced or transformed by the operation.
 
 		Raises:
-		    Error: Wraps the source exception with module, class, and method metadata, writes it to the application logger, and re-raises it.
+		    Error: Wraps the source exception with module, class, and method metadata, writes
+		        it to the application logger, and re-raises it.
 		"""
 		try:
 			throw_if( 'filepath', filepath )
@@ -567,7 +564,6 @@ class CsvLoader( Loader ):
 			self.pattern = delimiter if isinstance( delimiter, str ) and delimiter else ','
 			self.quote_char = quotechar if isinstance( quotechar, str ) and quotechar else '"'
 			self.csv_args = { 'delimiter': self.pattern, 'quotechar': self.quote_char, }
-			
 			if isinstance( self.columns, list ) and self.columns:
 				self.csv_args[ 'fieldnames' ] = self.columns
 			
@@ -576,7 +572,6 @@ class CsvLoader( Loader ):
 			
 			self.documents = self.loader.load( )
 			return self.documents
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'loaders'

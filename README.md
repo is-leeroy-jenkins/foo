@@ -144,12 +144,10 @@ foo/
 ```
 ## 🔑 API Set-up
 
-- [Science APIs](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/setup/API-Setup.md) 
-- [OpenAI](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/setup/environments.md) 
-- [Gemini AI](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/setup/gemini.md) 
-- [Grok AI](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/setup/xai.md) 
-- [Mistral AI](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/setup/mistral.md) 
-- [Claude AI](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/setup/claude.md) 
+The Service APIs enable foo to retrieve and load ground-truth data from diverse domains such as meteorological, geological, environmental, aritficial intellengce, and government research agencies.
+
+ - [API keys](resources/API-Setup.md) - sign up
+  - [Environment](resources/environments.md) - setting environment variables
 
 ## 🛡️ Installation
 

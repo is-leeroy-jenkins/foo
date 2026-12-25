@@ -4,7 +4,17 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="649d1b1c-e24f-435b-9576-30e7d61c1f89" name="Changes" comment="updates" />
+    <list default="true" id="649d1b1c-e24f-435b-9576-30e7d61c1f89" name="Changes" comment="updates">
+      <change afterPath="$PROJECT_DIR$/.idea/foo.iml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/foo-py.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/foo-py.iml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/boogr/__init__.py" beforeDir="false" afterPath="$PROJECT_DIR$/boogr/__init__.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/boogr/enums.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/boogr/minion.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/loaders.py" beforeDir="false" afterPath="$PROJECT_DIR$/loaders.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/resources/setup/API-Setup.md" beforeDir="false" afterPath="$PROJECT_DIR$/resources/setup/API-Setup.md" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -35,7 +45,6 @@
             <option value="$PROJECT_DIR$/agents.py" />
             <option value="$PROJECT_DIR$/app.py" />
             <option value="$PROJECT_DIR$/fetchers.py" />
-            <option value="$PROJECT_DIR$/fetchers.py" />
           </set>
         </option>
       </LargeFiles>
@@ -49,23 +58,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0" />
-      <entry key="S5" value="1.0" />
-      <entry key="S10" value="1.0" />
-      <entry key="S30" value="1.0000005127474996" />
-      <entry key="S60" value="1.0010524702678572" />
-      <entry key="M2" value="1.0632306225150403" />
-      <entry key="M5" value="3.5051015062190194" />
-      <entry key="M10" value="14.396408185554813" />
-      <entry key="M15" value="25.519205454551606" />
-      <entry key="M30" value="47.64823696298582" />
-      <entry key="H1" value="72.48506812359344" />
-      <entry key="H2" value="102.98979185188628" />
-      <entry key="H4" value="134.87891706026176" />
-      <entry key="D1" value="199.11006600805393" />
-      <entry key="W1" value="222.35949450477483" />
+      <entry key="MS100" value="1.0000009606503115" />
+      <entry key="MS500" value="1.0807066360020166" />
+      <entry key="S2" value="2.6208378489154955" />
+      <entry key="S5" value="5.7751660992274045" />
+      <entry key="S10" value="9.699707650132414" />
+      <entry key="S30" value="19.582944886806008" />
+      <entry key="S60" value="29.1029506125498" />
+      <entry key="M2" value="39.74330953550592" />
+      <entry key="M5" value="51.62053814123182" />
+      <entry key="M10" value="61.71449939871724" />
+      <entry key="M15" value="71.37682574257198" />
+      <entry key="M30" value="95.05817124703599" />
+      <entry key="H1" value="124.67813579707376" />
+      <entry key="H2" value="159.95350260791002" />
+      <entry key="H4" value="195.98439124869256" />
+      <entry key="D1" value="266.17499799153285" />
+      <entry key="W1" value="291.05136817437784" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -73,37 +82,37 @@
       <entry key="S2" value="0.0" />
       <entry key="S5" value="0.0" />
       <entry key="S10" value="0.0" />
-      <entry key="S30" value="9.691215097293028E-157" />
-      <entry key="S60" value="9.844396932922307E-79" />
-      <entry key="M2" value="9.921893434683972E-40" />
-      <entry key="M5" value="2.504026454338113E-16" />
-      <entry key="M10" value="1.584915924010681E-8" />
-      <entry key="M15" value="6.388622876675145E-6" />
-      <entry key="M30" value="0.002803221418447477" />
-      <entry key="H1" value="0.06721257534518156" />
-      <entry key="H2" value="0.3546363984604394" />
-      <entry key="H4" value="0.834774237868934" />
-      <entry key="D1" value="1.7268086999061671" />
-      <entry key="W1" value="1.958413600938171" />
+      <entry key="S30" value="2.8069173958910653E-168" />
+      <entry key="S60" value="1.6753857454004628E-84" />
+      <entry key="M2" value="1.2943669284250481E-42" />
+      <entry key="M5" value="1.757211564156681E-17" />
+      <entry key="M10" value="4.198544869770758E-9" />
+      <entry key="M15" value="2.6351315388304542E-6" />
+      <entry key="M30" value="0.0018003416389238442" />
+      <entry key="H1" value="0.05386408638806965" />
+      <entry key="H2" value="0.31747365257305377" />
+      <entry key="H4" value="0.7898256401772449" />
+      <entry key="D1" value="1.7109523965471825" />
+      <entry key="W1" value="1.955834433290334" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.5248583418115337" />
-      <entry key="MS500" value="0.879039560911787" />
-      <entry key="S2" value="0.9682825499083982" />
-      <entry key="S5" value="0.9871902151912016" />
-      <entry key="S10" value="0.993574463838117" />
-      <entry key="S30" value="0.9978540627538889" />
-      <entry key="S60" value="0.9999779759852095" />
-      <entry key="M2" value="1.062674801745101" />
-      <entry key="M5" value="3.5047480968247062" />
-      <entry key="M10" value="14.39603332188117" />
-      <entry key="M15" value="25.518837696725523" />
-      <entry key="M30" value="47.650569204755136" />
-      <entry key="H1" value="72.5508550916162" />
-      <entry key="H2" value="103.34179601559559" />
-      <entry key="H4" value="135.71093031277513" />
-      <entry key="D1" value="200.83583702777835" />
-      <entry key="W1" value="224.31772796950094" />
+      <entry key="MS100" value="0.7578590062595829" />
+      <entry key="MS500" value="1.022250109798745" />
+      <entry key="S2" value="2.5758532651742905" />
+      <entry key="S5" value="5.725817390320796" />
+      <entry key="S10" value="9.652913023752488" />
+      <entry key="S30" value="19.54677458212399" />
+      <entry key="S60" value="29.0748570784452" />
+      <entry key="M2" value="39.72350475114534" />
+      <entry key="M5" value="51.60819445264507" />
+      <entry key="M10" value="61.70519306470802" />
+      <entry key="M15" value="71.36920548242504" />
+      <entry key="M30" value="95.05496211877684" />
+      <entry key="H1" value="124.72818023208453" />
+      <entry key="H2" value="160.26718765763218" />
+      <entry key="H4" value="196.77086327752215" />
+      <entry key="D1" value="267.8847950272199" />
+      <entry key="W1" value="293.0070044441339" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -123,33 +132,33 @@
     <option name="showLibraryContents" value="true" />
     <option name="showMembers" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ASKED_SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "SHELLCHECK.PATH": "C:\\Users\\terry\\AppData\\Roaming\\JetBrains\\PyCharm2025.2\\plugins\\Shell Script\\shellcheck.exe",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "main",
-    "last_opened_file_path": "C:/Users/terry/source/repos/foo/skittles/world-population/scripts",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.jshint": "true",
-    "node.js.detected.package.standard": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.jshint": "",
-    "node.js.selected.package.standard": "",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
-    "settings.editor.selected.configurable": "com.intellij.pycharm.community.ide.impl.configuration.interpreter.PyAllInterpretersConfigurable",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ASKED_SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;SHELLCHECK.PATH&quot;: &quot;C:\\Users\\terry\\AppData\\Roaming\\JetBrains\\PyCharm2025.2\\plugins\\Shell Script\\shellcheck.exe&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/terry/source/repos/foo/skittles/world-population/scripts&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.standard&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
+    &quot;node.js.selected.package.standard&quot;: &quot;&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;com.intellij.pycharm.community.ide.impl.configuration.interpreter.PyAllInterpretersConfigurable&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\terry\source\repos\foo\skittles\world-population\scripts" />
@@ -161,6 +170,145 @@
     <key name="MoveFile.RECENT_KEYS">
       <recent name="C:\Users\terry\source\repos\Foo\docs" />
     </key>
+  </component>
+  <component name="RunManager">
+    <configuration default="true" type="DjangoTestsConfigurationType">
+      <module name="foo-py" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="RUN_AS_SCRIPT" value="" />
+      <option name="TARGET" value="" />
+      <option name="SETTINGS_FILE" value="" />
+      <option name="CUSTOM_SETTINGS" value="false" />
+      <option name="USE_OPTIONS" value="false" />
+      <option name="OPTIONS" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="Python.Celery" factoryName="Python.Celery.App">
+      <module name="foo-py" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="RUN_AS_SCRIPT" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="Python.Celery" factoryName="Python.Celery.Task">
+      <module name="foo-py" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="RUN_AS_SCRIPT" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="Python.DjangoTask">
+      <module name="foo-py" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="RUN_AS_SCRIPT" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="Python.FlaskServer">
+      <module name="foo-py" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="RUN_AS_SCRIPT" value="" />
+      <option name="launchJavascriptDebuger" value="false" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="Tox" factoryName="Tox">
+      <module name="foo-py" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="RUN_TOOL" value="" />
+      <option name="RUN_AS_SCRIPT" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="docs" factoryName="Docutils task">
+      <module name="foo-py" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="RUN_TOOL" value="" />
+      <option name="RUN_AS_SCRIPT" value="" />
+      <option name="docutils_input_file" value="" />
+      <option name="docutils_output_file" value="" />
+      <option name="docutils_params" value="" />
+      <option name="docutils_task" value="" />
+      <option name="docutils_open_in_browser" value="false" />
+      <method v="2" />
+    </configuration>
+    <configuration default="true" type="docs" factoryName="Sphinx task">
+      <module name="foo-py" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="RUN_TOOL" value="" />
+      <option name="RUN_AS_SCRIPT" value="" />
+      <option name="docutils_input_file" value="" />
+      <option name="docutils_output_file" value="" />
+      <option name="docutils_params" value="" />
+      <option name="docutils_task" value="" />
+      <option name="docutils_open_in_browser" value="false" />
+      <method v="2" />
+    </configuration>
   </component>
   <component name="SharedIndexes">
     <attachedChunks>
@@ -254,14 +402,8 @@
       <workItem from="1795878582603" duration="5220000" />
       <workItem from="1797288484567" duration="36000" />
       <workItem from="1797288579460" duration="9716000" />
-    </task>
-    <task id="LOCAL-00186" summary="updates">
-      <option name="closed" value="true" />
-      <created>1788887486188</created>
-      <option name="number" value="00186" />
-      <option name="presentableId" value="LOCAL-00186" />
-      <option name="project" value="LOCAL" />
-      <updated>1788887486188</updated>
+      <workItem from="1797376853383" duration="447000" />
+      <workItem from="1798158307857" duration="1659000" />
     </task>
     <task id="LOCAL-00187" summary="updates">
       <option name="closed" value="true" />
@@ -647,7 +789,15 @@
       <option name="project" value="LOCAL" />
       <updated>1797337788520</updated>
     </task>
-    <option name="localTasksCounter" value="235" />
+    <task id="LOCAL-00235" summary="updates">
+      <option name="closed" value="true" />
+      <created>1797377074714</created>
+      <option name="number" value="00235" />
+      <option name="presentableId" value="LOCAL-00235" />
+      <option name="project" value="LOCAL" />
+      <updated>1797377074716</updated>
+    </task>
+    <option name="localTasksCounter" value="236" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
