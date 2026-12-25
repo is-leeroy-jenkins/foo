@@ -10186,7 +10186,7 @@ class CensusData( Fetcher ):
 			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
-	
+
 class Socrata( Fetcher ):
 	"""Socrata open-data portal adapter.
 
@@ -10308,7 +10308,6 @@ class Socrata( Fetcher ):
 			value = value.replace( 'https://', '' ).replace( 'http://', '' ).strip( '/' )
 			if not value or '.' not in value:
 				raise ValueError( 'domain must be a valid Socrata portal domain.' )
-			
 			return value
 		except Exception as e:
 			exception = Error( e )
@@ -10341,7 +10340,6 @@ class Socrata( Fetcher ):
 			value = value.replace( '.json', '' ).strip( '/' )
 			if not value:
 				raise ValueError( 'dataset_id cannot be empty.' )
-			
 			return value
 		except Exception as e:
 			exception = Error( e )
@@ -10398,7 +10396,6 @@ class Socrata( Fetcher ):
 			throw_if( 'offset', offset )
 			if offset < 0:
 				raise ValueError( 'offset must be greater than or equal to 0.' )
-			
 			return offset
 		except Exception as e:
 			exception = Error( e )
@@ -10408,11 +10405,12 @@ class Socrata( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def fetch_metadata( self, domain: str, dataset_id: str, time: int=20 ) -> Dict[ str, Any ] | None:
+	def fetch_metadata( self, domain: str, dataset_id: str, time: int=20 ) -> Dict[ str, Any ]:
 		"""Retrieve dataset metadata.
 
 		Purpose:
-		    Normalize the domain and dataset identifier, construct the metadata endpoint, attach the
+		    Normalize the domain and dataset identifier, construct the metadata endpoint,
+		    attach the
 		    application token if configured, issue a GET request, and decode JSON.
 
 		Args:
@@ -10430,7 +10428,7 @@ class Socrata( Fetcher ):
 		"""
 		try:
 			throw_if( 'domain', domain )
-			throw_if( 'dataset_id' dataset_id )
+			throw_if( 'dataset_id', dataset_id )
 			self.mode = 'metadata'
 			self.domain = self.normalize_domain( domain )
 			self.dataset_id = self.normalize_dataset_id( dataset_id )
@@ -10439,15 +10437,12 @@ class Socrata( Fetcher ):
 			self.params = { }
 			if self.api_key:
 				self.headers[ 'X-App-Token' ] = self.api_key
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			self.payload = self.response.json( )
 			self.result = { 'mode': self.mode, 'url': self.response.url, 'params': self.params,
 					'data': self.payload, }
-			
 			return self.result
 		except Exception as e:
 			exception = Error( e )
@@ -10457,9 +10452,10 @@ class Socrata( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def fetch_rows( self, domain: str, dataset_id: str, select: str='', where: str='',
-			order: str='', group: str='', limit: int=25, offset: int=0,
-			time: int=20 ) -> Dict[ str, Any ] | None:
+	def fetch_rows( self, domain: str, dataset_id: str, select: str = '', where: str = '',
+			order: str = '', group: str = '', limit: int = 25, offset: int = 0, time: int = 20 ) \
+			-> \
+	Dict[ str, Any ] | None:
 		"""Retrieve dataset rows.
 
 		Purpose:
@@ -10500,22 +10496,16 @@ class Socrata( Fetcher ):
 			self.timeout = time
 			self.url = self.base_url.format( domain=self.domain, dataset=self.dataset_id )
 			self.params = { '$limit': self.limit_value, '$offset': self.offset_value, }
-			
 			if self.select_clause:
 				self.params[ '$select' ] = self.select_clause
-			
 			if self.where_clause:
 				self.params[ '$where' ] = self.where_clause
-			
 			if self.order_clause:
 				self.params[ '$order' ] = self.order_clause
-			
 			if self.group_clause:
 				self.params[ '$group' ] = self.group_clause
-			
 			if self.api_key:
 				self.headers[ 'X-App-Token' ] = self.api_key
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
@@ -10523,7 +10513,6 @@ class Socrata( Fetcher ):
 			self.result = { 'mode': self.mode, 'url': self.response.url, 'params': self.params,
 					'count': len( self.payload ) if isinstance( self.payload, list ) else 0,
 					'data': self.payload, }
-			
 			return self.result
 		
 		except Exception as e:
@@ -10534,13 +10523,15 @@ class Socrata( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def fetch( self, mode: str='rows', domain: str='data.cdc.gov', dataset_id: str='',
-			select: str='', where: str='', order: str='', group: str='', limit: int=25,
-			offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None:
+	def fetch( self, mode: str = 'rows', domain: str = 'data.cdc.gov', dataset_id: str = '',
+			select: str = '', where: str = '', order: str = '', group: str = '', limit: int = 25,
+			offset: int = 0, time: int = 20 ) -> \
+	Dict[ str, Any ] | None:
 		"""Dispatch a dataset retrieval operation.
 
 		Purpose:
-		    Select metadata or rows retrieval and forward the corresponding endpoint identifiers and
+		    Select metadata or rows retrieval and forward the corresponding endpoint identifiers
+		    and
 		    filters.
 
 		Args:
@@ -10568,11 +10559,9 @@ class Socrata( Fetcher ):
 			self.mode = mode
 			if self.mode == 'metadata':
 				return self.fetch_metadata( domain=domain, dataset_id=dataset_id, time=time )
-			
 			if self.mode == 'rows':
 				return self.fetch_rows( domain=domain, dataset_id=dataset_id, select=select,
 					where=where, order=order, group=group, limit=limit, offset=offset, time=time )
-			
 			raise ValueError( "Unsupported Socrata mode. Use 'metadata' or 'rows'." )
 		
 		except Exception as e:
@@ -15037,7 +15026,7 @@ class AirNow( Fetcher ):
 		    Error: Raised when argument validation, retrieval, or response processing fails.
 		"""
 		try:
-			rows: List[ Dict[ str, Any ] ] = [ ]
+			rows = [ ]
 			for item in records or [ ]:
 				category = item.get( 'Category', { } ) or { }
 				category_name = category.get( 'Name', '' ) if isinstance( category, dict ) else ''
