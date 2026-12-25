@@ -4152,54 +4152,54 @@ elif mode == 'Scraping':
 			st.json( summary )
 		
 		if results:
-		st.subheader( 'Results' )
-		for idx, page in enumerate( results, start=1 ):
-			title = page.get( 'title', '' ) or page.get( 'url', f'Page {idx}' )
-			depth = page.get( 'depth', 0 )
-			with st.expander( f'Page {idx} [Depth {depth}]: {title}', expanded=(idx == 1) ):
-				meta_col1, meta_col2 = st.columns( 2 )
-				with meta_col1:
-					st.markdown( f"**URL:** {page.get( 'url', '' )}" )
-					st.markdown( f"**Status Code:** {page.get( 'status_code', '' )}" )
-					st.markdown( f"**Depth:** {page.get( 'depth', 0 )}" )
-				
-				with meta_col2:
-					st.markdown( f"**Encoding:** {page.get( 'encoding', '' )}" )
-					st.markdown( f"**Title:** {page.get( 'title', '' )}" )
-				
-				plain_text = page.get( 'plain_text', '' )
-				if isinstance( plain_text, str ) and plain_text.strip( ):
-					st.subheader( 'Basic Text' )
-					st.text_area( label='', value=_truncate_text( plain_text, limit=12000 ),
-						height=280, key=f'webscrape_plain_text_{idx}' )
-				
-				raw_html = page.get( 'raw_html', '' )
-				if isinstance( raw_html, str ) and raw_html.strip( ):
-					st.subheader( 'Raw HTML' )
-					st.text_area( label='', value=_truncate_text( raw_html, limit=12000 ),
-						height=240, key=f'webscrape_raw_html_{idx}' )
-				
-				discovered_links = page.get( 'links_discovered', [ ] ) or [ ]
-				if discovered_links:
-					st.subheader( 'Links Discovered' )
-					for link_idx, link in enumerate( discovered_links, start=1 ):
-						st.write( f'{link_idx}. {link}' )
-				
-				data = page.get( 'data', { } ) or { }
-				for label, items in data.items( ):
-					st.subheader( f'{label}' )
-					if not items:
-						st.info( 'No results returned.' )
-						continue
+			st.subheader( 'Results' )
+			for idx, page in enumerate( results, start=1 ):
+				title = page.get( 'title', '' ) or page.get( 'url', f'Page {idx}' )
+				depth = page.get( 'depth', 0 )
+				with st.expander( f'Page {idx} [Depth {depth}]: {title}', expanded=(idx == 1) ):
+					meta_col1, meta_col2 = st.columns( 2 )
+					with meta_col1:
+						st.markdown( f"**URL:** {page.get( 'url', '' )}" )
+						st.markdown( f"**Status Code:** {page.get( 'status_code', '' )}" )
+						st.markdown( f"**Depth:** {page.get( 'depth', 0 )}" )
 					
-					for item_idx, item in enumerate( items, start=1 ):
-						st.write( f'{item_idx}. {item}' )
-				
-				errors = page.get( 'errors', [ ] ) or [ ]
-				if errors:
-					st.subheader( 'Errors' )
-					for err in errors:
-						st.error( err )
+					with meta_col2:
+						st.markdown( f"**Encoding:** {page.get( 'encoding', '' )}" )
+						st.markdown( f"**Title:** {page.get( 'title', '' )}" )
+					
+					plain_text = page.get( 'plain_text', '' )
+					if isinstance( plain_text, str ) and plain_text.strip( ):
+						st.subheader( 'Basic Text' )
+						st.text_area( label='', value=_truncate_text( plain_text, limit=12000 ),
+							height=280, key=f'webscrape_plain_text_{idx}' )
+					
+					raw_html = page.get( 'raw_html', '' )
+					if isinstance( raw_html, str ) and raw_html.strip( ):
+						st.subheader( 'Raw HTML' )
+						st.text_area( label='', value=_truncate_text( raw_html, limit=12000 ),
+							height=240, key=f'webscrape_raw_html_{idx}' )
+					
+					discovered_links = page.get( 'links_discovered', [ ] ) or [ ]
+					if discovered_links:
+						st.subheader( 'Links Discovered' )
+						for link_idx, link in enumerate( discovered_links, start=1 ):
+							st.write( f'{link_idx}. {link}' )
+					
+					data = page.get( 'data', { } ) or { }
+					for label, items in data.items( ):
+						st.subheader( f'{label}' )
+						if not items:
+							st.info( 'No results returned.' )
+							continue
+						
+						for item_idx, item in enumerate( items, start=1 ):
+							st.write( f'{item_idx}. {item}' )
+					
+					errors = page.get( 'errors', [ ] ) or [ ]
+					if errors:
+						st.subheader( 'Errors' )
+						for err in errors:
+							st.error( err )
 
 		promote_source_result( mode_name='Scraping', source_name='Web Scraper', result=results )
 		render_document_processing_tabs( key_prefix='web_scraper' )
