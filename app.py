@@ -5926,9 +5926,7 @@ elif mode == 'Retrieval':
 			st.info( f'Google Bucket Loader state cleared. Remaining documents: {remaining}.' )
 
 		active_source = st.session_state.get( 'retrieval_active_source', '' )
-		if not active_source:
-			st.info( 'Select a source, configure the request, and submit it to display results.' )
-		else:
+		if active_source:
 			st.caption( f'Active Source: {active_source}' )
 		
 		# -------- ArXiv Fetcher Results
@@ -6725,8 +6723,6 @@ elif mode == 'Retrieval':
 				
 				_render_fallback_raw( result )
 		
-		if not active_source:
-			st.info( 'No retrieval results available.' )
 
 		retrieval_result_keys: Dict[ str, str ] = {
 			'ArXiv': 'arxiv_results', 'Google Drive': 'googledrive_results',
@@ -7930,9 +7926,7 @@ elif mode == 'Geospatial':
 				'Open Sky': 'opensky_results', }
 		
 		st.markdown( '##### Results' )
-		if not active_source:
-			st.info( 'Select a source, configure the request, and submit it to display results.' )
-		else:
+		if active_source:
 			st.caption( f'Active Source: {active_source}' )
 		
 		# -------- Geocoding Results
@@ -10124,9 +10118,7 @@ elif mode == 'Environmental':
 	with right:
 		st.markdown( '### Results' )
 		active_source = st.session_state.get( 'environmental_active_source', '' )
-		if not active_source:
-			st.info( 'Select a source, configure the request, and submit it to display results.' )
-		else:
+		if active_source:
 			st.caption( f'Active Source: {active_source}' )
 		
 		# -------- Air Now Results
@@ -12307,9 +12299,7 @@ elif mode == 'Astronomical':
 				'Near Earth Objects': 'nearbyobjects_results', }
 		
 		st.markdown( '#### Results' )
-		if not active_source:
-			st.info( 'Select a source, configure the request, and submit it to display results.' )
-		else:
+		if active_source:
 			st.caption( f'Active Source: {active_source}' )
 
 		# -------- Naval Observatory Results
@@ -14280,9 +14270,7 @@ elif mode == 'Demographic':
 				'who_global': 'WHO Global', 'united_nations': 'United Nations',
 				'world_population': 'World Population', 'cdc_wonder': 'CDC Wonder',
 				'pub_med_search': 'Pub Med Search', 'open_city_data': 'Open City Data', }
-		if not active_source:
-			st.info( 'Select a source, configure the request, and submit it to display results.' )
-		else:
+		if active_source:
 			st.caption( f"Active Source: {display_names.get( active_source, active_source )}" )
 		
 		# -------- U.S. Census Bureau Results
@@ -16130,8 +16118,6 @@ elif mode == 'Generation':
 			st.caption( f'Active Source: {generation_source}' )
 			_render_output( st, st.session_state[ 'generation_raw_result' ] )
 			render_source_processing_controls( generation_source, 'generation_processing' )
-		else:
-			st.info( 'Select a provider, configure the request, and submit a prompt.' )
 
 		render_document_processing_tabs( key_prefix='generation' )
 
