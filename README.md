@@ -113,10 +113,7 @@ ___
       └── ☁️ Cloud        └── 📝 Raw Text       └── 🤖 LLM Providers
 ```
 
-
 ![](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/images/foo-architecture.png)
-
-
 
 ## 🗂️ Directory Structure
 
@@ -226,7 +223,7 @@ results.
 
 ![](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/images/foo-workflows.png)
 
-___
+
 
 ## 📤 Loaders
 
