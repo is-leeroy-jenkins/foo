@@ -6428,12 +6428,11 @@ class AstroQuery( Fetcher ):
 				records.append( record )
 			
 			return records
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'AstroQuery'
-			exception.method = 'table_to_records( self, table: Table | None ) -> List[ Dict[ str, Any ] ]'
+			exception.method = 'table_to_records( self, args ) -> List[ Dict[ str, Any ] ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -6459,12 +6458,10 @@ class AstroQuery( Fetcher ):
 		try:
 			throw_if( 'name', name )
 			self.name = name
-			throw_if( 'row_limit', row_limit )
 			self.row_limit = row_limit			
 			simbad = Simbad( )
 			simbad.ROW_LIMIT = self.row_limit
 			result_table = simbad.query_object( self.name )
-			
 			return { 'mode': 'object_search', 'query': self.name, 'row_limit': self.row_limit,
 					'columns': list( result_table.colnames ) if result_table is not None else [ ],
 					'rows': self.table_to_records( result_table ), }
@@ -6473,7 +6470,7 @@ class AstroQuery( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'AstroQuery'
-			exception.method = 'object_search( self, name: str, row_limit: int=100 ) -> Dict[ str, Any ] | None'
+			exception.method = 'object_search( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -6499,13 +6496,10 @@ class AstroQuery( Fetcher ):
 		try:
 			throw_if( 'name', name )
 			self.name = name
-			throw_if( 'row_limit', row_limit )
 			self.row_limit = row_limit
-			
 			simbad = Simbad( )
 			simbad.ROW_LIMIT = self.row_limit
 			result_table = simbad.query_objectids( self.name )
-			
 			return { 'mode': 'object_ids', 'query': self.name, 'row_limit': self.row_limit,
 					'columns': list( result_table.colnames ) if result_table is not None else [ ],
 					'rows': self.table_to_records( result_table ), }
@@ -6514,7 +6508,7 @@ class AstroQuery( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'AstroQuery'
-			exception.method = 'object_ids( self, name: str, row_limit: int=100 ) -> Dict[ str, Any ] | None'
+			exception.method = 'object_ids( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -6543,18 +6537,13 @@ class AstroQuery( Fetcher ):
 		"""
 		try:
 			throw_if( 'ra', ra )
-			self.right_ascension = ra
 			throw_if( 'dec', dec )
+			self.right_ascension = ra
 			self.declination = dec
-			throw_if( 'radius', radius )
 			self.radius = radius
-			throw_if( 'radius_unit', radius_unit )
 			self.radius_unit = radius_unit
-			throw_if( 'row_limit', row_limit )
 			self.row_limit = row_limit
-			
 			unit_map = { 'deg': u.deg, 'arcmin': u.arcmin, 'arcsec': u.arcsec, }
-			
 			active_unit = unit_map[ self.radius_unit ]			
 			coord = SkyCoord( ra=self.right_ascension, dec=self.declination, unit=(u.hourangle,
 					u.deg) )
@@ -6562,7 +6551,6 @@ class AstroQuery( Fetcher ):
 			simbad = Simbad( )
 			simbad.ROW_LIMIT = self.row_limit
 			result_table = simbad.query_region( coordinates=coord, radius=self.radius * active_unit)
-			
 			return { 'mode': 'region_search', 'ra': self.right_ascension, 'dec': self.declination,
 					'radius': self.radius, 'radius_unit': self.radius_unit,
 					'row_limit': self.row_limit,
@@ -6573,7 +6561,7 @@ class AstroQuery( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'AstroQuery'
-			exception.method = "region_search( self, ra: str, dec: str, radius: float=0.5, radius_unit: str='deg',row_limit: int=100 ) -> Dict[ str, Any ] | None"
+			exception.method = "region_search( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -6607,7 +6595,6 @@ class AstroQuery( Fetcher ):
 		"""
 		try:
 			active_mode = (mode or 'object_search').strip( ).lower( )
-			
 			if active_mode == 'object_search':
 				return self.object_search( name=query, row_limit=row_limit )
 			
@@ -6618,14 +6605,12 @@ class AstroQuery( Fetcher ):
 				return self.region_search( ra=ra, dec=dec, radius=radius, radius_unit=radius_unit,
 					row_limit=row_limit )
 			
-			raise ValueError( "Unsupported mode. Use 'object_search', 'object_ids', "
-			                  "or 'region_search'." )
-		
+			raise ValueError( "Unsupported use 'object_search', 'object_ids', or 'region_search'." )
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'AstroQuery'
-			exception.method = "fetch( self, mode: str='object_search', query: str='', ra: str='', dec: str='', radius: float=0.5, radius_unit: str='deg', row_limit: int=100 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 
