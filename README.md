@@ -388,24 +388,6 @@ cloud SDKs depending on deployment.
 | Typing Extensions        | `typing-extensions`                   | Backported typing support where needed.                               | Compatibility support.                                  |
 
 
-## 🔑 Configuration
-
-| Key / Setting             | Purpose                                                                          | Used By                                    |
-| ------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------ |
-| `APP_TITLE`               | Streamlit page title.                                                            | App setup.                                 |
-| `FAVICON`                 | Browser/page icon.                                                               | App setup.                                 |
-| `LOGO`                    | Sidebar/application logo.                                                        | App setup.                                 |
-| `MODE_MAP`                | Mode names displayed in the sidebar.                                             | Sidebar mode selector.                     |
-| `SESSION_STATE_DEFAULTS`  | Shared session-state defaults.                                                   | Startup initialization.                    |
-| `REQUIRED_CORPORA`        | NLTK resources to verify/download.                                               | Loading mode and text analytics.           |
-| `DB_PATH`                 | SQLite database path.                                                            | Data Management and persistent app tables. |
-| `GOOGLE_API_KEY`          | Google service key.                                                              | Google Search and related Google fetchers. |
-| `GOOGLE_CSE_ID`           | Google Custom Search Engine ID.                                                  | Google Search.                             |
-| `GOOGLE_ACCOUNT_FILE`     | Google service account credential file.                                          | Google Drive and Google Cloud workflows.   |
-| `GOOGLE_DRIVE_FOLDER_ID`  | Default Drive folder identifier.                                                 | Google Drive retrieval.                    |
-| `GOOGLE_DRIVE_TOKEN_PATH` | Optional token persistence path.                                                 | Google Drive retrieval.                    |
-| `LANGSMITH_API_KEY`       | Optional LangSmith tracing key.                                                  | LangChain tracing where configured.        |
-| Provider model lists      | `GPT_MODELS`, `GROK_MODELS`, `CLAUDE_MODELS`, `GEMINI_MODELS`, `MISTRAL_MODELS`. | Generation mode model selectors.           |
 
 ## 🔍 Example Usage
 
