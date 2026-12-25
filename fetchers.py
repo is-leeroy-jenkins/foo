@@ -204,6 +204,54 @@ class Fetcher( ):
 		    NotImplementedError: Always raised because subclasses must implement retrieval.
 		"""
 		raise NotImplementedError( 'Must be implemented by a subclass.' )
+	
+	def create_schema( self, function: str, tool: str, description: str, parameters: Dict[ str, str ],
+			required: List[ str ]=None ) -> Dict[ str, str ] | None:
+		"""Build a function schema.
+
+		Purpose:
+		    Construct a JSON-compatible function description with object parameter definitions and
+		    required argument names.
+
+		Args:
+		    function (str): Nonblank function name.
+		    tool (str): Nonblank service name.
+		    description (str): Nonblank function description.
+		    parameters (dict): Nonempty parameter-property definitions.
+		    required (list[str] | None): Required argument names; None selects all property names.
+
+		Returns:
+		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
+		        schema.
+
+		Raises:
+		    Error: Raised when validation or schema construction fails.
+		"""
+		try:
+			throw_if( 'function', function )
+			throw_if( 'tool', tool )
+			throw_if( 'description', description )
+			throw_if( 'parameters', parameters )
+			self.function = function
+			self.tool = tool
+			self.description = description
+			self.parameters = parameters
+			if required is None:
+				self.required = list( self.parameters.keys( ) )
+				
+			return { 'name': self.function.strip( ),
+					'description': (f"{self.description.strip( )} This function uses the "
+					                f"{self.tool.strip( )} service."),
+					'parameters': { 'type': 'object', 'properties': self.parameters,
+							'required': self.required } }
+		
+		except Exception as e:
+			exception = Error( e )
+			exception.module = 'fetchers'
+			exception.cause = 'Fetcher'
+			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
+			Logger( ).write( exception )
+			raise exception
 
 class WebFetcher( Fetcher ):
 	"""HTTP and HTML retrieval adapter.
@@ -288,8 +336,7 @@ class WebFetcher( Fetcher ):
 		self.headers = { }
 		self.agents = cfg.AGENTS
 		self.headers[ 'User-Agent' ] = self.agents
-		self.headers[ 'Accept' ] = ('text/html,application/xhtml+xml,application/xml;q=0.9,'
-		                            '*/*;q=0.8')
+		self.headers[ 'Accept' ] = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
 	
 	def __dir__( self ) -> List[ str ]:
 		"""Return exposed retrieval and extraction members.
@@ -964,46 +1011,6 @@ class WebFetcher( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: List[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible tool schema with a service-qualified description, object properties, and required parameter names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str]): Nonempty list of required argument names.
-
-		Returns:
-		    Dict[str, Any]: Function name, description, and nested parameter schema.
-
-		Raises:
-		    Error: Raised when required inputs are missing or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			throw_if( 'required', required )
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as exc:
-			exception = Error( exc )
-			exception.module = 'fetchers'
-			exception.cause = 'WebFetcher'
-			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class WebCrawler( WebFetcher ):
 	"""HTTP and browser-based web crawler.
 
@@ -2564,48 +2571,6 @@ class GoogleMaps( Fetcher ):
 			exception.method = "request_directions( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
-	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible tool schema with the function name, service-qualified
-		    description, parameter properties, and required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, description, and nested parameter schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f"{description.strip( )} This function uses the "
-					                f"{tool.strip( )} service."),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'GoogleMaps'
-			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
 
 class GoogleWeather( Fetcher ):
 	"""Google Weather API retrieval adapter.
@@ -3338,49 +3303,6 @@ class NavalObservatory( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str,
-			parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a celestial-navigation function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function schema with a service-qualified description and
-		    object parameter definitions.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, description, and nested parameter schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ), 'description': (f'{description.strip( )} '
-			                                                    f'This function uses the '
-			                                                    f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'NavalObservatory'
-			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class SatelliteCenter( Fetcher ):
 	"""NASA Satellite Situation Center retrieval adapter.
 
@@ -4036,51 +3958,6 @@ class EarthObservatory( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': f'{description.strip( )} This function uses the '
-					               f'{tool.strip( )} '
-					               f'service.',
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'EarthObservatory'
-			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class GlobalImagery( Fetcher ):
 	"""NASA GIBS Web Map Service imagery adapter.
 
@@ -4505,54 +4382,6 @@ class GlobalImagery( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of parameter schema definitions.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': f'{description.strip( )} This function uses the '
-					               f'{tool.strip( )} '
-					               f'service.',
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'GlobalImagery'
-			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class NearbyObjects( Fetcher ):
 	"""NASA JPL small-body and fireball data adapter.
 
@@ -5071,51 +4900,6 @@ class NearbyObjects( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			throw_if( 'required', required )
-			required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': f'{description.strip( )} This function uses the '
-					               f'{tool.strip( )} '
-					               f'service.',
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'NearbyObjects'
-			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class OpenScience( Fetcher ):
 	"""NASA Open Science Data Repository adapter.
 
@@ -5498,49 +5282,6 @@ class OpenScience( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str,
-			parameters: dict, required: List[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			throw_if( 'required', required )
-			required = list( parameters.keys( ) )
-			return { 'name': function.strip( ), 'description': (f'{description.strip( )} '
-			                                                    f'This function uses the '
-			                                                    f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'OpenScience'
-			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class SpaceWeather( Fetcher ):
 	"""NASA DONKI space-weather retrieval adapter.
 
@@ -5699,7 +5440,7 @@ class SpaceWeather( Fetcher ):
 				end = dt.datetime.strptime( self.end_date, '%Y-%m-%d' ).date( )
 				if start > end:
 					raise ValueError( 'start_date must precede or equal end_date.' )
-			# NASA documents DEMO_KEY for limited unauthenticated use.
+			
 			self.url = f'{self.base_url}/{self.endpoint}'
 			self.params = { 'api_key': self.active_key }
 			if self.start_date:
@@ -5811,51 +5552,6 @@ class SpaceWeather( Fetcher ):
 			exception.module = 'fetchers'
 			exception.cause = 'SpaceWeather'
 			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
-			Logger( ).write( exception )
-			raise exception
-	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': f'{description.strip( )} This function uses the {tool.strip( )} '
-					               f'service.',
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'SpaceWeather'
-			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
 			Logger( ).write( exception )
 			raise exception
 
@@ -6259,8 +5955,7 @@ class AstroCatalog( Fetcher ):
 			self.params[ 'radius' ] = str( self.radius )
 			if self.format:
 				self.params[ 'format' ] = self.format
-
-			throw_if( 'time', time )
+				
 			self.timeout = time
 			return self.request( route=self.route, params=self.params, time=self.timeout )
 		except Exception as exc:
@@ -6330,7 +6025,6 @@ class AstroCatalog( Fetcher ):
 					attributes=self.attributes, arguments=self.arguments,
 					data_format=self.format, time=self.timeout )
 			raise ValueError( "Unsupported mode. Use 'object_query' or 'cone_search'." )
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
@@ -6815,7 +6509,6 @@ class StarMap( Fetcher ):
 					'box_height': '50', }
 			
 			interactive_url = f'{self.base_url}?{urllib.parse.urlencode( self.params )}'
-			
 			self.response = requests.get( url=self.base_url, params=self.params,
 				headers=self.headers, timeout=self.timeout )
 			self.response.raise_for_status( )
@@ -7407,50 +7100,6 @@ class GovData( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: List[ str ]=None ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			if required is None:
-				self.required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f"{description.strip( )} This function uses the "
-					                f"{tool.strip( )} service."),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': self.required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'GovData'
-			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class StarChart( Fetcher ):
 	"""Sky-Map object search and chart URL adapter.
 
@@ -7576,11 +7225,7 @@ class StarChart( Fetcher ):
 		    Error: Raised when validation or flag conversion fails.
 		"""
 		try:
-
 			throw_if( 'value', value )
-
-			throw_if( 'invert', invert )
-
 			if invert:
 				return 0 if value else 1
 			
@@ -7613,26 +7258,18 @@ class StarChart( Fetcher ):
 		        fails.
 		"""
 		try:
-
-
 			throw_if( 'name', name )
-
-			throw_if( 'time', time )
-
 			self.query = name
 			self.timeout = time
 			self.url = self.search_url
 			self.params = { 'star': self.query }
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			root = ET.fromstring( self.response.text )
 			status = root.findtext( 'status', default='' )
 			verbiage = root.findtext( 'verbiage', default='' )
 			star = root.find( 'star' )
-			
 			if star is None:
 				return { 'mode': 'object_search', 'url': self.url, 'params': self.params,
 						'status': status, 'verbiage': verbiage, 'data': { } }
@@ -7646,7 +7283,6 @@ class StarChart( Fetcher ):
 			
 			self.ra = result[ 'ra' ]
 			self.dec = result[ 'dec' ]
-			
 			return { 'mode': 'object_search', 'url': self.url, 'params': self.params,
 					'status': status, 'verbiage': verbiage, 'data': result }
 		
@@ -7684,8 +7320,6 @@ class StarChart( Fetcher ):
 		        fails.
 		"""
 		try:
-			throw_if( 'show_box', show_box )
-
 			throw_if( 'name', name )
 			self.mode = 'object_chart'
 			self.query = name
@@ -7693,7 +7327,6 @@ class StarChart( Fetcher ):
 			self.box_color = box_color
 			self.show_box = show_box
 			self.image_source = image_source
-			
 			self.url = self.link_url
 			self.params = { 'object': self.query, 'zoom': self.zoom,
 					'show_box': self.flag( self.show_box ), 'box_color': self.box_color }
@@ -7702,7 +7335,6 @@ class StarChart( Fetcher ):
 				self.params[ 'img_source' ] = self.image_source
 			
 			link = requests.Request( 'GET', self.url, params=self.params ).prepare( ).url
-			
 			search = self.search_object( name=self.query, time=time ) or { }
 			
 			return { 'mode': self.mode, 'url': self.url, 'params': self.params, 'chart_url': link,
@@ -7712,7 +7344,7 @@ class StarChart( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'StarChart'
-			exception.method = "fetch_object_chart( self, name: str, zoom: int=5, box_color: str='yellow', show_box: bool = True, image_source: str='', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_object_chart( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -7745,14 +7377,8 @@ class StarChart( Fetcher ):
 		    Error: Raised when validation or URL construction fails.
 		"""
 		try:
-			throw_if( 'show_box', show_box )
-
-			throw_if( 'show_grid', show_grid )
-
-			throw_if( 'show_lines', show_lines )
-
-			throw_if( 'show_boundaries', show_boundaries )
-
+			throw_if( 'ra', ra )
+			throw_if( 'dec', dec )
 			self.mode = 'coordinate_chart'
 			self.ra = ra
 			self.dec = dec
@@ -7763,7 +7389,6 @@ class StarChart( Fetcher ):
 			self.show_lines = show_lines
 			self.show_boundaries = show_boundaries
 			self.image_source = image_source
-			
 			self.url = self.link_url
 			self.params = { 'ra': self.ra, 'de': self.dec, 'zoom': self.zoom,
 					'show_box': self.flag( self.show_box ), 'box_color': self.box_color,
@@ -7776,14 +7401,12 @@ class StarChart( Fetcher ):
 				self.params[ 'img_source' ] = self.image_source
 			
 			link = requests.Request( 'GET', self.url, params=self.params ).prepare( ).url
-			
 			return { 'mode': self.mode, 'url': self.url, 'params': self.params, 'chart_url': link }
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'StarChart'
-			exception.method = "fetch_coordinate_chart( self, ra: float, dec: float, zoom: int=5, box_color: str = 'yellow', show_box: bool=True, show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, image_source: str='' ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_coordinate_chart( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -7817,14 +7440,8 @@ class StarChart( Fetcher ):
 		    Error: Raised when validation or URL construction fails.
 		"""
 		try:
-			throw_if( 'show_grid', show_grid )
-
-			throw_if( 'show_lines', show_lines )
-
-			throw_if( 'show_boundaries', show_boundaries )
-
-			throw_if( 'show_const_names', show_const_names )
-
+			throw_if( 'ra', ra )
+			throw_if( 'dec', dec )
 			self.mode = 'static_chart'
 			self.ra = ra
 			self.dec = dec
@@ -7837,7 +7454,6 @@ class StarChart( Fetcher ):
 			self.width = width
 			self.height = height
 			self.magnitude = magnitude
-			
 			self.url = self.image_url
 			self.params = { 'type': 'FULL', 'w': self.width, 'h': self.height, 'ra': self.ra,
 					'de': self.dec, 'zoom': self.zoom, 'mag': self.magnitude,
@@ -7849,7 +7465,6 @@ class StarChart( Fetcher ):
 					'img_source': self.image_source }
 			
 			image_link = requests.Request( 'GET', self.url, params=self.params ).prepare( ).url
-			
 			return { 'mode': self.mode, 'url': self.url, 'params': self.params,
 					'image_url': image_link }
 		
@@ -7857,7 +7472,7 @@ class StarChart( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'StarChart'
-			exception.method = "fetch_static_chart( self, ra: float, dec: float, zoom: int=5, image_source: str = 'DSS2', show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, show_const_names: bool=False, width: int=900, height: int=450, magnitude: float = 7.5 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_static_chart( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -7920,61 +7535,15 @@ class StarChart( Fetcher ):
 					show_boundaries=show_boundaries, show_const_names=show_const_names,
 					width=width, height=height, magnitude=magnitude )
 			
-			raise ValueError( "Unsupported mode. Use 'object_search', 'object_chart', "
-			                  "'coordinate_chart', or 'static_chart'." )
-		
+			raise ValueError( "Use 'object_search','object_chart','coordinate_chart','static_chart'." )
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'StarChart'
-			exception.method = "fetch( self, mode: str='object_chart', query: str='', ra: float=0.0, dec: float = 0.0, zoom: int=5, image_source: str='DSS2', box_color: str='yellow', show_box: bool = True, show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, show_const_names: bool=False, width: int=900, height: int=450, magnitude: float = 7.5, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self,**args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': f'{description.strip( )} This function uses the {tool.strip( )} '
-					               f'service.',
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'StarChart'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class Congress( Fetcher ):
 	"""Congress.gov legislative data adapter.
 
@@ -8099,15 +7668,11 @@ class Congress( Fetcher ):
 		    Error: Raised when the limit is missing or outside the range.
 		"""
 		try:
-			
-
 			throw_if( 'limit', limit )
-
 			if limit < 1 or limit > 250:
 				raise ValueError( 'limit must be between 1 and 250.' )
 			
 			return limit
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -8132,15 +7697,11 @@ class Congress( Fetcher ):
 		    Error: Raised when the offset is missing or negative.
 		"""
 		try:
-			
-
 			throw_if( 'offset', offset )
-
 			if offset < 0:
 				raise ValueError( 'offset must be greater than or equal to 0.' )
 			
 			return offset
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -8174,7 +7735,6 @@ class Congress( Fetcher ):
 				                  "'hconres', 'sconres', 'hres', or 'sres'." )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -8201,14 +7761,11 @@ class Congress( Fetcher ):
 		try:
 			throw_if( 'law_type', law_type )
 			value = law_type
-			
 			allowed = { 'pub', 'priv' }
-			
 			if value not in allowed:
 				raise ValueError( "Unsupported law_type. Use 'pub' or 'priv'." )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -8235,14 +7792,11 @@ class Congress( Fetcher ):
 		try:
 			throw_if( 'report_type', report_type )
 			value = report_type
-			
 			allowed = { 'hrpt', 'srpt', 'erpt' }
-			
 			if value not in allowed:
 				raise ValueError( "Unsupported report_type. Use 'hrpt', 'srpt', or 'erpt'." )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -8271,12 +7825,10 @@ class Congress( Fetcher ):
 		    Error: Raised when pagination or sort validation fails.
 		"""
 		try:
-			
 			self.limit = self.validate_limit( limit )
 			self.offset = self.validate_offset( offset )
 			throw_if( 'sort', sort )
 			self.sort = sort
-			
 			return { 'api_key': self.api_key, 'format': 'json', 'limit': self.limit,
 					'offset': self.offset, 'sort': self.sort }
 		
@@ -8284,7 +7836,7 @@ class Congress( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = "build_params( self, limit: int=20, offset: int=0, sort: str='updateDate+desc' ) -> Dict[ str, Any ]"
+			exception.method = "build_params( self, **args ) -> Dict[ str, Any ]"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8314,14 +7866,10 @@ class Congress( Fetcher ):
 			throw_if( 'mode', mode )
 			throw_if( 'url', url )
 			throw_if( 'params', params )
-
-			
 			self.mode = mode
 			self.url = url
-			throw_if( 'time', time )
 			self.timeout = time
 			self.params = params
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
@@ -8330,12 +7878,11 @@ class Congress( Fetcher ):
 					'data': self.payload }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = 'request( self, mode: str, url: str, params: Dict[ str, Any ], time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'request( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8363,17 +7910,12 @@ class Congress( Fetcher ):
 		try:
 			self.url = f'{self.base_url}/us-congress'
 			self.params = self.build_params( limit=limit, offset=offset, sort='updateDate+desc' )
-			
 			return self.request( mode='congresses', url=self.url, params=self.params, time=time )
-		
-		except Error:
-			raise
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = 'fetch_congresses( self, limit: int=20, offset: int=0, time: int=20 ) -> (Dict[ str, Any ] | None)'
+			exception.method = 'fetch_congresses( self, **args ) -> (Dict[ str, Any ] | None)'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8409,12 +7951,10 @@ class Congress( Fetcher ):
 		"""
 		try:
 			throw_if( 'us-congress', congress )
-			
 			self.congress_number = congress
 			self.bill_type = bill_type
 			self.from_date_time = from_date_time
 			self.to_date_time = to_date_time
-			
 			if self.bill_type:
 				self.bill_type = self.normalize_bill_type( self.bill_type )
 				self.url = f'{self.base_url}/bill/{self.congress_number}/{self.bill_type}'
@@ -8422,7 +7962,6 @@ class Congress( Fetcher ):
 				self.url = f'{self.base_url}/bill/{self.congress_number}'
 			
 			self.params = self.build_params( limit=limit, offset=offset, sort=sort )
-			
 			if self.from_date_time:
 				self.params[ 'fromDateTime' ] = self.from_date_time
 			
@@ -8430,12 +7969,11 @@ class Congress( Fetcher ):
 				self.params[ 'toDateTime' ] = self.to_date_time
 			
 			return self.request( mode='bills', url=self.url, params=self.params, time=time )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = "fetch_bills( self, us-congress: int, bill_type: str='', offset: int=0, limit: int=20, sort: str='updateDate+desc', from_date_time: str='', to_date_time: str='', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_bills( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8465,7 +8003,6 @@ class Congress( Fetcher ):
 			throw_if( 'us-congress', congress )
 			throw_if( 'bill_type', bill_type )
 			throw_if( 'bill_number', bill_number )
-			
 			self.congress_number = congress
 			self.bill_type = self.normalize_bill_type( bill_type )
 			self.bill_number = bill_number
@@ -8474,15 +8011,11 @@ class Congress( Fetcher ):
 			self.params = { 'api_key': self.api_key, 'format': 'json' }
 			
 			return self.request( mode='bill_detail', url=self.url, params=self.params, time=time )
-		
-		except Error:
-			raise
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = 'fetch_bill( self, us-congress: int, bill_type: str, bill_number: int, time: int=20 ) -> ( Dict[ str, Any ] | None)'
+			exception.method = 'fetch_bill( self, **args ) -> ( Dict[ str, Any ] | None)'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8511,10 +8044,8 @@ class Congress( Fetcher ):
 		"""
 		try:
 			throw_if( 'us-congress', congress )
-			
 			self.congress_number = congress
 			self.law_type = law_type
-			
 			if self.law_type:
 				self.law_type = self.normalize_law_type( self.law_type )
 				self.url = f'{self.base_url}/law/{self.congress_number}/{self.law_type}'
@@ -8522,17 +8053,12 @@ class Congress( Fetcher ):
 				self.url = f'{self.base_url}/law/{self.congress_number}'
 			
 			self.params = self.build_params( limit=limit, offset=offset, sort='updateDate+desc' )
-			
 			return self.request( mode='laws', url=self.url, params=self.params, time=time )
-		
-		except Error:
-			raise
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = "fetch_laws( self, us-congress: int, law_type: str='', offset: int=0, limit: int=20, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_laws( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8562,7 +8088,6 @@ class Congress( Fetcher ):
 			throw_if( 'us-congress', congress )
 			throw_if( 'law_type', law_type )
 			throw_if( 'law_number', law_number )
-			
 			self.congress_number = congress
 			self.law_type = self.normalize_law_type( law_type )
 			self.law_number = law_number
@@ -8571,15 +8096,11 @@ class Congress( Fetcher ):
 			self.params = { 'api_key': self.api_key, 'format': 'json' }
 			
 			return self.request( mode='law_detail', url=self.url, params=self.params, time=time )
-		
-		except Error:
-			raise
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = 'fetch_law( self, us-congress: int, law_type: str, law_number: int, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_law( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8610,13 +8131,10 @@ class Congress( Fetcher ):
 		"""
 		try:
 			throw_if( 'conference', conference )
-
 			throw_if( 'us-congress', congress )
-			
 			self.congress_number = congress
 			self.report_type = report_type
 			self.conference = conference
-			
 			if self.report_type:
 				self.report_type = self.normalize_report_type( self.report_type )
 				self.url = (f'{self.base_url}/committee-report/'
@@ -8626,17 +8144,12 @@ class Congress( Fetcher ):
 			
 			self.params = self.build_params( limit=limit, offset=offset, sort='updateDate+desc' )
 			self.params[ 'conference' ] = str( self.conference ).lower( )
-			
 			return self.request( mode='reports', url=self.url, params=self.params, time=time )
-		
-		except Error:
-			raise
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = "fetch_reports( self, us-congress: int, report_type: str='', offset: int=0, limit: int = 20, conference: bool=False, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_reports( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8666,7 +8179,6 @@ class Congress( Fetcher ):
 			throw_if( 'us-congress', congress )
 			throw_if( 'report_type', report_type )
 			throw_if( 'report_number', report_number )
-			
 			self.congress_number = congress
 			self.report_type = self.normalize_report_type( report_type )
 			self.report_number = report_number
@@ -8681,7 +8193,7 @@ class Congress( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = 'fetch_report( self, us-congress: int, report_type: str, report_number: int, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_report( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -8729,7 +8241,6 @@ class Congress( Fetcher ):
 		try:
 			throw_if( 'mode', mode )
 			self.mode = mode
-			
 			if self.mode == 'congresses':
 				return self.fetch_congresses( limit=limit, offset=offset, time=time )
 			
@@ -8766,55 +8277,10 @@ class Congress( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Congress'
-			exception.method = "fetch( self, mode: str='congresses', us-congress: int=0, bill_type: str='', bill_number: int=0, law_type: str='', law_number: int=0, report_type: str='', report_number: int=0, offset: int=0, limit: int=20, sort: str = 'updateDate+desc', from_date_time: str='', to_date_time: str='', conference: bool = False, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f"{description.strip( )} This function uses the "
-					                f"{tool.strip( )} service."),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'Congress'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class InternetArchive( Fetcher ):
 	"""Internet Archive advanced-search adapter.
 
@@ -8978,9 +8444,7 @@ class InternetArchive( Fetcher ):
 		"""
 		try:
 			throw_if( 'keywords', keywords )
-			
 			parts: List[ str ] = [ f'({keywords.strip( )})' ]
-			
 			if media_type and media_type.strip( ):
 				parts.append( f'AND mediatype:({media_type.strip( )})' )
 			
@@ -8993,7 +8457,7 @@ class InternetArchive( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'InternetArchive'
-			exception.method = "build_query( self, keywords: str, media_type: str='', collection: str='' ) -> str"
+			exception.method = "build_query( self, **args ) -> str"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -9028,16 +8492,12 @@ class InternetArchive( Fetcher ):
 		try:
 			throw_if( 'keywords', keywords )
 			self.keywords = keywords
-			
-
-			throw_if( 'time', time )
 			self.timeout = time
 			self.rows = self.validate_rows( rows )
 			self.page = self.validate_page( page )
 			self.sort = sort
 			self.media_type = media_type
 			self.collection = collection
-			
 			if fields is None:
 				self.active_fields = self.fields
 			else:
@@ -9053,7 +8513,6 @@ class InternetArchive( Fetcher ):
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			payload = self.response.json( ) or { }
 			
 			return { 'mode': 'advanced_search', 'url': self.url, 'params': self.params,
@@ -9063,55 +8522,10 @@ class InternetArchive( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'InternetArchive'
-			exception.method = "fetch( self, keywords: str, fields: List[ str ] | None = None, rows: int=10, page: int = 1, sort: str='downloads desc', media_type: str='', collection: str='', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ), 'description': (f'{description.strip( )} '
-			                                                    f'This function uses the '
-			                                                    f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'InternetArchive'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class OpenWeather( Fetcher ):
 	"""Open-Meteo current and forecast weather adapter.
 
@@ -9317,13 +8731,11 @@ class OpenWeather( Fetcher ):
 			self.mode = 'current'
 			self.latitude = lat
 			self.longitude = long
-			if not -90.0 <= self.latitude <= 90.0 or not -180.0 <= self.longitude <= 180.0 or not math.isfinite( self.latitude ) or not math.isfinite( self.longitude ):
+			if not -90.0 <= self.latitude <= 90.0 or not -180.0 <= self.longitude <= 180.0 or \
+					not math.isfinite( self.latitude ) or not math.isfinite( self.longitude ):
 				raise ValueError( 'Invalid latitude or longitude.' )
-			throw_if( 'zone', zone )
 			self.timezone = zone
-			throw_if( 'past_days', past_days )
 			self.past_days = past_days
-			
 			self.params = { 'latitude': self.latitude, 'longitude': self.longitude,
 					'current': self.current_metrics, 'timezone': self.timezone,
 					'temperature_unit': self.temperature_unit,
@@ -9334,7 +8746,6 @@ class OpenWeather( Fetcher ):
 			self.response = requests.get( self.url, params=self.params, headers=self.headers,
 				timeout=30 )
 			self.response.raise_for_status( )
-			
 			payload = self.response.json( )
 			if not isinstance( payload, dict ):
 				raise ValueError( 'Open-Meteo response must be a JSON object.' )
@@ -9351,7 +8762,7 @@ class OpenWeather( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenWeather'
-			exception.method = "fetch_current( self, lat: float, long: float, zone: str='auto', past_days: int=0 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_current( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -9384,13 +8795,11 @@ class OpenWeather( Fetcher ):
 			self.mode = 'hourly'
 			self.latitude = lat
 			self.longitude = long
-			if not -90.0 <= self.latitude <= 90.0 or not -180.0 <= self.longitude <= 180.0 or not math.isfinite( self.latitude ) or not math.isfinite( self.longitude ):
+			if not -90.0 <= self.latitude <= 90.0 or not -180.0 <= self.longitude <= 180.0 or \
+					not math.isfinite( self.latitude ) or not math.isfinite( self.longitude ):
 				raise ValueError( 'Invalid latitude or longitude.' )
-			throw_if( 'zone', zone )
 			self.timezone = zone
-			throw_if( 'past_days', past_days )
 			self.past_days = past_days
-			throw_if( 'forecast_days', forecast_days )
 			self.forecast_days = forecast_days
 			self.params = { 'latitude': self.latitude, 'longitude': self.longitude,
 					'hourly': self.hourly_metrics, 'timezone': self.timezone,
@@ -9419,7 +8828,7 @@ class OpenWeather( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenWeather'
-			exception.method = "fetch_hourly( self, lat: float, long: float, zone: str='auto', forecast_days: int=7, past_days: int=0 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_hourly( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -9452,13 +8861,11 @@ class OpenWeather( Fetcher ):
 			self.mode = 'daily'
 			self.latitude = lat
 			self.longitude = long
-			if not -90.0 <= self.latitude <= 90.0 or not -180.0 <= self.longitude <= 180.0 or not math.isfinite( self.latitude ) or not math.isfinite( self.longitude ):
+			if not -90.0 <= self.latitude <= 90.0 or not -180.0 <= self.longitude <= 180.0 or \
+					not math.isfinite( self.latitude ) or not math.isfinite( self.longitude ):
 				raise ValueError( 'Invalid latitude or longitude.' )
-			throw_if( 'zone', zone )
 			self.timezone = zone
-			throw_if( 'past_days', past_days )
 			self.past_days = past_days
-			throw_if( 'forecast_days', forecast_days )
 			self.forecast_days = forecast_days
 			self.params = { 'latitude': self.latitude, 'longitude': self.longitude,
 					'daily': self.daily_metrics, 'timezone': self.timezone,
@@ -9486,7 +8893,7 @@ class OpenWeather( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenWeather'
-			exception.method = "fetch_daily( self, lat: float, long: float, zone: str='auto', forecast_days: int=7, past_days: int=0 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_daily( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -9550,55 +8957,10 @@ class OpenWeather( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenWeather'
-			exception.method = "fetch( self, location: str, mode: str='current', zone: str='auto', forecast_days: int=7, past_days: int=0, count: int=10 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': f"{description.strip( )} This function uses the {tool.strip( )} "
-					               f"service.",
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'OpenWeather'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class HistoricalWeather( Fetcher ):
 	"""Open-Meteo historical weather adapter.
 
@@ -9821,7 +9183,7 @@ class HistoricalWeather( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'HistoricalWeather'
-			exception.method = "fetch_historical( self, lat: float, long: float, date: dt.date, zone: str='auto' ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_historical( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -9873,54 +9235,10 @@ class HistoricalWeather( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'HistoricalWeather'
-			exception.method = "fetch( self, location: str, date: dt.date, zone: str='auto', count: int=10 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': f"{description.strip( )} This function uses the {tool.strip( )} "
-					               f"service.",
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'HistoricalWeather'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class Grokipedia( Fetcher ):
 	"""Grokipedia search and page retrieval adapter.
 
@@ -10079,7 +9397,7 @@ class Grokipedia( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Grokipedia'
-			exception.method = 'fetch_page( self, page: str, include_content: bool=True ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_page( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -10123,55 +9441,10 @@ class Grokipedia( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Grokipedia'
-			exception.method = "fetch( self, mode: str='search', query: str='', page: str='', limit: int=12, offset: int=0, include_content: bool=True ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ), 'description': (f'{description.strip( )} '
-			                                                    f'This function uses the '
-			                                                    f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'Grokipedia'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class GoogleGeocoding( Fetcher ):
 	"""Google Geocoding API adapter.
 
@@ -10281,16 +9554,10 @@ class GoogleGeocoding( Fetcher ):
 		"""
 		try:
 			throw_if( 'params', params )
-
-			
-			
-			
-			throw_if( 'time', time )
 			self.timeout = time
 			if not isinstance( params, dict ):
 				raise ValueError( 'params must be a dictionary.' )
 			self.params = { }
-			
 			for key, value in (params or { }).items( ):
 				if value is None:
 					continue
@@ -10301,7 +9568,6 @@ class GoogleGeocoding( Fetcher ):
 				self.params[ key ] = value
 			
 			self.params[ 'key' ] = self.api_key
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			
@@ -10322,15 +9588,11 @@ class GoogleGeocoding( Fetcher ):
 					'raw': self.payload }
 			
 			return self.result
-		
-		except Error:
-			raise
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GoogleGeocoding'
-			exception.method = 'request( self, params: Dict[ str, Any ], time: int=10 ) -> Dict[ str, Any ] | None'
+			exception.method = 'request( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -10357,29 +9619,21 @@ class GoogleGeocoding( Fetcher ):
 		"""
 		try:
 			throw_if( 'query', query )
-
-			
 			self.mode = 'forward'
 			self.query = query
 			self.language = language
 			self.region = region
-			throw_if( 'time', time )
 			self.timeout = time
 			self.params = { 'address': self.query, 'language': self.language }
-			
 			if self.region:
 				self.params[ 'region' ] = self.region
 			
 			return self.request( params=self.params, time=self.timeout )
-		
-		except Error:
-			raise
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GoogleGeocoding'
-			exception.method = "fetch_forward( self, query: str, language: str='en', region: str='', time: int=10 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_forward( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -10411,12 +9665,11 @@ class GoogleGeocoding( Fetcher ):
 		try:
 			throw_if( 'latitude', latitude )
 			throw_if( 'longitude', longitude )
-
-			
 			self.mode = 'reverse'
 			self.latitude = latitude
 			self.longitude = longitude
-			if not math.isfinite( self.latitude ) or not math.isfinite( self.longitude ) or not -90 <= self.latitude <= 90 or not -180 <= self.longitude <= 180:
+			if not math.isfinite( self.latitude ) or not math.isfinite( self.longitude ) or \
+					not -90 <= self.latitude <= 90 or not -180 <= self.longitude <= 180:
 				raise ValueError( 'Latitude or longitude is outside valid geographic bounds.' )
 			self.language = language
 			self.result_type = result_type
@@ -10433,15 +9686,11 @@ class GoogleGeocoding( Fetcher ):
 				self.params[ 'location_type' ] = self.location_type
 			
 			return self.request( params=self.params, time=self.timeout )
-		
-		except Error:
-			raise
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GoogleGeocoding'
-			exception.method = "fetch_reverse( self, latitude: float, longitude: float, language: str='en', result_type: str='', location_type: str='', time: int=10 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_reverse( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -10487,7 +9736,7 @@ class GoogleGeocoding( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GoogleGeocoding'
-			exception.method = "fetch_place( self, place_id: str, language: str='en', region: str='', time: int=10 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_place( self, **ags ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -10550,58 +9799,10 @@ class GoogleGeocoding( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GoogleGeocoding'
-			exception.method = "fetch( self, mode: str='forward', query: str='', latitude: float=0.0, longitude: float=0.0, place_id: str='', language: str='en', region: str='', result_type: str='', location_type: str='', time: int=10 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f"{description.strip( )} This function uses the "
-					                f"{tool.strip( )} service."),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Error:
-			raise
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'GoogleGeocoding'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class CensusData( Fetcher ):
 	"""U.S. Census Bureau dataset API adapter.
 
@@ -10744,7 +9945,6 @@ class CensusData( Fetcher ):
 		try:
 			self.predicates = { }
 			text = ( predicates or '' ).strip( )
-			
 			if not text:
 				return self.predicates
 			
@@ -10760,14 +9960,9 @@ class CensusData( Fetcher ):
 				key, value = clean.split( '=', 1 )
 				key = key.strip( )
 				value = value.strip( )
-				
-				throw_if( 'predicate key', key )
-				throw_if( 'predicate value', value )
-				
 				self.predicates[ key ] = value
 			
 			return self.predicates
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -10800,7 +9995,6 @@ class CensusData( Fetcher ):
 			headers = rows[ 0 ] if isinstance( rows[ 0 ], list ) else [ ]
 			data_rows = rows[ 1: ] if len( rows ) > 1 else [ ]
 			records: List[ Dict[ str, Any ] ] = [ ]
-			
 			for row in data_rows:
 				if isinstance( row, list ) and headers:
 					records.append( { headers[ index ]: row[ index ] if index < len( row ) else ''
@@ -10838,7 +10032,6 @@ class CensusData( Fetcher ):
 		try:
 			throw_if( 'year', year )
 			throw_if( 'dataset', dataset )
-
 			self.mode = 'variables'
 			self.year = year
 			self.dataset = dataset
@@ -10850,25 +10043,23 @@ class CensusData( Fetcher ):
 				raise ValueError( 'dataset must contain valid Census dataset path segments.' )
 			self.url = f'{self.base_url}/{self.year}/{self.dataset}/variables.json'
 			self.params = { }
-			
 			# Census metadata does not require an API key.
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
 			self.payload = self.response.json( )
 			if not isinstance( self.payload, dict ) or self.payload.get( 'error' ):
 				raise ValueError( 'Census variables response must be a valid JSON object.' )
-			self.result = { 'mode': self.mode, 'url': self.url, 'params': { key: value for key, value in self.params.items( ) if key != 'key' },
+			self.result = { 'mode': self.mode, 'url': self.url,
+					'params': { key: value for key, value in self.params.items( ) if key != 'key' },
 					'data': self.payload, }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'CensusData'
-			exception.method = 'fetch_variables( self, year: str, dataset: str, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_variables( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -10904,16 +10095,12 @@ class CensusData( Fetcher ):
 			throw_if( 'year', year )
 			throw_if( 'dataset', dataset )
 			throw_if( 'fields', fields )
-			throw_if( 'geography_for', geography_for )
-
-			
 			self.mode = 'data'
 			self.year = year
 			self.dataset = dataset
 			self.geography_for = geography_for
 			self.geography_in = geography_in
 			self.predicates = self.parse_predicates( predicates )
-			throw_if( 'time', time )
 			self.timeout = time
 			if not re.fullmatch( r'\d{4}', self.year ):
 				raise ValueError( 'year must be a four-digit Census vintage.' )
@@ -10921,7 +10108,6 @@ class CensusData( Fetcher ):
 				raise ValueError( 'dataset must contain valid Census dataset path segments.' )
 			self.url = f'{self.base_url}/{self.year}/{self.dataset}'
 			self.params = { 'get': self.normalize_fields( fields ), 'for': self.geography_for, }
-			
 			if self.geography_in:
 				self.params[ 'in' ] = self.geography_in
 			
@@ -10935,18 +10121,19 @@ class CensusData( Fetcher ):
 				timeout=self.timeout )
 			self.response.raise_for_status( )
 			self.payload = self.response.json( )
-			if not isinstance( self.payload, list ) or not self.payload or not isinstance( self.payload[ 0 ], list ):
+			if not isinstance( self.payload, list ) or not self.payload \
+					or not isinstance( self.payload[ 0 ], list ):
 				raise ValueError( 'Census data response must be a table with a header row.' )
-			self.result = { 'mode': self.mode, 'url': self.url, 'params': { key: value for key, value in self.params.items( ) if key != 'key' },
+			self.result = { 'mode': self.mode, 'url': self.url,
+					'params': { key: value for key, value in self.params.items( ) if key != 'key' },
 					'data': self.shape_table( self.payload ), 'raw': self.payload, }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'CensusData'
-			exception.method = "fetch_data( self, year: str, dataset: str, fields: str, geography_for: str='', geography_in: str='', predicates: str='', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_data( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -10982,9 +10169,7 @@ class CensusData( Fetcher ):
 		"""
 		try:
 			throw_if( 'mode', mode )
-			
 			self.mode = mode
-			
 			if self.mode == 'variables':
 				return self.fetch_variables( year=year, dataset=dataset, time=time )
 			
@@ -10994,60 +10179,14 @@ class CensusData( Fetcher ):
 					time=time )
 			
 			raise ValueError( "Unsupported Census mode. Use 'variables' or 'data'." )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'CensusData'
-			exception.method = "fetch( self, mode: str='variables', year: str='2022', dataset: str='acs/acs5', fields: str='NAME,B01001_001E', geography_for: str='state:*', geography_in: str='', predicates: str='', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f"{description.strip( )} This function uses the "
-					                f"{tool.strip( )} service."),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'CensusData'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class Socrata( Fetcher ):
 	"""Socrata open-data portal adapter.
 
@@ -11166,15 +10305,12 @@ class Socrata( Fetcher ):
 		"""
 		try:
 			throw_if( 'domain', domain )
-			
 			value = domain.strip( )
 			value = value.replace( 'https://', '' ).replace( 'http://', '' ).strip( '/' )
-			
 			if not value or '.' not in value:
 				raise ValueError( 'domain must be a valid Socrata portal domain.' )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -11202,15 +10338,12 @@ class Socrata( Fetcher ):
 		"""
 		try:
 			throw_if( 'dataset_id', dataset_id )
-			
 			value = dataset_id.strip( )
 			value = value.replace( '.json', '' ).strip( '/' )
-			
 			if not value:
 				raise ValueError( 'dataset_id cannot be empty.' )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -11235,15 +10368,10 @@ class Socrata( Fetcher ):
 		    Error: Raised when the limit is missing or outside the range.
 		"""
 		try:
-			
-
 			throw_if( 'limit', limit )
-
 			if limit < 1 or limit > 50000:
 				raise ValueError( 'limit must be between 1 and 50000.' )
-			
 			return limit
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -11268,15 +10396,11 @@ class Socrata( Fetcher ):
 		    Error: Raised when the offset is missing or negative.
 		"""
 		try:
-			
-
 			throw_if( 'offset', offset )
-
 			if offset < 0:
 				raise ValueError( 'offset must be greater than or equal to 0.' )
 			
 			return offset
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -11306,17 +10430,14 @@ class Socrata( Fetcher ):
 		    Error: Raised when argument validation, retrieval, or response processing fails.
 		"""
 		try:
-
-			
+			throw_if( 'domain', domain )
+			throw_if( 'dataset_id' dataset_id )
 			self.mode = 'metadata'
 			self.domain = self.normalize_domain( domain )
 			self.dataset_id = self.normalize_dataset_id( dataset_id )
-			throw_if( 'time', time )
 			self.timeout = time
 			self.url = self.metadata_url.format( domain=self.domain, dataset=self.dataset_id )
 			self.params = { }
-			
-			
 			if self.api_key:
 				self.headers[ 'X-App-Token' ] = self.api_key
 			
@@ -11329,12 +10450,11 @@ class Socrata( Fetcher ):
 					'data': self.payload, }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Socrata'
-			exception.method = 'fetch_metadata( self, domain: str, dataset_id: str, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_metadata( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -11369,8 +10489,6 @@ class Socrata( Fetcher ):
 		    Error: Raised when argument validation, retrieval, or response processing fails.
 		"""
 		try:
-
-			
 			self.mode = 'rows'
 			self.domain = self.normalize_domain( domain )
 			self.dataset_id = self.normalize_dataset_id( dataset_id )
@@ -11380,10 +10498,7 @@ class Socrata( Fetcher ):
 			self.group_clause = group
 			self.limit_value = self.validate_limit( limit )
 			self.offset_value = self.validate_offset( offset )
-			throw_if( 'time', time )
 			self.timeout = time
-			
-			
 			self.url = self.base_url.format( domain=self.domain, dataset=self.dataset_id )
 			self.params = { '$limit': self.limit_value, '$offset': self.offset_value, }
 			
@@ -11405,7 +10520,6 @@ class Socrata( Fetcher ):
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			self.payload = self.response.json( )
 			self.result = { 'mode': self.mode, 'url': self.response.url, 'params': self.params,
 					'count': len( self.payload ) if isinstance( self.payload, list ) else 0,
@@ -11417,7 +10531,7 @@ class Socrata( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Socrata'
-			exception.method = "fetch_rows( self, domain: str, dataset_id: str, select: str='', where: str='', order: str='', group: str='', limit: int=25, offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_rows( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -11452,9 +10566,7 @@ class Socrata( Fetcher ):
 		"""
 		try:
 			throw_if( 'mode', mode )
-			
 			self.mode = mode
-			
 			if self.mode == 'metadata':
 				return self.fetch_metadata( domain=domain, dataset_id=dataset_id, time=time )
 			
@@ -11468,55 +10580,10 @@ class Socrata( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Socrata'
-			exception.method = "fetch( self, mode: str='rows', domain: str='data.cdc.gov', dataset_id: str='', select: str='', where: str='', order: str='', group: str='', limit: int=25, offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f"{description.strip( )} This function uses the "
-					                f"{tool.strip( )} service."),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'Socrata'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class HealthData( Fetcher ):
 	"""HealthData.gov Socrata-style dataset adapter.
 
@@ -11671,10 +10738,8 @@ class HealthData( Fetcher ):
 		"""
 		try:
 			throw_if( 'dataset_id', dataset_id )
-			
 			value = dataset_id.strip( )
 			value = value.replace( '.json', '' ).strip( '/' )
-			
 			if not value:
 				raise ValueError( 'dataset_id cannot be empty.' )
 			
@@ -11704,15 +10769,11 @@ class HealthData( Fetcher ):
 		    Error: Raised when the limit is missing or outside the range.
 		"""
 		try:
-			
-
 			throw_if( 'limit', limit )
-
 			if limit < 1 or limit > 50000:
 				raise ValueError( 'limit must be between 1 and 50000.' )
 			
 			return limit
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -11737,15 +10798,11 @@ class HealthData( Fetcher ):
 		    Error: Raised when the offset is missing or negative.
 		"""
 		try:
-			
-
 			throw_if( 'offset', offset )
-
 			if offset < 0:
 				raise ValueError( 'offset must be greater than or equal to 0.' )
 			
 			return offset
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -11775,8 +10832,6 @@ class HealthData( Fetcher ):
 		    Error: Raised when argument validation, retrieval, or response processing fails.
 		"""
 		try:
-
-			
 			self.mode = 'metadata'
 			self.domain = self.normalize_domain( domain )
 			self.dataset_id = self.normalize_dataset_id( dataset_id )
@@ -11784,26 +10839,22 @@ class HealthData( Fetcher ):
 			self.timeout = time
 			self.url = self.metadata_url.format( domain=self.domain, dataset=self.dataset_id )
 			self.params = { }
-			
-			
 			if self.api_key:
 				self.headers[ 'X-App-Token' ] = self.api_key
 			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			self.payload = self.response.json( )
 			self.result = { 'mode': self.mode, 'url': self.response.url, 'params': self.params,
 					'data': self.payload, }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'HealthData'
-			exception.method = 'fetch_metadata( self, domain: str, dataset_id: str, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_metadata( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -11837,8 +10888,6 @@ class HealthData( Fetcher ):
 		    Error: Raised when argument validation, retrieval, or response processing fails.
 		"""
 		try:
-
-			
 			self.mode = 'rows'
 			self.domain = self.normalize_domain( domain )
 			self.dataset_id = self.normalize_dataset_id( dataset_id )
@@ -11850,8 +10899,6 @@ class HealthData( Fetcher ):
 			self.offset_value = self.validate_offset( offset )
 			throw_if( 'time', time )
 			self.timeout = time
-			
-			
 			self.url = self.base_url.format( domain=self.domain, dataset=self.dataset_id )
 			self.params = { '$limit': self.limit_value, '$offset': self.offset_value, }
 			
@@ -11880,12 +10927,11 @@ class HealthData( Fetcher ):
 					'data': self.payload, }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'HealthData'
-			exception.method = "fetch_rows( self, domain: str, dataset_id: str, select: str='', where: str='', order: str='', group: str='', limit: int=25, offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_rows( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -11920,9 +10966,7 @@ class HealthData( Fetcher ):
 		"""
 		try:
 			throw_if( 'mode', mode )
-			
 			self.mode = mode
-			
 			if self.mode == 'metadata':
 				return self.fetch_metadata( domain=domain, dataset_id=dataset_id, time=time )
 			
@@ -11936,55 +10980,10 @@ class HealthData( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'HealthData'
-			exception.method = "fetch( self, mode: str='rows', domain: str='healthdata.gov', dataset_id: str='', select: str='', where: str='', order: str='', group: str='', limit: int=25, offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f"{description.strip( )} This function uses the "
-					                f"{tool.strip( )} service."),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'HealthData'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class GlobalHealthData( Fetcher ):
 	"""WHO Global Health Observatory retrieval adapter.
 
@@ -12083,9 +11082,7 @@ class GlobalHealthData( Fetcher ):
 		"""
 		try:
 			throw_if( 'query_path', query_path )
-			
 			value = query_path.strip( ).lstrip( '/' )
-			
 			if not value:
 				raise ValueError( "Argument 'query_path' cannot be empty!" )
 			
@@ -12096,7 +11093,6 @@ class GlobalHealthData( Fetcher ):
 				raise ValueError( 'query_path cannot contain parent-directory markers.' )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -12124,24 +11120,17 @@ class GlobalHealthData( Fetcher ):
 		    Error: Raised when argument validation, retrieval, or response processing fails.
 		"""
 		try:
-
-			
 			self.mode = 'indicator_registry'
-			throw_if( 'time', time )
 			self.timeout = time
 			self.url = f'{self.base_url}/indicator-metadata-registry'
 			self.params = { }
-			
-			
 			if self.api_key:
 				self.headers[ 'X-API-Key' ] = self.api_key
 			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			content_type = str( self.response.headers.get( 'Content-Type', '' ) ).lower( )
-			
 			if 'application/json' in content_type:
 				self.payload = self.response.json( )
 			else:
@@ -12151,12 +11140,11 @@ class GlobalHealthData( Fetcher ):
 					'data': self.payload, }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GlobalHealthData'
-			exception.method = 'fetch_indicator_registry( self, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_indicator_registry( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -12185,14 +11173,10 @@ class GlobalHealthData( Fetcher ):
 		try:
 			self.mode = 'athena'
 			self.query_path = self.normalize_query_path( query_path )
-			throw_if( 'fmt', fmt )
 			self.fmt = fmt
-			throw_if( 'time', time )
 			self.timeout = time
 			self.url = f'{self.athena_base_url}/{self.query_path}'
 			self.params = { }
-			
-			
 			if self.fmt:
 				self.params[ '$format' ] = self.fmt
 			
@@ -12202,9 +11186,7 @@ class GlobalHealthData( Fetcher ):
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			content_type = str( self.response.headers.get( 'Content-Type', '' ) ).lower( )
-			
 			if 'application/json' in content_type:
 				self.payload = self.response.json( )
 			else:
@@ -12214,12 +11196,11 @@ class GlobalHealthData( Fetcher ):
 					'data': self.payload, }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GlobalHealthData'
-			exception.method = "fetch_athena( self, query_path: str, fmt: str='json', time: int=20 ) -> (Dict[ str, Any ] | None)"
+			exception.method = "fetch_athena( self, **args ) -> (Dict[ str, Any ] | None)"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -12246,71 +11227,22 @@ class GlobalHealthData( Fetcher ):
 		"""
 		try:
 			throw_if( 'mode', mode )
-			
 			self.mode = mode
-			
 			if self.mode == 'indicator_registry':
 				return self.fetch_indicator_registry( time=time )
 			
 			if self.mode == 'athena':
 				return self.fetch_athena( query_path=query_path, fmt=fmt, time=time )
 			
-			raise ValueError( "Unsupported WHO Global Health mode. Use 'indicator_registry' or "
-			                  "'athena'." )
-		
+			raise ValueError( " Use 'indicator_registry' or 'athena'." )
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GlobalHealthData'
-			exception.method = "fetch( self, mode: str='indicator_registry', query_path: str='', fmt: str='json', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str,
-			parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f"{description.strip( )} This function uses the "
-					                f"{tool.strip( )} service."),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'GlobalHealthData'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class UnitedNations( Fetcher ):
 	"""UNdata download-handler retrieval adapter.
 
@@ -12398,9 +11330,7 @@ class UnitedNations( Fetcher ):
 		"""
 		try:
 			throw_if( 'query_path', query_path )
-			
 			value = query_path.strip( ).lstrip( '/' )
-			
 			if not value:
 				raise ValueError( 'query_path cannot be empty.' )
 			
@@ -12411,7 +11341,6 @@ class UnitedNations( Fetcher ):
 				raise ValueError( 'query_path cannot contain parent-directory markers.' )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -12438,21 +11367,14 @@ class UnitedNations( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
-
-			
 			self.mode = 'datasets'
-			throw_if( 'time', time )
 			self.timeout = time
 			self.url = self.catalog_url
 			self.params = { }
-			
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			content_type = str( self.response.headers.get( 'Content-Type', '' ) ).lower( )
-			
 			if 'application/json' in content_type or 'text/json' in content_type:
 				self.payload = self.response.json( )
 			else:
@@ -12462,7 +11384,6 @@ class UnitedNations( Fetcher ):
 					'data': self.payload }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -12495,17 +11416,12 @@ class UnitedNations( Fetcher ):
 			self.query_path = self.normalize_query_path( query_path )
 			throw_if( 'time', time )
 			self.timeout = time
-			
-			
 			self.url = f'{self.base_url}/{self.query_path}'
 			self.params = { }
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			content_type = str( self.response.headers.get( 'Content-Type', '' ) ).lower( )
-			
 			if 'application/json' in content_type or 'text/json' in content_type:
 				self.payload = self.response.json( )
 			else:
@@ -12515,12 +11431,11 @@ class UnitedNations( Fetcher ):
 					'data': self.payload }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'UnitedNations'
-			exception.method = 'fetch_sdmx_query( self, query_path: str, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_sdmx_query( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -12547,9 +11462,7 @@ class UnitedNations( Fetcher ):
 		"""
 		try:
 			throw_if( 'mode', mode )
-			
 			self.mode = mode
-			
 			if self.mode == 'datasets':
 				return self.fetch_datasets( time=time )
 			
@@ -12557,60 +11470,14 @@ class UnitedNations( Fetcher ):
 				return self.fetch_sdmx_query( query_path=query_path, time=time )
 			
 			raise ValueError( "Unsupported United Nations mode. Use 'datasets' or 'sdmx_query'." )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'UnitedNations'
-			exception.method = "fetch( self, mode: str='datasets', query_path: str='', time: int=20 ) -> (Dict[ str, Any ] | None)"
+			exception.method = "fetch( self, **args) -> (Dict[ str, Any ] | None)"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str,
-			parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f"{description.strip( )} This function uses the "
-					                f"{tool.strip( )} service."),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'UnitedNations'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class WorldPopulation( Fetcher ):
 	"""WorldPop REST catalog and raster metadata adapter.
 
@@ -12708,9 +11575,7 @@ class WorldPopulation( Fetcher ):
 		"""
 		try:
 			throw_if( 'asset_path', asset_path )
-			
 			value = asset_path.strip( ).lstrip( '/' )
-			
 			if not value:
 				raise ValueError( "Argument 'asset_path' cannot be empty!" )
 			
@@ -12721,7 +11586,6 @@ class WorldPopulation( Fetcher ):
 				raise ValueError( 'asset_path cannot contain parent-directory markers.' )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -12747,15 +11611,11 @@ class WorldPopulation( Fetcher ):
 		        constraints.
 		"""
 		try:
-			
-
 			throw_if( 'page', page )
-
 			if page < 1:
 				raise ValueError( 'page must be greater than or equal to 1.' )
 			
 			return page
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -12781,15 +11641,11 @@ class WorldPopulation( Fetcher ):
 		        constraints.
 		"""
 		try:
-			
-
 			throw_if( 'page_size', page_size )
-
 			if page_size < 1 or page_size > 500:
 				raise ValueError( 'page_size must be between 1 and 500.' )
 			
 			return page_size
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -12816,21 +11672,14 @@ class WorldPopulation( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
-
-			
 			self.mode = 'catalog'
-			throw_if( 'time', time )
 			self.timeout = time
 			self.url = self.base_url
 			self.params = { }
-			
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			content_type = str( self.response.headers.get( 'Content-Type', '' ) ).lower( )
-			
 			if 'application/json' in content_type:
 				self.payload = self.response.json( )
 			else:
@@ -12840,7 +11689,6 @@ class WorldPopulation( Fetcher ):
 					'data': self.payload }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -12872,9 +11720,6 @@ class WorldPopulation( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'query', query )
-
-			
 			self.mode = 'search'
 			self.query_text = query
 			self.page = self.validate_page( page )
@@ -12883,29 +11728,22 @@ class WorldPopulation( Fetcher ):
 			self.timeout = time
 			self.url = f'{self.base_url}/search'
 			self.params = { 'q': self.query_text, 'page': self.page, 'page_size': self.page_size }
-			
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			content_type = str( self.response.headers.get( 'Content-Type', '' ) ).lower( )
-			
 			if 'application/json' in content_type:
 				self.payload = self.response.json( )
 			else:
 				self.payload = { 'text': self.response.text }
-			
 			self.result = { 'mode': self.mode, 'url': self.response.url, 'params': self.params,
 					'data': self.payload }
-			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'WorldPopulation'
-			exception.method = "search_catalog( self, query: str='', page: int=1, page_size: int=25, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "search_catalog( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -12935,14 +11773,10 @@ class WorldPopulation( Fetcher ):
 			self.timeout = time
 			self.url = f'{self.base_url}/{self.asset_path}'
 			self.params = { }
-			
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			content_type = str( self.response.headers.get( 'Content-Type', '' ) ).lower( )
-			
 			if 'application/json' in content_type:
 				self.payload = self.response.json( )
 			else:
@@ -12950,14 +11784,12 @@ class WorldPopulation( Fetcher ):
 			
 			self.result = { 'mode': self.mode, 'url': self.response.url, 'params': self.params,
 					'data': self.payload }
-			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'WorldPopulation'
-			exception.method = 'fetch_raster_metadata( self, asset_path: str, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_raster_metadata( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -12986,7 +11818,6 @@ class WorldPopulation( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'mode', mode )
 			self.mode = mode
 			if self.mode == 'catalog':
 				return self.fetch_catalog( time=time )
@@ -12998,62 +11829,15 @@ class WorldPopulation( Fetcher ):
 			if self.mode == 'raster_metadata':
 				return self.fetch_raster_metadata( asset_path=asset_path, time=time )
 			
-			raise ValueError( "Unsupported World Population mode. Use 'catalog', 'search', "
-			                  "or 'raster_metadata'." )
-		
+			raise ValueError( "Use 'catalog', 'search', or 'raster_metadata'." )
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'WorldPopulation'
-			exception.method = "fetch( self, mode: str='catalog', query: str='', asset_path: str='', page: int=1, page_size: int=25, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f"{description.strip( )} This function uses the "
-					                f"{tool.strip( )} service."),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'WorldPopulation'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class Wonder( Fetcher ):
 	"""CDC WONDER XML request adapter.
 
@@ -13141,16 +11925,13 @@ class Wonder( Fetcher ):
 		"""
 		try:
 			throw_if( 'dataset_id', dataset_id )
-			
 			value = dataset_id
-			
 			if not re.fullmatch( r'D\d{1,4}', value ):
 				raise ValueError( 'CDC WONDER Dataset ID must use the format D followed by '
 				                  'digits, '
 				                  'such as D76.' )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -13273,35 +12054,28 @@ class Wonder( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
+			throw_if( 'dataset_id', dataset_id )
 			throw_if( 'request_xml', request_xml )
-
-			
 			self.mode = 'query_xml'
 			self.dataset_id = self.normalize_dataset_id( dataset_id )
 			self.request_xml = request_xml
-			throw_if( 'time', time )
 			self.timeout = time
 			self.url = f'{self.base_url}/{self.dataset_id}'
-			self.params = { 'request_xml': self.request_xml,
-					'accept_datause_restrictions': 'true', }
-			
-			
+			self.params = { 'request_xml': self.request_xml, 'accept_datause_restrictions': 'true'}
 			self.response = requests.post( url=self.url, data=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			self.payload = { 'xml': self.response.text, }
 			self.result = { 'mode': self.mode, 'url': self.url,
 					'params': { 'dataset_id': self.dataset_id,
 							'accept_datause_restrictions': 'true', }, 'data': self.payload, }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Wonder'
-			exception.method = 'submit_query( self, dataset_id: str, request_xml: str, time: int=20 ) -> (Dict[ str, Any ] | None)'
+			exception.method = 'submit_query( self, **args ) -> (Dict[ str, Any ] | None)'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -13328,10 +12102,7 @@ class Wonder( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'mode', mode )
-			
 			self.mode = mode
-			
 			if self.mode == 'metadata_template':
 				return self.fetch_template( dataset_id=dataset_id )
 			
@@ -13339,65 +12110,15 @@ class Wonder( Fetcher ):
 				return self.submit_query( dataset_id=dataset_id, request_xml=request_xml,
 					time=time )
 			
-			raise ValueError( "Unsupported CDC WONDER mode. Use 'metadata_template' or "
-			                  "'query_xml'." )
-		
+			raise ValueError( "Use 'metadata_template' or 'query_xml'." )
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Wonder'
-			exception.method = "fetch( self, mode: str='metadata_template', dataset_id: str='D76', request_xml: str = '', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'Wonder'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class USGSEarthquakes( Fetcher ):
 	"""USGS earthquake GeoJSON feed and event search adapter.
 
@@ -13521,7 +12242,6 @@ class USGSEarthquakes( Fetcher ):
 		"""
 		try:
 			throw_if( 'feed', feed )
-			
 			value = feed
 			allowed = { 'all_hour.geojson', 'all_day.geojson', 'all_week.geojson',
 					'all_month.geojson', 'significant_hour.geojson', 'significant_day.geojson',
@@ -13534,7 +12254,6 @@ class USGSEarthquakes( Fetcher ):
 				raise ValueError( f'Unsupported USGS earthquake feed: {value}' )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -13560,15 +12279,11 @@ class USGSEarthquakes( Fetcher ):
 		        constraints.
 		"""
 		try:
-			
-
 			throw_if( 'limit', limit )
-
 			if limit < 1 or limit > 20000:
 				raise ValueError( 'limit must be between 1 and 20000.' )
 			
 			return limit
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -13596,7 +12311,6 @@ class USGSEarthquakes( Fetcher ):
 		try:
 			throw_if( 'name', name )
 			throw_if( name, value )
-			
 			number = value
 			if not math.isfinite( number ):
 				raise ValueError( 'validate_magnitude must be finite.' )
@@ -13604,7 +12318,6 @@ class USGSEarthquakes( Fetcher ):
 				raise ValueError( f'{name} must be between 0.0 and 10.0.' )
 			
 			return number
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -13631,16 +12344,13 @@ class USGSEarthquakes( Fetcher ):
 		"""
 		try:
 			throw_if( 'order_by', order_by )
-			
 			value = order_by
 			allowed = { 'time', 'time-asc', 'magnitude', 'magnitude-asc' }
-			
 			if value not in allowed:
 				raise ValueError( "order_by must be 'time', 'time-asc', 'magnitude', or "
 				                  "'magnitude-asc'." )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -13667,7 +12377,6 @@ class USGSEarthquakes( Fetcher ):
 		"""
 		try:
 			throw_if( 'latitude', latitude )
-			
 			value = latitude
 			if not math.isfinite( value ):
 				raise ValueError( 'validate_latitude must be finite.' )
@@ -13675,7 +12384,6 @@ class USGSEarthquakes( Fetcher ):
 				raise ValueError( 'latitude must be between -90 and 90.' )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -13702,7 +12410,6 @@ class USGSEarthquakes( Fetcher ):
 		"""
 		try:
 			throw_if( 'longitude', longitude )
-			
 			value = longitude
 			if not math.isfinite( value ):
 				raise ValueError( 'validate_longitude must be finite.' )
@@ -13710,7 +12417,6 @@ class USGSEarthquakes( Fetcher ):
 				raise ValueError( 'longitude must be between -180 and 180.' )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -13737,7 +12443,6 @@ class USGSEarthquakes( Fetcher ):
 		"""
 		try:
 			throw_if( 'max_radius_km', radius )
-			
 			value = radius
 			if not math.isfinite( value ):
 				raise ValueError( 'validate_radius must be finite.' )
@@ -13745,7 +12450,6 @@ class USGSEarthquakes( Fetcher ):
 				raise ValueError( 'max_radius_km must be between 0.0 and 20001.6.' )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -13773,7 +12477,6 @@ class USGSEarthquakes( Fetcher ):
 		try:
 			throw_if( 'date', value )
 			return value.strip( )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -13799,8 +12502,7 @@ class USGSEarthquakes( Fetcher ):
 			if value is None:
 				return ''
 			
-			return dt.datetime.fromtimestamp( float( value ) / 1000.0, tz=dt.timezone.utc
-			).isoformat( )
+			return dt.datetime.fromtimestamp( float( value )/1000.0, tz=dt.timezone.utc).isoformat( )
 		
 		except Exception:
 			return ''
@@ -13824,18 +12526,15 @@ class USGSEarthquakes( Fetcher ):
 		"""
 		try:
 			rows: List[ Dict[ str, Any ] ] = [ ]
-			
 			for feature in features or [ ]:
 				properties = feature.get( 'properties', { } ) or { }
 				geometry = feature.get( 'geometry', { } ) or { }
 				coordinates = geometry.get( 'coordinates', [ ] ) or [ ]
-				
 				longitude = coordinates[ 0 ] if len( coordinates ) > 0 else None
 				latitude = coordinates[ 1 ] if len( coordinates ) > 1 else None
 				depth = coordinates[ 2 ] if len( coordinates ) > 2 else None
 				event_time = self.epoch_millis_to_iso( properties.get( 'time' ) )
 				updated_time = self.epoch_millis_to_iso( properties.get( 'updated' ) )
-				
 				rows.append( { 'Id': feature.get( 'id', '' ),
 						'Magnitude': properties.get( 'mag', None ),
 						'Place': properties.get( 'place', '' ), 'Time': event_time,
@@ -13848,12 +12547,11 @@ class USGSEarthquakes( Fetcher ):
 						'URL': properties.get( 'url', '' ) } )
 			
 			return rows
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSEarthquakes'
-			exception.method = 'shape_feature_rows( self, features: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]'
+			exception.method = 'shape_feature_rows( self, **args] ) -> List[ Dict[ str, Any ] ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -13879,10 +12577,8 @@ class USGSEarthquakes( Fetcher ):
 			max_magnitude = None
 			strongest_place = ''
 			most_recent = ''
-			
 			for row in rows or [ ]:
 				magnitude = row.get( 'Magnitude', None )
-				
 				if magnitude is not None:
 					try:
 						if max_magnitude is None or float( magnitude ) > float( max_magnitude ):
@@ -13901,7 +12597,7 @@ class USGSEarthquakes( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSEarthquakes'
-			exception.method = 'summarize_features( self, rows: List[ Dict[ str, Any ] ] ) -> Dict[ str, Any ]'
+			exception.method = 'summarize_features( self, **args ) -> Dict[ str, Any ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -13923,7 +12619,6 @@ class USGSEarthquakes( Fetcher ):
 			metadata = self.payload.get( 'metadata', { } ) or { }
 			features = self.payload.get( 'features', [ ] ) or [ ]
 			rows = self.shape_feature_rows( features )
-			
 			self.result = { 'mode': self.mode, 'feed': self.feed if self.mode == 'feed' else '',
 					'url': self.url, 'params': self.params, 'title': metadata.get( 'title', '' ),
 					'generated': metadata.get( 'generated', None ),
@@ -13932,7 +12627,6 @@ class USGSEarthquakes( Fetcher ):
 					'summary': self.summarize_features( rows ), 'rows': rows, 'raw': self.payload }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -13961,20 +12655,15 @@ class USGSEarthquakes( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
-
-			
 			self.mode = 'feed'
 			self.feed = self.validate_feed( feed )
 			throw_if( 'time', time )
 			self.timeout = time
 			self.params = { }
 			self.url = f'{self.feed_url}/{self.feed}'
-			
-			
 			self.response = requests.get( url=self.url, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			self.payload = self.response.json( )
 			if not isinstance( self.payload, dict ) or self.payload.get( 'error' ):
 				raise ValueError( 'USGS earthquake response must be a successful GeoJSON object.' )
@@ -13982,12 +12671,11 @@ class USGSEarthquakes( Fetcher ):
 				raise ValueError( 'USGS earthquake response requires a features array.' )
 			
 			return self.package_response( )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSEarthquakes'
-			exception.method = "fetch_feed( self, feed: str='all_day.geojson', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_feed( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -14028,9 +12716,8 @@ class USGSEarthquakes( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'event_type', event_type )
-
-			
+			throw_if( 'start_date', start_date )
+			throw_if( 'end_date', end_date )
 			self.mode = 'search'
 			self.feed = ''
 			self.start_date = self.to_iso_date( start_date )
@@ -14052,22 +12739,18 @@ class USGSEarthquakes( Fetcher ):
 			self.limit = self.validate_limit( limit )
 			self.order_by = self.validate_order_by( order_by )
 			self.event_type = event_type
-			throw_if( 'time', time )
 			self.timeout = time
 			self.url = self.search_url
-			
 			if self.min_magnitude > self.max_magnitude:
 				raise ValueError( 'min_magnitude must be less than or equal to max_magnitude.' )
-			
-			
+		
 			self.params = { 'format': 'geojson', 'starttime': self.start_date,
 					'endtime': self.end_date, 'minmagnitude': self.min_magnitude,
 					'maxmagnitude': self.max_magnitude, 'limit': self.limit,
 					'orderby': self.order_by, 'eventtype': self.event_type }
 			
 			if (latitude is None) != (longitude is None):
-				raise ValueError( 'latitude and longitude must both be supplied for radial '
-				                  'search.' )
+				raise ValueError( 'latitude and longitude must both be supplied for radial search.' )
 			
 			if latitude is not None and longitude is not None:
 				self.latitude = self.validate_latitude( latitude )
@@ -14098,7 +12781,7 @@ class USGSEarthquakes( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSEarthquakes'
-			exception.method = "fetch_search( self, start_date: str, end_date: str, min_magnitude: float=1.0, max_magnitude: float=10.0, limit: int=25, order_by: str='time', event_type: str = 'earthquake', latitude: float | None = None, longitude: float | None = None, max_radius_km: float | None = None, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_search( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -14143,10 +12826,7 @@ class USGSEarthquakes( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'mode', mode )
-			
 			self.mode = mode
-			
 			if self.mode == 'feed':
 				return self.fetch_feed( feed=feed, time=time )
 			
@@ -14157,63 +12837,14 @@ class USGSEarthquakes( Fetcher ):
 					longitude=longitude, max_radius_km=max_radius_km, time=time )
 			
 			raise ValueError( "Unsupported USGS Earthquakes mode. Use 'feed' or 'search'." )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSEarthquakes'
-			exception.method = "fetch( self, mode: str='feed', feed: str='all_day.geojson', start_date: str='', end_date: str='', min_magnitude: float=1.0, max_magnitude: float=10.0, limit: int=25, order_by: str='time', event_type: str='earthquake', latitude: float | None = None, longitude: float | None = None, max_radius_km: float | None = None, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'USGSEarthquakes'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class USGSWaterData( Fetcher ):
 	"""USGS Water Data OGC API retrieval adapter.
 
@@ -14365,15 +12996,11 @@ class USGSWaterData( Fetcher ):
 		        constraints.
 		"""
 		try:
-			
-
 			throw_if( 'limit', limit )
-
 			if limit < 1 or limit > 10000:
 				raise ValueError( 'limit must be between 1 and 10000.' )
 			
 			return limit
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -14400,12 +13027,10 @@ class USGSWaterData( Fetcher ):
 		"""
 		try:
 			value = parameter_code
-			
 			if value and not re.fullmatch( r'\d{5}', value ):
 				raise ValueError( 'parameter_code must be a 5-digit USGS parameter code.' )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -14434,7 +13059,6 @@ class USGSWaterData( Fetcher ):
 		try:
 			if payload is None:
 				return [ ]
-			
 			if isinstance( payload, list ):
 				return [ item for item in payload if isinstance( item, dict ) ]
 			
@@ -14449,7 +13073,6 @@ class USGSWaterData( Fetcher ):
 					return [ item for item in value if isinstance( item, dict ) ]
 			
 			return [ payload ]
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -14479,12 +13102,10 @@ class USGSWaterData( Fetcher ):
 		"""
 		try:
 			rows: List[ Dict[ str, Any ] ] = [ ]
-			
 			for item in records or [ ]:
 				properties = item.get( 'properties', { } ) or item
 				geometry = item.get( 'geometry', { } ) or { }
 				coordinates = geometry.get( 'coordinates', [ ] ) or [ ]
-				
 				longitude = coordinates[ 0 ] if len( coordinates ) > 0 else (
 						properties.get( 'longitude', None ) or properties.get( 'dec_long_va',
 					None ))
@@ -14510,12 +13131,11 @@ class USGSWaterData( Fetcher ):
 						'Latitude': latitude, 'Longitude': longitude } )
 			
 			return rows
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSWaterData'
-			exception.method = 'shape_monitoring_locations( self, records: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]'
+			exception.method = 'shape_monitoring_locations( self, **args ) -> List[ Dict[ str, Any ] ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -14539,10 +13159,8 @@ class USGSWaterData( Fetcher ):
 		"""
 		try:
 			rows: List[ Dict[ str, Any ] ] = [ ]
-			
 			for item in records or [ ]:
 				properties = item.get( 'properties', { } ) or item
-				
 				rows.append( { 'Monitoring Location ID': (
 						properties.get( 'monitoring_location_id', None ) or properties.get(
 					'monitoringLocationIdentifier', None ) or properties.get( 'site_no', '' )),
@@ -14575,7 +13193,7 @@ class USGSWaterData( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSWaterData'
-			exception.method = 'shape_time_series_metadata( self, records: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]'
+			exception.method = 'shape_time_series_metadata( self, **args) -> List[ Dict[ str, Any ] ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -14598,10 +13216,8 @@ class USGSWaterData( Fetcher ):
 		"""
 		try:
 			rows: List[ Dict[ str, Any ] ] = [ ]
-			
 			for item in records or [ ]:
 				properties = item.get( 'properties', { } ) or item
-				
 				rows.append( { 'Monitoring Location ID': (
 						properties.get( 'monitoring_location_id', None ) or properties.get(
 					'monitoringLocationIdentifier', None ) or properties.get( 'site_no', '' )),
@@ -14632,12 +13248,11 @@ class USGSWaterData( Fetcher ):
 							'approvalStatus', '' )) } )
 			
 			return rows
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSWaterData'
-			exception.method = 'shape_latest_values( self, records: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]'
+			exception.method = 'shape_latest_values( self, **args ) -> List[ Dict[ str, Any ] ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -14663,7 +13278,6 @@ class USGSWaterData( Fetcher ):
 			first_parameter = ''
 			first_value = ''
 			first_time = ''
-			
 			if rows:
 				first_location = str( rows[ 0 ].get( 'Name', '' ) or rows[
 					0 ].get( 'Monitoring Location ID', '' ) or '' )
@@ -14705,7 +13319,6 @@ class USGSWaterData( Fetcher ):
 					'summary': self.summarize_rows( rows ), 'rows': rows, 'raw': self.payload }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -14714,7 +13327,8 @@ class USGSWaterData( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def request( self, collection: str, params: Dict[ str, Any ], time: int=20 ) -> (Dict[ str, Any ] | None):
+	def request( self, collection: str, params: Dict[ str, Any ],
+			time: int=20 ) -> (Dict[ str, Any ] | None):
 		"""Execute a collection items request.
 
 		Purpose:
@@ -14737,8 +13351,6 @@ class USGSWaterData( Fetcher ):
 		try:
 			throw_if( 'collection', collection )
 			throw_if( 'params', params )
-
-			
 			if not isinstance( params, dict ):
 				raise ValueError( 'params must be a dictionary.' )
 			self.collection = self.validate_collection( collection )
@@ -14746,8 +13358,6 @@ class USGSWaterData( Fetcher ):
 			self.timeout = time
 			self.url = f'{self.base_url}/{self.collection}/items'
 			self.params = { }
-			
-			
 			for key, value in params.items( ):
 				if value is None:
 					continue
@@ -14767,18 +13377,18 @@ class USGSWaterData( Fetcher ):
 			if not isinstance( self.payload, dict ):
 				raise ValueError( 'USGS Water Data response must be a JSON object.' )
 			if self.payload.get( 'error' ) or self.payload.get( 'type' ) == 'https://www.opengis.net/def/exceptions/ogcapi-features-1/1.0':
-				raise ValueError( str( self.payload.get( 'detail', self.payload.get( 'error', 'USGS Water Data API request failed.' ) ) ) )
+				raise ValueError( str( self.payload.get( 'detail', self.payload.get(
+					'error', 'USGS Water Data API request failed.' ) ) ) )
 			if isinstance( self.payload.get( 'status' ), int ) and self.payload[ 'status' ] >= 400:
 				raise ValueError( 'USGS Water Data API returned an error status.' )
 			self.result = { 'url': self.url, 'params': self.params, 'raw': self.payload }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSWaterData'
-			exception.method = 'request( self, collection: str, params: Dict[ str, Any ], time: int=20 ) -> (Dict[ str, Any ] | None)'
+			exception.method = 'request( self, **args ) -> (Dict[ str, Any ] | None)'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -14808,18 +13418,13 @@ class USGSWaterData( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'limit', limit )
-
-			
 			self.mode = 'monitoring-locations'
 			self.monitoring_location_id = monitoring_location_id
 			self.state_code = state_code
 			self.county_code = county_code
 			self.site_type = site_type
 			self.limit = self.validate_limit( limit )
-			throw_if( 'time', time )
 			self.timeout = time
-			
 			self.request( collection='monitoring-locations', params={
 					'monitoring_location_id': self.monitoring_location_id,
 					'state_code': self.state_code, 'county_code': self.county_code,
@@ -14827,14 +13432,12 @@ class USGSWaterData( Fetcher ):
 			
 			records = self.coalesce_records( self.payload )
 			rows = self.shape_monitoring_locations( records )
-			
 			return self.package_response( rows )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSWaterData'
-			exception.method = "fetch_monitoring_locations( self, monitoring_location_id: str='', state_code: str='', county_code: str='', site_type: str='', limit: int=25, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_monitoring_locations( self, *args ) -> Dict[ str, Any ]"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -14865,15 +13468,11 @@ class USGSWaterData( Fetcher ):
 		try:
 			throw_if( 'monitoring_location_id', monitoring_location_id )
 			throw_if( 'limit', limit )
-
-			
 			self.mode = 'time-series-metadata'
 			self.monitoring_location_id = monitoring_location_id
 			self.parameter_code = self.validate_parameter_code( parameter_code )
 			self.limit = self.validate_limit( limit )
-			throw_if( 'time', time )
 			self.timeout = time
-			
 			self.request( collection='time-series-metadata', params={
 					'monitoring_location_id': self.monitoring_location_id,
 					'parameter_code': self.parameter_code,
@@ -14881,14 +13480,12 @@ class USGSWaterData( Fetcher ):
 			
 			records = self.coalesce_records( self.payload )
 			rows = self.shape_time_series_metadata( records )
-			
 			return self.package_response( rows )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSWaterData'
-			exception.method = "fetch_time_series_metadata( self, monitoring_location_id: str='', parameter_code: str = '', limit: int=25, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_time_series_metadata( self, **args ) -> Dict[ str, Any ]"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -14917,17 +13514,11 @@ class USGSWaterData( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'monitoring_location_id', monitoring_location_id )
-			throw_if( 'limit', limit )
-
-			
 			self.mode = 'latest-continuous'
 			self.monitoring_location_id = monitoring_location_id
 			self.parameter_code = self.validate_parameter_code( parameter_code )
 			self.limit = self.validate_limit( limit )
-			throw_if( 'time', time )
 			self.timeout = time
-			
 			self.request( collection='latest-continuous', params={
 					'monitoring_location_id': self.monitoring_location_id,
 					'parameter_code': self.parameter_code,
@@ -14935,14 +13526,12 @@ class USGSWaterData( Fetcher ):
 			
 			records = self.coalesce_records( self.payload )
 			rows = self.shape_latest_values( records )
-			
 			return self.package_response( rows )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSWaterData'
-			exception.method = "fetch_latest_continuous( self, monitoring_location_id: str='', parameter_code: str='', limit: int=25, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_latest_continuous( self, **argss ) -> Dict[ str, Any ]"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -14970,17 +13559,11 @@ class USGSWaterData( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'monitoring_location_id', monitoring_location_id )
-			throw_if( 'limit', limit )
-
-			
 			self.mode = 'latest-daily'
 			self.monitoring_location_id = monitoring_location_id
 			self.parameter_code = self.validate_parameter_code( parameter_code )
 			self.limit = self.validate_limit( limit )
-			throw_if( 'time', time )
 			self.timeout = time
-			
 			self.request( collection='latest-daily', params={
 					'monitoring_location_id': self.monitoring_location_id,
 					'parameter_code': self.parameter_code,
@@ -14988,14 +13571,12 @@ class USGSWaterData( Fetcher ):
 			
 			records = self.coalesce_records( self.payload )
 			rows = self.shape_latest_values( records )
-			
 			return self.package_response( rows )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSWaterData'
-			exception.method = "fetch_latest_daily( self, monitoring_location_id: str='', parameter_code: str='', limit: int=25, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_latest_daily( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -15030,9 +13611,7 @@ class USGSWaterData( Fetcher ):
 		"""
 		try:
 			throw_if( 'mode', mode )
-			
 			self.mode = mode
-			
 			if self.mode == 'monitoring-locations':
 				return self.fetch_monitoring_locations(
 					monitoring_location_id=monitoring_location_id, state_code=state_code,
@@ -15059,58 +13638,10 @@ class USGSWaterData( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSWaterData'
-			exception.method = "fetch( self, mode: str='monitoring-locations', monitoring_location_id: str='', state_code: str='', county_code: str='', site_type: str='', parameter_code: str = '', limit: int=25, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'USGSWaterData'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class USGSTheNationalMap( Fetcher ):
 	"""USGS The National Map TNMAccess adapter.
 
@@ -15764,54 +14295,6 @@ class USGSTheNationalMap( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'USGSTheNationalMap'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class USGSScienceBase( Fetcher ):
 	"""USGS ScienceBase catalog retrieval adapter.
 
@@ -16389,53 +14872,6 @@ class USGSScienceBase( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'USGSScienceBase'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class AirNow( Fetcher ):
 	"""AirNow observation and forecast retrieval adapter.
 
@@ -16546,10 +14982,7 @@ class AirNow( Fetcher ):
 		"""
 		try:
 			throw_if( 'endpoint', endpoint )
-
-			
 			self.endpoint = endpoint.strip( )
-			throw_if( 'time', time )
 			if type( time ) is not int or time < 1:
 				raise ValueError( 'time must be a positive integer.' )
 			self.timeout = time
@@ -16557,7 +14990,6 @@ class AirNow( Fetcher ):
 				raise ValueError( 'params must be a dictionary.' )
 			self.url = f'{self.base_url}/{self.endpoint}'
 			self.params = { }
-			
 			for key, value in (params or { }).items( ):
 				if value is None:
 					continue
@@ -16566,26 +14998,26 @@ class AirNow( Fetcher ):
 					continue
 				
 				self.params[ key ] = value
-			
 			self.params[ 'format' ] = 'application/json'
 			self.params[ 'API_KEY' ] = self.api_key
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			
 			self.response.raise_for_status( )
 			self.payload = self.response.json( )
-			if not isinstance( self.payload, list ) or any( not isinstance( item, dict ) for item in self.payload ):
+			if not isinstance( self.payload, list ) or \
+					any( not isinstance( item, dict ) for item in self.payload ):
 				raise ValueError( 'AirNow returned an invalid observation or forecast payload.' )
-			self.result = { 'url': self.url, 'params': { key: value for key, value in self.params.items( ) if key != 'API_KEY' }, 'raw': self.payload }
+			self.result = { 'url': self.url,
+					'params': { key: value for key, value in self.params.items( ) if key != 'API_KEY' },
+					'raw': self.payload }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'AirNow'
-			exception.method = 'request( self, endpoint: str, params: Optional[ Dict[ str, Any ] ]=None, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'request( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -16607,11 +15039,9 @@ class AirNow( Fetcher ):
 		"""
 		try:
 			rows: List[ Dict[ str, Any ] ] = [ ]
-			
 			for item in records or [ ]:
 				category = item.get( 'Category', { } ) or { }
 				category_name = category.get( 'Name', '' ) if isinstance( category, dict ) else ''
-				
 				rows.append( { 'Date Observed': item.get( 'DateObserved', '' ),
 						'Hour Observed': item.get( 'HourObserved', '' ),
 						'Local Time Zone': item.get( 'LocalTimeZone', '' ),
@@ -16625,12 +15055,11 @@ class AirNow( Fetcher ):
 						'Discussion': item.get( 'Discussion', '' ) } )
 			
 			return rows
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'AirNow'
-			exception.method = 'shape_rows( self, records: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]'
+			exception.method = 'shape_rows( self, **args ) -> List[ Dict[ str, Any ] ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -16656,7 +15085,6 @@ class AirNow( Fetcher ):
 			dominant_parameter = ''
 			top_category = ''
 			reporting_area = ''
-			
 			for row in rows or [ ]:
 				if not reporting_area and row.get( 'Reporting Area', '' ):
 					reporting_area = str( row.get( 'Reporting Area', '' ) )
@@ -16680,7 +15108,7 @@ class AirNow( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'AirNow'
-			exception.method = 'summarize_rows( self, rows: List[ Dict[ str, Any ] ] ) -> Dict[ str, Any ]'
+			exception.method = 'summarize_rows( self, **args ) -> Dict[ str, Any ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -16702,13 +15130,11 @@ class AirNow( Fetcher ):
 			records = self.result.get( 'raw', [ ] ) if isinstance( self.result, dict ) else [ ]
 			records = records or [ ]
 			rows = self.shape_rows( records )
-			
 			self.result = { 'mode': self.mode, 'url': self.url,
 					'params': { key: value for key, value in self.params.items( ) if key != 'API_KEY' },
 					'summary': self.summarize_rows( rows ), 'rows': rows, 'raw': records }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -16741,34 +15167,28 @@ class AirNow( Fetcher ):
 		"""
 		try:
 			throw_if( 'zip_code', zip_code )
-			throw_if( 'distance', distance )
-
-			
 			self.mode = 'current-zip'
 			self.zip_code = zip_code.strip( )
 			if not re.fullmatch( r'\d{5}', self.zip_code ):
 				raise ValueError( 'zip_code must contain exactly five digits.' )
 			self.distance = distance
 			if type( self.distance ) is not int or self.distance < 1:
-				raise ValueError( 'distance must be a positive integer.' )
-			throw_if( 'time', time )
+				raise ValueError( 'distance must be a positive integer.'
 			self.timeout = time
-			
 			self.request( endpoint='observation/zipCode/current/', params={
 					'zipCode': self.zip_code, 'distance': self.distance }, time=self.timeout )
 			
 			return self.package_response( )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'AirNow'
-			exception.method = 'fetch_current_zip( self, zip_code: str, distance: int=25, time: int=20 ) -> (Dict[ str, Any ] | None)'
+			exception.method = 'fetch_current_zip( self, **args ) -> (Dict[ str, Any ] | None)'
 			Logger( ).write( exception )
 			raise exception
 	
-	def fetch_current_latlon( self, latitude: float, longitude: float, distance: int=25,
-			time: int=20 ) -> Dict[ str, Any ] | None:
+	def fetch_current_latlon( self, latitude: float, longitude: float,
+			distance: int=25, time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Retrieve current observations by coordinates.
 
 		Purpose:
@@ -16794,33 +15214,29 @@ class AirNow( Fetcher ):
 		try:
 			throw_if( 'latitude', latitude )
 			throw_if( 'longitude', longitude )
-			throw_if( 'distance', distance )
-
-			
 			self.mode = 'current-latlon'
 			self.latitude = latitude
 			self.longitude = longitude
-			if isinstance( self.latitude, bool ) or not (math.isfinite( self.latitude ) and -90 <= self.latitude <= 90):
+			if isinstance( self.latitude, bool ) or not (math.isfinite( self.latitude ) \
+			                                             and -90 <= self.latitude <= 90):
 				raise ValueError( 'latitude must be finite and between -90 and 90.' )
-			if isinstance( self.longitude, bool ) or not (math.isfinite( self.longitude ) and -180 <= self.longitude <= 180):
+			if isinstance( self.longitude, bool ) or not (math.isfinite( self.longitude ) \
+			                                              and -180 <= self.longitude <= 180):
 				raise ValueError( 'longitude must be finite and between -180 and 180.' )
 			self.distance = distance
 			if type( self.distance ) is not int or self.distance < 1:
 				raise ValueError( 'distance must be a positive integer.' )
-			throw_if( 'time', time )
 			self.timeout = time
-			
 			self.request( endpoint='observation/latLong/current/', params={
 					'latitude': self.latitude, 'longitude': self.longitude,
 					'distance': self.distance }, time=self.timeout )
 			
 			return self.package_response( )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'AirNow'
-			exception.method = 'fetch_current_latlon( self, latitude: float, longitude: float, distance: int=25, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_current_latlon( self, **args ) -> Dict[ str, Any ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -16851,9 +15267,6 @@ class AirNow( Fetcher ):
 		try:
 			throw_if( 'zip_code', zip_code )
 			throw_if( 'date', date )
-			throw_if( 'distance', distance )
-
-			
 			self.mode = 'forecast-zip'
 			self.zip_code = zip_code.strip( )
 			if not re.fullmatch( r'\d{5}', self.zip_code ):
@@ -16864,17 +15277,15 @@ class AirNow( Fetcher ):
 				raise ValueError( 'distance must be a positive integer.' )
 			throw_if( 'time', time )
 			self.timeout = time
-			
 			self.request( endpoint='forecast/zipCode/', params={ 'zipCode': self.zip_code,
 					'date': self.date, 'distance': self.distance }, time=self.timeout )
 			
 			return self.package_response( )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'AirNow'
-			exception.method = 'fetch_forecast_zip( self, zip_code: str, date: str, distance: int=25, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_forecast_zip( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -16908,15 +15319,14 @@ class AirNow( Fetcher ):
 			throw_if( 'latitude', latitude )
 			throw_if( 'longitude', longitude )
 			throw_if( 'date', date )
-			throw_if( 'distance', distance )
-
-			
 			self.mode = 'forecast-latlon'
 			self.latitude = latitude
 			self.longitude = longitude
-			if isinstance( self.latitude, bool ) or not (math.isfinite( self.latitude ) and -90 <= self.latitude <= 90):
+			if isinstance( self.latitude, bool ) or not (math.isfinite( self.latitude ) \
+			                                             and -90 <= self.latitude <= 90):
 				raise ValueError( 'latitude must be finite and between -90 and 90.' )
-			if isinstance( self.longitude, bool ) or not (math.isfinite( self.longitude ) and -180 <= self.longitude <= 180):
+			if isinstance( self.longitude, bool ) or not (math.isfinite( self.longitude ) \
+			                                              and -180 <= self.longitude <= 180):
 				raise ValueError( 'longitude must be finite and between -180 and 180.' )
 			self.date = date.strip( )
 			self.distance = distance
@@ -16924,18 +15334,16 @@ class AirNow( Fetcher ):
 				raise ValueError( 'distance must be a positive integer.' )
 			throw_if( 'time', time )
 			self.timeout = time
-			
 			self.request( endpoint='forecast/latLong/', params={ 'latitude': self.latitude,
 					'longitude': self.longitude, 'date': self.date,
 					'distance': self.distance }, time=self.timeout )
 			
 			return self.package_response( )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'AirNow'
-			exception.method = 'fetch_forecast_latlon( self, latitude: float, longitude: float, date: str, distance: int = 25, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_forecast_latlon( self,  **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -16972,9 +15380,7 @@ class AirNow( Fetcher ):
 		    Error: Raised when argument validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'mode', mode )
 			self.mode = mode.strip( ).lower( )
-			
 			if self.mode == 'current-zip':
 				return self.fetch_current_zip( zip_code, distance, time )
 			
@@ -16986,63 +15392,16 @@ class AirNow( Fetcher ):
 			
 			if self.mode == 'forecast-latlon':
 				return self.fetch_forecast_latlon( latitude, longitude, date, distance, time )
-			
-			raise ValueError( "Unsupported AirNow mode. Expected 'current-zip', 'current-latlon', "
-			                  "'forecast-zip', or 'forecast-latlon'." )
+			raise ValueError( "'current-zip', 'current-latlon', 'forecast-zip', 'forecast-latlon'." )
 		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'AirNow'
-			exception.method = "fetch( self, mode: str='current-zip', zip_code: str='', latitude: float | None = None, longitude: float | None = None, date: str='', distance: int=25, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f"{description.strip( )} This function uses the "
-					                f"{tool.strip( )} service."),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'AirNow'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class ClimateData( Fetcher ):
 	"""NOAA NCEI Access Services climate retrieval adapter.
 
@@ -17151,15 +15510,11 @@ class ClimateData( Fetcher ):
 		        constraints.
 		"""
 		try:
-			
-
 			throw_if( 'limit', limit )
-
 			if type( limit ) is not int or limit < 1 or limit > 500:
 				raise ValueError( 'limit must be between 1 and 500.' )
 			
 			return limit
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -17185,15 +15540,11 @@ class ClimateData( Fetcher ):
 		        constraints.
 		"""
 		try:
-			
-
 			throw_if( 'offset', offset )
-
 			if type( offset ) is not int or offset < 0 or offset > 10000:
 				raise ValueError( 'offset must be between 0 and 10000.' )
 			
 			return offset
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -17316,12 +15667,11 @@ class ClimateData( Fetcher ):
 						'End Date': item.get( 'endDate', '' ) } )
 			
 			return rows
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'ClimateData'
-			exception.method = 'shape_dataset_rows( self, records: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]'
+			exception.method = 'shape_dataset_rows( self, **args ) -> List[ Dict[ str, Any ] ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -17358,7 +15708,7 @@ class ClimateData( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'ClimateData'
-			exception.method = 'shape_data_rows( self, records: List[ Dict[ str, Any ] ] ) -> List[ Dict[ str, Any ] ]'
+			exception.method = 'shape_data_rows( self, **args ) -> List[ Dict[ str, Any ] ]'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -17382,7 +15732,6 @@ class ClimateData( Fetcher ):
 			count = len( rows or [ ] )
 			first_title = ''
 			first_dataset = ''
-			
 			if rows:
 				first_title = str(
 					rows[ 0 ].get( 'Title', '' ) or rows[ 0 ].get( 'Station', '' ) or rows[
@@ -17454,7 +15803,6 @@ class ClimateData( Fetcher ):
 		try:
 			throw_if( 'url', url )
 			throw_if( 'params', params )
-
 			if not isinstance( params, dict ):
 				raise ValueError( 'params must be a dictionary.' )
 			
@@ -17464,8 +15812,6 @@ class ClimateData( Fetcher ):
 				raise ValueError( 'time must be a positive integer.' )
 			self.timeout = time
 			self.params = { }
-			
-			
 			for key, value in params.items( ):
 				if value is None:
 					continue
@@ -17485,17 +15831,16 @@ class ClimateData( Fetcher ):
 				self.payload = self.response.text or ''
 			if not isinstance( self.payload, (dict, list) ):
 				raise ValueError( 'NOAA returned a non-JSON response.' )
-			if isinstance( self.payload, dict ) and any( self.payload.get( key ) for key in ('error', 'errors', 'errorMessage', 'errorCode') ):
+			if isinstance( self.payload, dict ) and any( self.payload.get( key ) \
+					for key in ('error', 'errors', 'errorMessage', 'errorCode') ):
 				raise ValueError( 'NOAA reported a provider error.' )
 			self.result = { 'url': self.url, 'params': self.params, 'raw': self.payload }
-			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'ClimateData'
-			exception.method = 'request( self, url: str, params: Dict[ str, Any ], time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'request( self, **args ) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -17527,10 +15872,6 @@ class ClimateData( Fetcher ):
 		    Error: Raised when argument validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'limit', limit )
-			throw_if( 'offset', offset )
-
-			
 			self.mode = 'datasets'
 			self.keyword = ( keyword or '' ).strip( )
 			self.start_date = ( start_date or '' ).strip( )
@@ -17556,12 +15897,11 @@ class ClimateData( Fetcher ):
 			records = self.coalesce_records( self.payload )
 			rows = self.shape_dataset_rows( records )
 			return self.package_response( rows )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'ClimateData'
-			exception.method = "fetch_datasets( self, keyword: str='', start_date: str='', end_date: str='', limit: int=25, offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_datasets( self, **args) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -17596,18 +15936,13 @@ class ClimateData( Fetcher ):
 			throw_if( 'dataset', dataset )
 			throw_if( 'start_date', start_date )
 			throw_if( 'end_date', end_date )
-			throw_if( 'limit', limit )
-
-			
 			self.mode = 'data'
 			self.dataset = dataset.strip( )
 			self.start_date, self.end_date = self.validate_date_range( start_date, end_date )
 			self.stations = ( stations or '' ).strip( )
 			self.data_types = ( data_types or '' ).strip( )
 			self.limit = self.validate_limit( limit )
-			throw_if( 'time', time )
 			self.timeout = time
-			
 			self.request( url=self.data_url, params={ 'dataset': self.dataset,
 					'startDate': self.start_date, 'endDate': self.end_date,
 					'stations': self.stations, 'dataTypes': self.data_types, 'format': 'json',
@@ -17615,14 +15950,12 @@ class ClimateData( Fetcher ):
 			
 			records = self.coalesce_records( self.payload )
 			rows = self.shape_data_rows( records )
-			
 			return self.package_response( rows )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'ClimateData'
-			exception.method = "fetch_data( self, dataset: str, start_date: str, end_date: str, stations: str='', data_types: str='', limit: int=25, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_data( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -17661,10 +15994,7 @@ class ClimateData( Fetcher ):
 		    Error: Raised when argument validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'mode', mode )
-			
 			self.mode = ( mode or 'datasets' ).strip( ).lower( )
-			
 			if self.mode == 'datasets':
 				return self.fetch_datasets( keyword=keyword, start_date=start_date,
 					end_date=end_date, limit=limit, offset=offset, time=time )
@@ -17674,63 +16004,14 @@ class ClimateData( Fetcher ):
 					stations=stations, data_types=data_types, limit=limit, time=time )
 			
 			raise ValueError( "Unsupported ClimateData mode. Use 'datasets' or 'data'." )
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'ClimateData'
-			exception.method = "fetch( self, mode: str='datasets', keyword: str='', dataset: str='', start_date: str = '', end_date: str='', stations: str='', data_types: str='', limit: int=25, offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'ClimateData'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class EoNet( Fetcher ):
 	"""NASA EONET natural-event and category adapter.
 
@@ -18476,54 +16757,6 @@ class EoNet( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter definitions and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property definitions.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'EoNet'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class EnviroFacts( Fetcher ):
 	"""EPA Envirofacts table retrieval adapter.
 
@@ -19016,54 +17249,6 @@ class EnviroFacts( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property dictionary.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'EnviroFacts'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class TidesAndCurrents( Fetcher ):
 	"""NOAA CO-OPS Tides and Currents retrieval adapter.
 
@@ -19879,54 +18064,6 @@ class TidesAndCurrents( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property dictionary.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'TidesAndCurrents'
-			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class UvIndex( Fetcher ):
 	"""EPA daily and hourly UV Index forecast adapter.
 
@@ -20571,54 +18708,6 @@ class UvIndex( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property dictionary.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'UvIndex'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class PurpleAir( Fetcher ):
 	"""PurpleAir v1 sensor retrieval adapter.
 
@@ -21508,54 +19597,6 @@ class PurpleAir( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property dictionary.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'PurpleAir'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class OpenAQ( Fetcher ):
 	"""OpenAQ v3 air-quality retrieval adapter.
 
@@ -22634,54 +20675,6 @@ class OpenAQ( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a JSON-compatible function description with object parameter properties and
-		    required argument names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Nonempty parameter-property dictionary.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'OpenAQ'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class Firms( Fetcher ):
 	"""NASA FIRMS fire detection and data-availability adapter.
 
@@ -23311,53 +21304,6 @@ class Firms( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a function description with object parameter definitions and required argument
-		    names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Parameter-property dictionary.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'fetchers'
-			exception.cause = 'Firms'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
-
 class OpenSky( Fetcher ):
 	"""OpenSky Network state, flight, and aircraft track adapter.
 
@@ -24420,12 +22366,10 @@ class OpenSky( Fetcher ):
 		    Error: Raised when validation, retrieval, or response processing fails.
 		"""
 		try:
-			throw_if( 'time', time )
 			if type( time ) is not int or time < 1:
 				raise ValueError( 'time must be a positive integer.' )
 			self.timeout = time
 			self.mode = self.validate_mode( mode )
-			
 			if self.mode == 'states_bbox':
 				return self.fetch_states( icao24=icao24, time_value=time_value, lamin=lamin,
 					lomin=lomin, lamax=lamax, lomax=lomax, extended=extended )
@@ -24444,64 +22388,11 @@ class OpenSky( Fetcher ):
 			
 			raise ValueError( "Unsupported mode. Use 'states_bbox', 'flights_aircraft', "
 			                  "'arrivals_airport', 'departures_airport', or 'track_aircraft'." )
-		
-		except Error:
-			raise
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenSky'
-			exception.method = "fetch( self, mode: str='states_bbox', icao24: str='', airport: str='', begin: int = None, end: int=None, time_value: int=None, lamin: float | None = None, lomin: float | None = None, lamax: float | None = None, lomax: float | None = None, extended: bool=False, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self,**args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
-	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
-		"""Build a function schema.
-
-		Purpose:
-		    Construct a function description with object parameter definitions and required argument
-		    names.
-
-		Args:
-		    function (str): Nonblank function name.
-		    tool (str): Nonblank service name.
-		    description (str): Nonblank function description.
-		    parameters (dict): Parameter-property dictionary.
-		    required (list[str] | None): Required argument names; None selects all property names.
-
-		Returns:
-		    Dict[str, Any]: Function name, service-qualified description, and nested parameter
-		        schema.
-
-		Raises:
-		    Error: Raised when validation or schema construction fails.
-		"""
-		try:
-			throw_if( 'function', function )
-			throw_if( 'tool', tool )
-			throw_if( 'description', description )
-			throw_if( 'parameters', parameters )
-			if not isinstance( parameters, dict ):
-				raise ValueError( 'parameters must be a dict of param_name -> schema definition.' )
-			
-			if required is None:
-				required = list( parameters.keys( ) )
-			
-			return { 'name': function.strip( ),
-					'description': (f'{description.strip( )} This function uses the '
-					                f'{tool.strip( )} service.'),
-					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required, } }
-		
-		except Error:
-			raise
-		
-		except Exception as exc:
-			exception = Error( exc )
-			exception.module = 'fetchers'
-			exception.cause = 'OpenSky'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
-			Logger( ).write( exception )
-			raise exception
