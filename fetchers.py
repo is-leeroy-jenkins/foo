@@ -6822,7 +6822,7 @@ class StarMap( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'StarMap'
-			exception.method = "fetch_object_link( self, name: str, zoom: int=5, box_color: str='yellow', show_box: bool=True, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_object_link( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -6856,17 +6856,8 @@ class StarMap( Fetcher ):
 		        fails.
 		"""
 		try:
-			throw_if( 'show_box', show_box )
-
-			throw_if( 'show_grid', show_grid )
-
-			throw_if( 'show_lines', show_lines )
-
-			throw_if( 'show_boundaries', show_boundaries )
-
 			throw_if( 'ra', ra )
 			throw_if( 'dec', dec )
-			
 			self.right_ascension = ra
 			self.declination = dec
 			self.zoom = zoom
@@ -6875,10 +6866,7 @@ class StarMap( Fetcher ):
 			self.show_grid = show_grid
 			self.show_lines = show_lines
 			self.show_boundaries = show_boundaries
-
-			throw_if( 'time', time )
 			self.timeout = time
-			
 			self.params = { 'ra': f'{self.right_ascension}', 'de': f'{self.declination}',
 					'show_box': self.normalize( self.show_box ), 'zoom': str( self.zoom ),
 					'box_color': self.box_color, 'show_grid': self.normalize( self.show_grid ),
@@ -6886,17 +6874,13 @@ class StarMap( Fetcher ):
 					'show_constellation_boundaries': self.normalize( self.show_boundaries ), }
 			
 			interactive_url = f'{self.base_url}?{urllib.parse.urlencode( self.params )}'
-			
 			self.response = requests.get( url=self.base_url, params=self.params,
 				headers=self.headers, timeout=self.timeout )
 			self.response.raise_for_status( )
-			
-			return { 'mode': 'coordinate_link', 'ra': self.right_ascension, 'dec':
-				self.declination,
+			return { 'mode': 'coordinate_link', 'ra': self.right_ascension, 'dec': self.declination,
 					'zoom': self.zoom, 'params': self.params, 'interactive_url': interactive_url,
 					'status_code': self.response.status_code,
 					'html_preview': self.response.text[ : 2000 ], }
-		
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
