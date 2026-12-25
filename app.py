@@ -4151,9 +4151,7 @@ elif mode == 'Scraping':
 			st.subheader( 'Summary' )
 			st.json( summary )
 		
-		if not results:
-			st.info( 'No results.' )
-		else:
+		if results:
 			st.subheader( 'Results' )
 			for idx, page in enumerate( results, start=1 ):
 				title = page.get( 'title', '' ) or page.get( 'url', f'Page {idx}' )
