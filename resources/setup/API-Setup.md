@@ -1,4 +1,4 @@
-[](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/images/foo-apikeys.png)
+![](https://github.com/is-leeroy-jenkins/foo/blob/main/resources/images/foo-apikeys.png)
 
 ___
 
