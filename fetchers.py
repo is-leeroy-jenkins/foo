@@ -149,6 +149,10 @@ class Fetcher( ):
 	result: Optional[ Result ]
 	query: Optional[ str ]
 	requried: Optional[ List[ str ] ]
+	tool: Optional[ str ]
+	function: Optional[ str ]
+	description: Optional[ str ]
+	parameters: Optional[ Dict[ str, Any | str ] ]
 	
 	def __init__( self ) -> None:
 		"""Initialize shared retrieval state.
@@ -165,7 +169,10 @@ class Fetcher( ):
 		self.url = None
 		self.result = None
 		self.query = None
+		self.tool = None
+		self.function = None
 		self.required = [ ]
+		self.paramters = { }
 	
 	def __dir__( self ) -> list[ str ]:
 		"""Return exposed base member names.
@@ -6885,7 +6892,7 @@ class StarMap( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'StarMap'
-			exception.method = "fetch_coordinate_link( self, ra: float, dec: float, zoom: int=5, box_color: str = 'yellow', show_box: bool=True, show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_coordinate_link( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -6919,17 +6926,8 @@ class StarMap( Fetcher ):
 		        fails.
 		"""
 		try:
-			throw_if( 'show_grid', show_grid )
-
-			throw_if( 'show_lines', show_lines )
-
-			throw_if( 'show_boundaries', show_boundaries )
-
-			throw_if( 'show_const_names', show_const_names )
-
 			throw_if( 'ra', ra )
 			throw_if( 'dec', dec )
-			
 			self.right_ascension = ra
 			self.declination = dec
 			self.zoom = zoom
@@ -6938,10 +6936,7 @@ class StarMap( Fetcher ):
 			self.show_lines = show_lines
 			self.show_boundaries = show_boundaries
 			self.show_const_names = show_const_names
-
-			throw_if( 'time', time )
 			self.timeout = time
-			
 			self.params = { 'ra': f'{self.right_ascension}', 'de': f'{self.declination}',
 					'zoom': str( self.zoom ), 'img_source': self.image_source,
 					'show_grid': self.normalize( self.show_grid ),
@@ -6950,18 +6945,14 @@ class StarMap( Fetcher ):
 					'show_const_names': self.normalize( self.show_const_names ), }
 			
 			page_url = f'{self.snapshot_url}?{urllib.parse.urlencode( self.params )}'
-			
 			self.response = requests.get( url=self.snapshot_url, params=self.params,
 				headers=self.headers, timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			image_links = self.extract_links( html=self.response.text, base_url=self.snapshot_url )
-			
 			return { 'mode': 'snapshot', 'ra': self.right_ascension, 'dec': self.declination,
 					'zoom': self.zoom, 'image_source': self.image_source, 'params': self.params,
 					'snapshot_page_url': page_url, 'image_links': image_links,
-					'preferred_image_url': image_links.get( 'png' ) or image_links.get( 'jpeg',
-						'' ),
+					'preferred_image_url': image_links.get( 'png' ) or image_links.get( 'jpeg', '' ),
 					'status_code': self.response.status_code,
 					'html_preview': self.response.text[ : 2000 ], }
 		
@@ -6969,7 +6960,7 @@ class StarMap( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'StarMap'
-			exception.method = "fetch_snapshot( self, ra: float, dec: float, zoom: int=10, image_source: str='DSS2', show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, show_const_names: bool=False, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_snapshot( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -7006,9 +6997,7 @@ class StarMap( Fetcher ):
 		        fails.
 		"""
 		try:
-			throw_if( 'mode', mode )
 			active_mode = mode
-			
 			if active_mode == 'object_link':
 				return self.fetch_object_link( name=query, zoom=zoom, box_color=box_color,
 					show_box=show_box, time=time )
@@ -7023,14 +7012,12 @@ class StarMap( Fetcher ):
 					show_grid=show_grid, show_lines=show_lines, show_boundaries=show_boundaries,
 					show_const_names=show_const_names, time=time )
 			
-			raise ValueError( "Unsupported mode. Use 'object_link', 'coordinate_link', "
-			                  "or 'snapshot'." )
-		
+			raise ValueError( "Use 'object_link', 'coordinate_link', or 'snapshot'." )
 		except Exception as exc:
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'StarMap'
-			exception.method = "fetch( self, mode: str='object_link', query: str='', ra: float=0.0, dec: float = 0.0, zoom: int=5, image_source: str='DSS2', box_color: str='yellow', show_box: bool = True, show_grid: bool=True, show_lines: bool=True, show_boundaries: bool=True, show_const_names: bool=False, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 
@@ -7142,15 +7129,11 @@ class GovData( Fetcher ):
 		    Error: Raised when the page size is missing or outside the range.
 		"""
 		try:
-			
-
 			throw_if( 'page_size', page_size )
-
 			if page_size < 1 or page_size > 1000:
 				raise ValueError( 'page_size must be between 1 and 1000.' )
 			
 			return page_size
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -7178,12 +7161,10 @@ class GovData( Fetcher ):
 			throw_if( 'sort_field', sort_field )
 			value = sort_field
 			allowed = { 'score', 'lastModified' }
-			
 			if value not in allowed:
 				raise ValueError( "Unsupported sort field. Use 'score' or 'lastModified'." )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -7211,12 +7192,10 @@ class GovData( Fetcher ):
 			throw_if( 'sort_order', sort_order )
 			value = sort_order
 			allowed = { 'ASC', 'DESC' }
-			
 			if value not in allowed:
 				raise ValueError( "Unsupported sort order. Use 'ASC' or 'DESC'." )
 			
 			return value
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
@@ -7252,16 +7231,12 @@ class GovData( Fetcher ):
 		"""
 		try:
 			throw_if( 'query', query )
-			throw_if( 'offset_mark', offset_mark )
-
-			
 			self.mode = 'search'
 			self.query = query
 			self.page_size = self.validate_page_size( page_size )
 			self.offset_mark = offset_mark
 			self.sort_field = self.validate_sort_field( sort_field )
 			self.sort_order = self.validate_sort_order( sort_order )
-			throw_if( 'time', time )
 			self.timeout = time
 			self.url = f'{self.base_url}/search'
 			self.params = { 'api_key': self.api_key }
@@ -7277,15 +7252,11 @@ class GovData( Fetcher ):
 					'payload': self.payload, 'data': self.response.json( ) }
 			
 			return self.result
-		
-		except Error:
-			raise
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GovData'
-			exception.method = "fetch_search( self, query: str, page_size: int=10, offset_mark: str='*', sort_field: str = 'score', sort_order: str='DESC', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_search( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -7310,30 +7281,24 @@ class GovData( Fetcher ):
 		"""
 		try:
 			throw_if( 'package_id', package_id )
-
-			
 			self.mode = 'package_summary'
 			self.package_id = package_id
-			throw_if( 'time', time )
 			self.timeout = time
 			self.url = f'{self.base_url}/packages/{self.package_id}/summary'
 			self.params = { 'api_key': self.api_key }
 			self.payload = { }
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			self.result = { 'mode': self.mode, 'url': self.url, 'params': self.params,
 					'payload': self.payload, 'data': self.response.json( ) }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GovData'
-			exception.method = 'fetch_package_summary( self, package_id: str, time: int=20 ) -> Dict[ str, Any ] | None'
+			exception.method = 'fetch_package_summary( self, **args) -> Dict[ str, Any ] | None'
 			Logger( ).write( exception )
 			raise exception
 	
@@ -7363,35 +7328,28 @@ class GovData( Fetcher ):
 		try:
 			throw_if( 'collection', collection )
 			throw_if( 'start_date', start_date )
-			throw_if( 'offset_mark', offset_mark )
-
-			
 			self.mode = 'collection'
 			self.collection = collection
 			self.start_date = start_date
 			self.page_size = self.validate_page_size( page_size )
 			self.offset_mark = offset_mark
-			throw_if( 'time', time )
 			self.timeout = time
 			self.url = f'{self.base_url}/collections/{self.collection}/{self.start_date}'
 			self.params = { 'pageSize': self.page_size, 'offsetMark': self.offset_mark,
 					'api_key': self.api_key }
 			self.payload = { }
-			
 			self.response = requests.get( url=self.url, params=self.params, headers=self.headers,
 				timeout=self.timeout )
 			self.response.raise_for_status( )
-			
 			self.result = { 'mode': self.mode, 'url': self.url, 'params': self.params,
 					'payload': self.payload, 'data': self.response.json( ) }
 			
 			return self.result
-		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GovData'
-			exception.method = "fetch_collection( self, collection: str, start_date: str, page_size: int=10, offset_mark: str='*', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_collection( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -7427,9 +7385,7 @@ class GovData( Fetcher ):
 		        fails.
 		"""
 		try:
-			throw_if( 'mode', mode )
 			self.mode = mode
-			
 			if self.mode == 'search':
 				return self.fetch_search( query=query, page_size=page_size,
 					offset_mark=offset_mark, sort_field=sort_field, sort_order=sort_order,
@@ -7442,22 +7398,17 @@ class GovData( Fetcher ):
 				return self.fetch_collection( collection=collection, start_date=start_date,
 					page_size=page_size, offset_mark=offset_mark, time=time )
 			
-			raise ValueError( "Unsupported GovInfo mode. Use 'search', 'package_summary', or "
-			                  "'collection'." )
-		
-		except Error:
-			raise
-		
+			raise ValueError( "Unsupported use 'search', 'package_summary', or 'collection'." )
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GovData'
-			exception.method = "fetch( self, mode: str='search', query: str='', page_size: int=10, offset_mark: str = '*', sort_field: str='score', sort_order: str='DESC', package_id: str='', collection: str = '', start_date: str='', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, **args ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
 	def create_schema( self, function: str, tool: str, description: str, parameters: dict,
-			required: list[ str ] ) -> Dict[ str, str ] | None:
+			required: List[ str ]=None ) -> Dict[ str, str ] | None:
 		"""Build a function schema.
 
 		Purpose:
@@ -7483,21 +7434,20 @@ class GovData( Fetcher ):
 			throw_if( 'tool', tool )
 			throw_if( 'description', description )
 			throw_if( 'parameters', parameters )
-			
 			if required is None:
-				required = list( parameters.keys( ) )
+				self.required = list( parameters.keys( ) )
 			
 			return { 'name': function.strip( ),
 					'description': (f"{description.strip( )} This function uses the "
 					                f"{tool.strip( )} service."),
 					'parameters': { 'type': 'object', 'properties': parameters,
-							'required': required } }
+							'required': self.required } }
 		
 		except Exception as e:
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'GovData'
-			exception.method = 'create_schema( self, function: str, tool: str, description: str, parameters: dict, required: list[ str ] ) -> Dict[ str, str ] | None'
+			exception.method = 'create_schema( self, **args ) -> Dict[ str, str ] | None'
 			Logger( ).write( exception )
 			raise exception
 
