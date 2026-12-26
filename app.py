@@ -954,6 +954,91 @@ TEXT_PROCESSING_GROUPS = (
 				('remove_numerals', 'Remove Roman numerals'), )),
 )
 
+PROCESSING_SOURCE_KEY_PREFIXES: Dict[ str, str ] = {
+		'NLTKLoader': 'loader_corpora_loader',
+		'TextLoader': 'txt',
+		'CsvLoader': 'csv',
+		'XmlLoader': 'loader_xml_loader',
+		'WordLoader': 'word',
+		'PdfLoader': 'pdf',
+		'PowerPointLoader': 'pptx',
+		'JupyterNotebookLoader': 'loader_jupyter_notebook_loader',
+		'ExcelLoader': 'excel',
+		'MarkdownLoader': 'md',
+		'HtmlLoader': 'html',
+		'JsonLoader': 'json',
+		'ArXivLoader': 'loader_arxiv_loader',
+		'WikiLoader': 'loader_wikipedia_loader',
+		'GithubLoader': 'loader_github_loader',
+		'OutlookLoader': 'loader_outlook_loader',
+		'WebLoader': 'loader_web_loader',
+		'WebCrawler': 'loader_web_crawler',
+		'EmailLoader': 'loader_e_mail_loader',
+		'PubMedSearchLoader': 'loader_pub_med_loader',
+		'OpenCityLoader': 'loader_open_city_loader',
+		'OneDriveDocLoader': 'loader_onedrive_loader',
+		'GoogleCloudFileLoader': 'loader_google_cloud_file_loader',
+		'AwsFileLoader': 'loader_aws_file_loader',
+		'GoogleBucketLoader': 'loader_google_bucket_loader',
+		'AwsBucketLoader': 'loader_aws_bucket_loader',
+		'SpfxLoader': 'loader_sharepoint_loader',
+		'Web Scraper': 'web_scraper',
+		'ArXiv': 'retrieval_arxiv',
+		'Google Drive': 'retrieval_google_drive',
+		'Wikipedia': 'retrieval_wikipedia',
+		'Google Search': 'retrieval_google_search',
+		'Open Science': 'retrieval_open_science',
+		'Gov Info': 'retrieval_gov_info',
+		'US Congress': 'retrieval_us_congress',
+		'Internet Archive': 'retrieval_internet_archive',
+		'Grokipedia': 'retrieval_grokipedia',
+		'Jupyter Notebook': 'retrieval_jupyter_notebook',
+		'Google Cloud File': 'retrieval_google_cloud_file',
+		'AWS S3 File': 'retrieval_aws_s3_file',
+		'OneDrive': 'retrieval_onedrive',
+		'Google Speech-to-Text': 'retrieval_google_speech_to_text',
+		'AWS S3 Bucket': 'retrieval_aws_s3_bucket',
+		'Google Cloud Bucket': 'retrieval_google_cloud_bucket',
+		'Geocoding': 'api_geocoding',
+		'Google Maps': 'api_google_maps',
+		'Google Weather': 'api_google_weather',
+		'Open Weather': 'api_open_weather',
+		'Historical Weather': 'api_historical_weather',
+		'USGS Earthquakes': 'api_usgs_earthquakes',
+		'NASA Earth Observatory': 'api_nasa_earth_observatory',
+		'The National Map': 'api_the_national_map',
+		'USGS Science Base': 'api_usgs_science_base',
+		'Open Sky': 'api_open_sky',
+		'Air Now': 'api_air_now',
+		'NOAA Climate Data': 'api_noaa_climate_data',
+		'NASA EONET': 'api_nasa_eonet',
+		'EPA Envirofacts': 'api_epa_envirofacts',
+		'NOAA Tides & Currents': 'api_noaa_tides_currents',
+		'EPA UV Index': 'api_epa_uv_index',
+		'Purple Air': 'api_purple_air',
+		'Open Air Quality': 'api_open_air_quality',
+		'NASA FIRMS': 'api_nasa_firms',
+		'USGS Water Data': 'api_usgs_water_data',
+		'US Naval Observatory': 'api_us_naval_observatory',
+		'Satellite Center': 'api_satellite_center',
+		'Astro Catalog': 'api_astro_catalog',
+		'Astro Query': 'api_astro_query',
+		'Star Map': 'api_star_map',
+		'SIMBAD': 'api_simbad',
+		'Space Weather': 'api_space_weather',
+		'Star Chart': 'api_star_chart',
+		'Near Earth Objects': 'api_near_earth_objects',
+		'u_s_census_bureau': 'api_u_s_census_bureau',
+		'cdc_socrata': 'api_cdc_socrata',
+		'u_s_health': 'api_u_s_health',
+		'who_global': 'api_who_global',
+		'united_nations': 'api_united_nations',
+		'world_population': 'api_world_population',
+		'cdc_wonder': 'api_cdc_wonder',
+		'pub_med_search': 'api_pub_med_search',
+		'open_city_data': 'api_open_city_data',
+		}
+
 DOCUMENT_PROCESSING_STATE: Dict[ str, Any ] = { 'chunked_documents': None,
 		'chunks': None, 'tokens': None, 'vocabulary': None, 'token_counts': None,
 		'chunk_modes': None, 'df_chunks': None, 'df_frequency': None, 'lines': None,
@@ -1178,11 +1263,11 @@ def apply_text_processing(documents: List[ Document ],
 		raise exception
 
 def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> Dict[ str, Any ]:
-	"""Render source-scoped processing controls and return their action context.
+	"""Render the processing, chunking, and embedding stage expanders.
 
 	Purpose:
-		Renders text-processing, chunking, embedding, and storage settings. Each action button
-		appears beneath the controls for the operation it triggers.
+		Renders one set of stage controls for the active source. Each stage has its own action,
+		clear, and export controls, while preserving source-specific session state.
 
 	Args:
 		loader_name (str): Loader or provider name associated with the active documents.
@@ -1205,71 +1290,9 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> Di
 			activate_processing_source( loader_name )
 			st.session_state[ 'processing_active_key_prefix' ] = key_prefix
 
-		reset_key = f'{key_prefix}_processing_reset_request'
-		if st.session_state.get( reset_key, False ):
-			for group_name, group_options in TEXT_PROCESSING_GROUPS:
-				for operation_name, label in group_options:
-					st.session_state[ f'{key_prefix}_text_processing_{operation_name}' ] = False
-
-		st.space( )
-		st.markdown( '##### Processing' )
-		st.space( )
-		processing_c1, processing_c2 = st.columns( 2, border=True )
-		selected_operations: List[ str ] = [ ]
-		for group_index, (group_name, group_options) in enumerate( TEXT_PROCESSING_GROUPS ):
-			processing_column = processing_c1 if group_index % 2 == 0 else processing_c2
-			with processing_column:
-				st.markdown( f'###### {group_name}' )
-				for operation_name, label in group_options:
-					option_key = f'{key_prefix}_text_processing_{operation_name}'
-					st.session_state.setdefault( option_key, False )
-					if st.checkbox( label, key=option_key, disabled=not active_documents ):
-						selected_operations.append( operation_name )
-
-		source_signature = document_signature( documents ) if active_documents else ''
-		processing_signature = ''
-		if active_documents:
-			processing_signature = sha256( json.dumps( {
-					'source_signature': source_signature,
-					'operations': selected_operations, }, sort_keys=True ).encode( 'utf-8' ) ).hexdigest( )
-
-		apply_clicked = st.button( 'Apply Processing',
-			key=f'{key_prefix}_apply_text_processing', disabled=not active_documents,
-			width='stretch' )
-		if apply_clicked:
-			try:
-				processed_documents = apply_text_processing( list( documents ), selected_operations )
-				st.session_state[ 'processed_documents' ] = processed_documents
-				st.session_state[ 'processing_source_signature' ] = source_signature
-				st.session_state[ 'processed_source_signature' ] = document_signature(
-					processed_documents )
-				st.session_state[ 'text_processing_signature' ] = processing_signature
-				st.session_state[ 'text_processing_options' ] = list( selected_operations )
-				st.session_state[ 'text_processing_applied' ] = True
-				st.success( f'Applied {len( selected_operations )} text processing operation(s) to '
-					f'{len( processed_documents )} document(s).' )
-			except Error as e:
-				st.error( e.message or str( e ) )
-			except Exception as e:
-				exception = Error( e )
-				exception.module = 'app'
-				exception.cause = 'DocumentProcessing'
-				exception.method = (
-					'render_document_processing_inputs( loader_name, key_prefix ) -> Dict[ str, Any ]')
-				Logger( ).write( exception )
-				st.error( exception.message or str( exception ) )
-
-		processed_documents = st.session_state.get( 'processed_documents' ) or [ ]
-		processing_current = (
-				active_documents and st.session_state.get( 'text_processing_applied', False ) and
-				st.session_state.get( 'processing_source_signature', '' ) == source_signature and
-				st.session_state.get( 'text_processing_signature', '' ) == processing_signature and
-				st.session_state.get( 'processed_source_signature', '' ) ==
-				document_signature( processed_documents ) )
-		current_signature = processing_signature if processing_current else ''
-
-		st.space( )
-		st.markdown( '##### Chunking' )
+		processing_reset_key = f'{key_prefix}_processing_reset_request'
+		chunk_reset_key = f'{key_prefix}_chunk_reset_request'
+		embedding_reset_key = f'{key_prefix}_embedding_reset_request'
 		size_key = f'{key_prefix}_chunk_size'
 		overlap_key = f'{key_prefix}_chunk_overlap'
 		provider_key = f'{key_prefix}_embedding_provider'
@@ -1278,7 +1301,11 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> Di
 		store_key = f'{key_prefix}_vector_store_provider'
 		index_key = f'{key_prefix}_pinecone_index'
 		namespace_key = f'{key_prefix}_pinecone_namespace'
-		if st.session_state.get( reset_key, False ):
+
+		if st.session_state.get( processing_reset_key, False ):
+			for group_name, group_options in TEXT_PROCESSING_GROUPS:
+				for operation_name, label in group_options:
+					st.session_state[ f'{key_prefix}_text_processing_{operation_name}' ] = False
 			st.session_state[ size_key ] = DEFAULT_CHUNK_SIZE
 			st.session_state[ overlap_key ] = DEFAULT_CHUNK_OVERLAP
 			st.session_state[ provider_key ] = DEFAULT_EMBEDDING_PROVIDER
@@ -1287,83 +1314,237 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> Di
 			st.session_state[ store_key ] = VECTOR_STORES[ 0 ]
 			st.session_state[ index_key ] = ''
 			st.session_state[ namespace_key ] = ''
-			st.session_state[ reset_key ] = False
+			clear_document_processing_outputs( )
+			st.session_state[ 'processing_active_source' ] = loader_name
+			st.session_state[ 'processing_active_key_prefix' ] = key_prefix
+			st.session_state[ processing_reset_key ] = False
+		elif st.session_state.get( chunk_reset_key, False ):
+			st.session_state[ size_key ] = DEFAULT_CHUNK_SIZE
+			st.session_state[ overlap_key ] = DEFAULT_CHUNK_OVERLAP
+			for key, value in {
+					'chunked_documents': None, 'chunks': None, 'tokens': None, 'vocabulary': None,
+					'token_counts': None, 'chunk_modes': None, 'df_chunks': None, 'df_frequency': None,
+					'lines': None, 'chunk_source_signature': '', 'chunk_size_used': 0,
+					'chunk_overlap_used': 0, 'df_chunking': None, 'embedder': None,
+					'embeddings': None, 'embedding_provider': '', 'embedding_model': '',
+					'embedding_model_path': '', 'embedding_documents': None, 'df_embedding': None,
+					'vector_store': None, 'vector_store_provider': '', 'vector_store_name': '',
+					'vector_store_namespace': '', }.items( ):
+				st.session_state[ key ] = value
+			st.session_state[ chunk_reset_key ] = False
+		elif st.session_state.get( embedding_reset_key, False ):
+			st.session_state[ provider_key ] = DEFAULT_EMBEDDING_PROVIDER
+			st.session_state[ model_key ] = DEFAULT_EMBEDDING_MODEL
+			st.session_state[ path_key ] = ''
+			st.session_state[ store_key ] = VECTOR_STORES[ 0 ]
+			st.session_state[ index_key ] = ''
+			st.session_state[ namespace_key ] = ''
+			for key, value in {
+					'embedder': None, 'embeddings': None, 'embedding_provider': '',
+					'embedding_model': '', 'embedding_model_path': '',
+					'embedding_documents': None, 'df_embedding': None, 'vector_store': None,
+					'vector_store_provider': '', 'vector_store_name': '',
+					'vector_store_namespace': '', }.items( ):
+				st.session_state[ key ] = value
+			st.session_state[ embedding_reset_key ] = False
+
 		defaults = { size_key: DEFAULT_CHUNK_SIZE, overlap_key: DEFAULT_CHUNK_OVERLAP,
 				provider_key: DEFAULT_EMBEDDING_PROVIDER, model_key: DEFAULT_EMBEDDING_MODEL,
 				path_key: '', store_key: VECTOR_STORES[ 0 ], index_key: '', namespace_key: '', }
 		for key, value in defaults.items( ):
 			st.session_state.setdefault( key, value )
 
-		chunk_max = max( 5000, st.session_state[ size_key ] )
-		chunk_c1, chunk_c2 = st.columns( 2, border=True )
-		with chunk_c1:
-			chunk_size = st.slider( 'Chunk Size', min_value=1, max_value=chunk_max, step=1,
-				key=size_key, )
-		with chunk_c2:
-			max_overlap = chunk_size - 1
-			if st.session_state[ overlap_key ] > max_overlap:
-				st.session_state[ overlap_key ] = max_overlap
-			st.slider( 'Chunk Overlap', min_value=0, max_value=max( 1, max_overlap ), step=1,
-				key=overlap_key, disabled=chunk_size == 1, )
-		current_overlap = st.session_state[ overlap_key ]
-		chunked_documents = st.session_state.get( 'chunked_documents' ) or [ ]
-		chunk_config_current = (
-				st.session_state.get( 'chunk_size_used', 0 ) == chunk_size and
-				st.session_state.get( 'chunk_overlap_used', 0 ) == current_overlap )
-		can_embed = (
-				processing_current and bool( chunked_documents ) and
-				st.session_state.get( 'chunk_source_signature', '' ) == current_signature and
-				chunk_config_current )
-		chunk_clicked = st.button( 'Chunk', key=f'{key_prefix}_chunk_documents', icon='✂️',
-			disabled=not processing_current, width='stretch', )
+		source_signature = document_signature( documents ) if active_documents else ''
+		processing_signature = ''
+		selected_operations: List[ str ] = [ ]
+		processing_current = False
+		processed_documents: List[ Document ] = [ ]
+		current_signature = ''
 
-		st.space( )
-		st.markdown( '##### Embedding' )
-		provider_options = list( EMBEDDING_MODELS.keys( ) ) + [ 'Local GGUF' ]
-		model_c1, model_c2 = st.columns( 2, border=True )
-		with model_c1:
-			provider = st.selectbox( 'Embedding Provider', options=provider_options,
-				key=provider_key, )
-		with model_c2:
-			if provider == 'Local GGUF':
-				st.text_input( 'Local GGUF Model', key=path_key,
-					placeholder='Path to a local embedding GGUF model', )
+		with st.expander( 'Processing', expanded=False ):
+			processing_c1, processing_c2 = st.columns( 2, border=True )
+			for group_index, (group_name, group_options) in enumerate( TEXT_PROCESSING_GROUPS ):
+				processing_column = processing_c1 if group_index % 2 == 0 else processing_c2
+				with processing_column:
+					st.markdown( f'###### {group_name}' )
+					for operation_name, label in group_options:
+						option_key = f'{key_prefix}_text_processing_{operation_name}'
+						st.session_state.setdefault( option_key, False )
+						if st.checkbox( label, key=option_key, disabled=not active_documents ):
+							selected_operations.append( operation_name )
+
+			if active_documents:
+				processing_signature = sha256( json.dumps( {
+						'source_signature': source_signature,
+						'operations': selected_operations, }, sort_keys=True ).encode( 'utf-8' ) ).hexdigest( )
+
+			apply_column, clear_column, save_column = st.columns( 3 )
+			apply_clicked = apply_column.button( 'Apply Processing',
+				key=f'{key_prefix}_apply_text_processing', disabled=not active_documents,
+				width='stretch' )
+			processing_clear_clicked = clear_column.button( 'Clear Processing',
+				key=f'{key_prefix}_clear_text_processing', disabled=not active_documents,
+				width='stretch' )
+
+			if apply_clicked:
+				try:
+					processed_documents = apply_text_processing( list( documents ), selected_operations )
+					st.session_state[ 'processed_documents' ] = processed_documents
+					st.session_state[ 'processing_source_signature' ] = source_signature
+					st.session_state[ 'processed_source_signature' ] = document_signature(
+						processed_documents )
+					st.session_state[ 'text_processing_signature' ] = processing_signature
+					st.session_state[ 'text_processing_options' ] = list( selected_operations )
+					st.session_state[ 'text_processing_applied' ] = True
+					st.success( f'Applied {len( selected_operations )} text processing operation(s) to '
+						f'{len( processed_documents )} document(s).' )
+				except Error as e:
+					st.error( e.message or str( e ) )
+				except Exception as e:
+					exception = Error( e )
+					exception.module = 'app'
+					exception.cause = 'DocumentProcessing'
+					exception.method = (
+						'render_document_processing_inputs( loader_name, key_prefix ) -> Dict[ str, Any ]')
+					Logger( ).write( exception )
+					st.error( exception.message or str( exception ) )
+
+			if active_documents and not selected_operations:
+				processing_is_current = (
+						st.session_state.get( 'text_processing_applied', False ) and
+						st.session_state.get( 'processing_source_signature', '' ) == source_signature and
+						st.session_state.get( 'text_processing_signature', '' ) == processing_signature )
+				if not processing_is_current:
+					processed_documents = apply_text_processing( list( documents ), [ ] )
+					st.session_state[ 'processed_documents' ] = processed_documents
+					st.session_state[ 'processing_source_signature' ] = source_signature
+					st.session_state[ 'processed_source_signature' ] = document_signature(
+						processed_documents )
+					st.session_state[ 'text_processing_signature' ] = processing_signature
+					st.session_state[ 'text_processing_options' ] = [ ]
+					st.session_state[ 'text_processing_applied' ] = True
+
+			processed_documents = st.session_state.get( 'processed_documents' ) or [ ]
+			processing_current = (
+					active_documents and st.session_state.get( 'text_processing_applied', False ) and
+					st.session_state.get( 'processing_source_signature', '' ) == source_signature and
+					st.session_state.get( 'text_processing_signature', '' ) == processing_signature and
+					st.session_state.get( 'processed_source_signature', '' ) ==
+					document_signature( processed_documents ) )
+			current_signature = processing_signature if processing_current else ''
+			processing_text = '\n\n'.join(
+				document.page_content or '' for document in processed_documents )
+			save_column.download_button( 'Save', data=processing_text,
+				file_name=f'{key_prefix}_processed.txt', mime='text/plain',
+				disabled=not processing_current or not processing_text.strip( ),
+				key=f'{key_prefix}_save_processed_text', width='stretch' )
+			if processing_clear_clicked:
+				st.session_state[ processing_reset_key ] = True
+				st.rerun( )
+
+		with st.expander( 'Chunking', expanded=False ):
+			chunk_max = max( 5000, st.session_state[ size_key ] )
+			chunk_c1, chunk_c2 = st.columns( 2, border=True )
+			with chunk_c1:
+				chunk_size = st.slider( 'Chunk Size', min_value=1, max_value=chunk_max, step=1,
+					key=size_key, )
+			with chunk_c2:
+				max_overlap = chunk_size - 1
+				if st.session_state[ overlap_key ] > max_overlap:
+					st.session_state[ overlap_key ] = max_overlap
+				st.slider( 'Chunk Overlap', min_value=0, max_value=max( 1, max_overlap ), step=1,
+					key=overlap_key, disabled=chunk_size == 1, )
+			current_overlap = st.session_state[ overlap_key ]
+			chunked_documents = st.session_state.get( 'chunked_documents' ) or [ ]
+			chunk_config_current = (
+					st.session_state.get( 'chunk_size_used', 0 ) == chunk_size and
+					st.session_state.get( 'chunk_overlap_used', 0 ) == current_overlap )
+			chunk_outputs_current = (
+					processing_current and bool( chunked_documents ) and
+					st.session_state.get( 'chunk_source_signature', '' ) == current_signature and
+					chunk_config_current )
+			chunk_apply_column, chunk_clear_column, chunk_save_column = st.columns( 3 )
+			chunk_clicked = chunk_apply_column.button( 'Chunk',
+				key=f'{key_prefix}_chunk_documents', icon='✂️',
+				disabled=not processing_current, width='stretch' )
+			chunk_clear_clicked = chunk_clear_column.button( 'Clear Chunks',
+				key=f'{key_prefix}_clear_chunks', disabled=not bool( chunked_documents ),
+				width='stretch' )
+			df_chunking = st.session_state.get( 'df_chunking' )
+			chunk_csv = df_chunking.to_csv( index=False ).encode( 'utf-8' ) \
+				if isinstance( df_chunking, DataFrame ) and not df_chunking.empty else b''
+			chunk_save_column.download_button( 'Save', data=chunk_csv,
+				file_name=f'{key_prefix}_chunks.csv', mime='text/csv',
+				disabled=not chunk_outputs_current or not chunk_csv,
+				key=f'{key_prefix}_save_chunks_csv', width='stretch' )
+			if chunk_clear_clicked:
+				st.session_state[ chunk_reset_key ] = True
+				st.rerun( )
+
+		with st.expander( 'Embedding', expanded=False ):
+			provider_options = list( EMBEDDING_MODELS.keys( ) ) + [ 'Local GGUF' ]
+			model_c1, model_c2 = st.columns( 2, border=True )
+			with model_c1:
+				provider = st.selectbox( 'Embedding Provider', options=provider_options,
+					key=provider_key, )
+			with model_c2:
+				if provider == 'Local GGUF':
+					st.text_input( 'Local GGUF Model', key=path_key,
+						placeholder='Path to a local embedding GGUF model', )
+				else:
+					model_options = EMBEDDING_MODELS[ provider ]
+					if st.session_state.get( model_key, '' ) not in model_options:
+						st.session_state[ model_key ] = model_options[ 0 ]
+					st.selectbox( 'Embedding Model', options=model_options, key=model_key, )
+			model = str( st.session_state.get( model_key, '' ) )
+			model_path = str( st.session_state.get( path_key, '' ) )
+			embeddings = st.session_state.get( 'embeddings' ) or [ ]
+			embedder = st.session_state.get( 'embedder' )
+			embedding_config_current = (
+					st.session_state.get( 'embedding_provider', '' ) == provider and
+					st.session_state.get( 'embedding_model', '' ) == model and
+					st.session_state.get( 'embedding_model_path', '' ) == model_path )
+			can_embed = (
+					processing_current and bool( chunked_documents ) and
+					st.session_state.get( 'chunk_source_signature', '' ) == current_signature and
+					chunk_config_current )
+			can_store = (
+					can_embed and bool( embeddings ) and embedder is not None and
+					embedding_config_current )
+			embed_apply_column, embed_clear_column, embed_save_column = st.columns( 3 )
+			embed_clicked = embed_apply_column.button( 'Embed',
+				key=f'{key_prefix}_embed_documents', icon='🧬',
+				disabled=not can_embed, width='stretch' )
+			embed_clear_clicked = embed_clear_column.button( 'Clear Embeddings',
+				key=f'{key_prefix}_clear_embeddings', disabled=not bool( embeddings ),
+				width='stretch' )
+			df_embedding = st.session_state.get( 'df_embedding' )
+			embedding_csv = df_embedding.to_csv( index=False ).encode( 'utf-8' ) \
+				if isinstance( df_embedding, DataFrame ) and not df_embedding.empty else b''
+			embed_save_column.download_button( 'Save', data=embedding_csv,
+				file_name=f'{key_prefix}_embeddings.csv', mime='text/csv',
+				disabled=not can_store or not embedding_csv,
+				key=f'{key_prefix}_save_embeddings_csv', width='stretch' )
+
+			st.space( )
+			st.markdown( '##### Vector Storage' )
+			store_provider = st.selectbox( 'Vector Store', options=VECTOR_STORES, key=store_key, )
+			if store_provider == 'Pinecone':
+				cone_c1, cone_c2 = st.columns( 2, border=True )
+				with cone_c1:
+					st.text_input( 'Pinecone Index', key=index_key,
+						placeholder='Existing Pinecone index', )
+				with cone_c2:
+					st.text_input( 'Pinecone Namespace', key=namespace_key,
+						placeholder='Optional namespace', )
 			else:
-				model_options = EMBEDDING_MODELS[ provider ]
-				if st.session_state.get( model_key, '' ) not in model_options:
-					st.session_state[ model_key ] = model_options[ 0 ]
-				st.selectbox( 'Embedding Model', options=model_options, key=model_key, )
-		model = str( st.session_state.get( model_key, '' ) )
-		model_path = str( st.session_state.get( path_key, '' ) )
-		embed_clicked = st.button( 'Embed', key=f'{key_prefix}_embed_documents', icon='🧬',
-			disabled=not can_embed, width='stretch', )
-
-		st.space( )
-		st.markdown( '##### Storage' )
-		store_provider = st.selectbox( 'Vector Store', options=VECTOR_STORES, key=store_key, )
-		if store_provider == 'Pinecone':
-			cone_c1, cone_c2 = st.columns( 2, border=True )
-			with cone_c1:
-				st.text_input( 'Pinecone Index', key=index_key,
-					placeholder='Existing Pinecone index', )
-			with cone_c2:
-				st.text_input( 'Pinecone Namespace', key=namespace_key,
-					placeholder='Optional namespace', )
-		else:
-			st.text_input( 'Chroma Directory', value=str( CHROMA_DIRECTORY ), disabled=True,
-				key=f'{key_prefix}_chroma_directory', )
-		embeddings = st.session_state.get( 'embeddings' ) or [ ]
-		embedder = st.session_state.get( 'embedder' )
-		embedding_config_current = (
-				st.session_state.get( 'embedding_provider', '' ) == provider and
-				st.session_state.get( 'embedding_model', '' ) == model and
-				st.session_state.get( 'embedding_model_path', '' ) == model_path )
-		can_store = (
-				can_embed and bool( embeddings ) and embedder is not None and
-				embedding_config_current )
-		store_clicked = st.button( 'Store', key=f'{key_prefix}_store_vectors', icon='🗄️',
-			disabled=not can_store, width='stretch', )
-		st.divider( )
+				st.text_input( 'Chroma Directory', value=str( CHROMA_DIRECTORY ), disabled=True,
+					key=f'{key_prefix}_chroma_directory', )
+			store_clicked = st.button( 'Store', key=f'{key_prefix}_store_vectors', icon='🗄️',
+				disabled=not can_store, width='stretch' )
+			if embed_clear_clicked:
+				st.session_state[ embedding_reset_key ] = True
+				st.rerun( )
 
 		return {
 				'active_documents': active_documents,
@@ -1484,6 +1665,7 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 				st.session_state[ 'vector_store_namespace' ] = ''
 				st.success( f'Created {len( chunks )} chunk(s) containing {len( all_tokens )} '
 					f'word token(s).' )
+				st.rerun( )
 			except Error as e:
 				st.error( e.message or str( e ) )
 			except Exception as e:
@@ -1524,6 +1706,7 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 				st.session_state[ 'vector_store_namespace' ] = ''
 				st.success( f'Generated {len( vectors )} embedding(s) with '
 					f'{next( iter( dimensions ) )} dimensions.' )
+				st.rerun( )
 			except Error as e:
 				st.error( e.message or str( e ) )
 			except Exception as e:
@@ -1608,6 +1791,14 @@ def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 				documents = [ ]
 		elif key_prefix == 'web_scraper' and active_loader != 'Web Scraper':
 			documents = [ ]
+
+		processing_key_prefix = PROCESSING_SOURCE_KEY_PREFIXES.get( active_loader )
+		if key_prefix == 'generation' and active_loader:
+			processing_key_prefix = 'generation_processing'
+		if not processing_key_prefix:
+			processing_key_prefix = 'document_processing'
+		processing_loader = active_loader or 'Document Processing'
+		render_source_processing_controls( processing_loader, processing_key_prefix )
 
 		source_signature = document_signature( documents ) if documents else ''
 		active_key_prefix = st.session_state.get( 'processing_active_key_prefix', '' )
@@ -1883,7 +2074,8 @@ if mode == 'Loading':
 		# -----------------------------------------
 		# ------- Local Document Loaders
 		# -----------------------------------------
-		with st.expander( label='Local Documents', expanded=True ):
+		with st.container( border=True ):
+			st.markdown( '### Local Documents' )
 			
 			# ------- Expander NLTK Loader Settings
 			with st.expander( label='Corpora Loader', icon='📚', expanded=False ):
@@ -2024,7 +2216,6 @@ if mode == 'Loading':
 					else:
 						st.warning( 'No documents were loaded.' )
 		
-				render_source_processing_controls( 'NLTKLoader', 'loader_corpora_loader' )
 			
 			# ------ Expander Text Loader Settings
 			with st.expander( label='Text Loader', icon='📝', expanded=False ):
@@ -2097,7 +2288,6 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'TextLoader'
 					st.success( f'Loaded {len( documents )} text document(s).' )
 				
-				render_source_processing_controls( 'TextLoader', 'txt' )
 
 			# ------ Expander CSV Loader
 			with st.expander( label='CSV Loader', icon='📑', expanded=False ):
@@ -2162,7 +2352,6 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} CSV document(s).'
 			
-				render_source_processing_controls( 'CsvLoader', 'csv' )
 
 			# ------ Expander XML Loader Settings
 			with st.expander( label='XML Loader', icon='🧬', expanded=False ):
@@ -2357,7 +2546,6 @@ if mode == 'Loading':
 								'chunk_size': getattr( xml_loader, 'chunk_size', None ),
 								'overlap_amount': getattr( xml_loader, 'overlap_amount', None ), } )
 			
-				render_source_processing_controls( 'XmlLoader', 'loader_xml_loader' )
 			
 			# ------- Expander Word Loader
 			with st.expander( label='Word Document Loader', icon='📘', expanded=False ):
@@ -2425,7 +2613,6 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} Word document(s).'
 
-				render_source_processing_controls( 'WordLoader', 'word' )
 
 			# ------- Expander PDF Loader
 			with st.expander( label='PDF Loader', icon='📕', expanded=False ):
@@ -2565,7 +2752,6 @@ if mode == 'Loading':
 					save_pdf.button( 'Save', key='pdf_save_disabled',
 						disabled=True, icon='💾', width='stretch' )
 			
-				render_source_processing_controls( 'PdfLoader', 'pdf' )
 
 			# ------- Expander PPT Loader
 			with st.expander( label='Power Point Loader', icon='📽', expanded=False ):
@@ -2619,7 +2805,6 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'PowerPointLoader'
 					st.success( f'Loaded {len( documents )} PowerPoint document(s).' )
 			
-				render_source_processing_controls( 'PowerPointLoader', 'pptx' )
 
 			# ------- Expander Notebook Loader
 			with st.expander( label='Jupyter Notebook Loader', icon='📓', expanded=False ):
@@ -2704,8 +2889,6 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} notebook document(s).'
 			
-				render_source_processing_controls( 'JupyterNotebookLoader',
-					'loader_jupyter_notebook_loader' )
 			
 			# ------- Expander Excel Loader Settings
 			with st.expander( label='Excel Loader', icon='📊', expanded=False ):
@@ -2852,7 +3035,6 @@ if mode == 'Loading':
 						else:
 							st.warning( 'No Excel document content was loaded.' )
 							
-				render_source_processing_controls( 'ExcelLoader', 'excel' )
 
 			# ------- Expander Markdown Loader Settings
 			with st.expander( label='Markdown Loader', icon='🧾', expanded=False ):
@@ -2910,7 +3092,6 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'MarkdownLoader'
 					st.success( f'Loaded {len( documents )} Markdown document(s).' )
 			
-				render_source_processing_controls( 'MarkdownLoader', 'md' )
 
 			# ------- Expander HTML Loader Settings
 			with st.expander( label='HTML Loader', icon='🌐', expanded=False ):
@@ -2967,7 +3148,6 @@ if mode == 'Loading':
 			# --------- Expander JSON Loader
 			# ----------------------------
 
-				render_source_processing_controls( 'HtmlLoader', 'html' )
 
 			# ------- Expander JSON Loader Settings
 			with st.expander( label='JSON Loader', icon='🧩', expanded=False ):
@@ -3031,12 +3211,12 @@ if mode == 'Loading':
 					st.session_state.active_loader = "JsonLoader"
 					st.success( f"Loaded {len( documents )} JSON document(s)." )
 		
-				render_source_processing_controls( 'JsonLoader', 'json' )
 				
 		# -----------------------------------------
 		# ------- Web Document Loaders
 		# -----------------------------------------
-		with st.expander( label='Web Documents', expanded=False ):
+		with st.container( border=True ):
+			st.markdown( '### Web Documents' )
 			
 			# ------- ArXiv Loader Settings
 			with st.expander( label='ArXiv Loader', icon='🧠', expanded=False ):
@@ -3088,7 +3268,6 @@ if mode == 'Loading':
 						st.session_state[ '_loader_status' ] = \
 							f'Fetched {len( documents )} document(s).'
 						
-				render_source_processing_controls( 'ArXivLoader', 'loader_arxiv_loader' )
 			
 			# ---- Wikipedia Loader Settings
 			with st.expander( label='Wikipedia Loader', icon='📚', expanded=False ):
@@ -3148,7 +3327,6 @@ if mode == 'Loading':
 								f'Fetched {len( documents )} Wikipedia document(s).')
 			
 
-				render_source_processing_controls( 'WikiLoader', 'loader_wikipedia_loader' )
 			
 			# ----- GitHub Loader Settings
 			with st.expander( label='GitHub Loader', icon='🐙', expanded=False ):
@@ -3210,7 +3388,6 @@ if mode == 'Loading':
 						st.session_state[ '_loader_status' ] = \
 							f'Fetched {len( documents )} GitHub document(s).'
 			
-				render_source_processing_controls( 'GithubLoader', 'loader_github_loader' )
 			
 			# -------- Outlook Loader Settings
 			with st.expander( label='Outlook Loader', icon='📨', expanded=False ):
@@ -3275,7 +3452,6 @@ if mode == 'Loading':
 							f's).')
 			
 
-				render_source_processing_controls( 'OutlookLoader', 'loader_outlook_loader' )
 			
 			# ------- Web Loader Settings
 			with st.expander( label='Web Loader', icon='🌐', expanded=False ):
@@ -3336,7 +3512,6 @@ if mode == 'Loading':
 						st.session_state[ '_loader_status' ] = \
 							f'Fetched {len( new_docs )} web document(s).'
 			
-				render_source_processing_controls( 'WebLoader', 'loader_web_loader' )
 			
 			# ----- Web Crawler Settings
 			with st.expander( label='Web Crawler', icon='🕷️', expanded=False ):
@@ -3407,7 +3582,6 @@ if mode == 'Loading':
 						'_loader_status' ] = f'Crawled {len( documents )} document(s).'
 			
 
-				render_source_processing_controls( 'WebCrawler', 'loader_web_crawler' )
 			
 			# ----- Email Loader Settings
 			with st.expander( label='E-mail Loader', icon='📧', expanded=False ):
@@ -3482,7 +3656,6 @@ if mode == 'Loading':
 						f'Loaded {len( documents )} email document(s).'
 			
 
-				render_source_processing_controls( 'EmailLoader', 'loader_e_mail_loader' )
 			
 			# ---- PubMed Loader Settings
 			with st.expander( label='Pub Med Loader', icon='🧬', expanded=False ):
@@ -3542,7 +3715,6 @@ if mode == 'Loading':
 					st.session_state[
 						'_loader_status' ] = f'Loaded {len( documents )} PubMed document(s).'
 			
-				render_source_processing_controls( 'PubMedSearchLoader', 'loader_pub_med_loader' )
 			
 			# --- Open City Loader Settings
 			with st.expander( label='Open City Loader', icon='🏙️', expanded=False ):
@@ -3615,7 +3787,6 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} Open City document(s).'
 		
-				render_source_processing_controls( 'OpenCityLoader', 'loader_open_city_loader' )
 
 		# -----------------------------------------
 		# ------- Cloud Document Loaders
@@ -3694,7 +3865,6 @@ if mode == 'Loading':
 					st.session_state[
 						'_loader_status' ] = f'Loaded {len( documents )} OneDrive document(s).'
 			
-				render_source_processing_controls( 'OneDriveDocLoader', 'loader_onedrive_loader' )
 			
 			# ---- Google Cloud Filer Loader Settings
 			with st.expander( label='Google Cloud File Loader', icon='☁️', expanded=False ):
@@ -3764,8 +3934,6 @@ if mode == 'Loading':
 							f'Loaded {len( documents )} Google Cloud file '
 							f'document(s).')
 			
-				render_source_processing_controls( 'GoogleCloudFileLoader',
-					'loader_google_cloud_file_loader' )
 			
 			# ---- AWS File Loaderr Settings
 			with st.expander( label='AWS File Loader', icon='🪣', expanded=False ):
@@ -3867,7 +4035,6 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} AWS file document(s).'
 			
-				render_source_processing_controls( 'AwsFileLoader', 'loader_aws_file_loader' )
 			
 			# ----- Google Bucket Loader Settings
 			with st.expander( label='Google Bucket Loader', icon='🗂️', expanded=False ):
@@ -3949,8 +4116,6 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = (
 							f'Loaded {len( documents )} Google bucket document(s).')
 			
-				render_source_processing_controls( 'GoogleBucketLoader', 
-					'loader_google_bucket_loader' )
 			
 			# ---- AWS Bucket Loader Settings
 			with st.expander( label='AWS Bucket Loader', icon='🗃️', expanded=False ):
@@ -4063,7 +4228,6 @@ if mode == 'Loading':
 						f'Loaded {len( documents )} AWS bucket document(s).'
 			
 
-				render_source_processing_controls( 'AwsBucketLoader', 'loader_aws_bucket_loader' )
 			
 			# ---- SharePoint Loader Settings
 			with st.expander( label='SharePoint Loader', icon='🟩', expanded=False ):
@@ -4133,7 +4297,6 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} SharePoint document(s).'
 	
-				render_source_processing_controls( 'SpfxLoader', 'loader_sharepoint_loader' )
 				
 	# ------------------------------------------------------------------
 	# RIGHT COLUMN — DOCUMENT RENDERING
@@ -4406,7 +4569,6 @@ elif mode == 'Scraping':
 		with b2:
 			st.button( 'Clear', key='webfetcher_clear', on_click=_clear_webscrape_state )
 	
-		render_source_processing_controls( 'Web Scraper', 'web_scraper' )
 
 	with col_right:
 		if run_scraper:
@@ -4583,7 +4745,6 @@ elif mode == 'Retrieval':
 					st.exception( exc )
 		
 
-			render_source_processing_controls( 'ArXiv', 'retrieval_arxiv' )
 		
 		# -------- Google Drive Settings
 		with st.expander( label='Google Drive', icon='🛡️', expanded=False ):
@@ -4686,7 +4847,6 @@ elif mode == 'Retrieval':
 					st.error( 'Google Drive request failed.' )
 					st.exception( exc )
 		
-			render_source_processing_controls( 'Google Drive', 'retrieval_google_drive' )
 		
 		# -------- Wikipedia Settings
 		with st.expander( label='Wikipedia', icon='📖', expanded=False ):
@@ -4774,7 +4934,6 @@ elif mode == 'Retrieval':
 			with st.expander( label='Information', expanded=False ):
 				st.help( Wikipedia )
 		
-			render_source_processing_controls( 'Wikipedia', 'retrieval_wikipedia' )
 		
 		# -------- Google Search Settings
 		with st.expander( label='Google Search', icon='🔍', expanded=False ):
@@ -4944,7 +5103,6 @@ elif mode == 'Retrieval':
 				st.button( 'Clear', key='googlesearch_clear', on_click=_clear_googlesearch_state,
 					width='stretch' )
 		
-			render_source_processing_controls( 'Google Search', 'retrieval_google_search' )
 		
 		# -------- Open Science Settings
 		with st.expander( label='Open Science', icon='🧪', expanded=False ):
@@ -4998,7 +5156,6 @@ elif mode == 'Retrieval':
 				st.button( 'Clear', key='openscience_clear',
 					on_click=_clear_openscience_state, width='stretch' )
 		
-			render_source_processing_controls( 'Open Science', 'retrieval_open_science' )
 		
 		# -------- Gov Info Settings
 		with st.expander( label='Gov Info', icon='🏛️', expanded=False ):
@@ -5209,7 +5366,6 @@ elif mode == 'Retrieval':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 		
-			render_source_processing_controls( 'Gov Info', 'retrieval_gov_info' )
 		
 		# -------- Congress Settings
 		with st.expander( label='US Congress', icon='⚖️', expanded=False ):
@@ -5441,7 +5597,6 @@ elif mode == 'Retrieval':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 
-			render_source_processing_controls( 'US Congress', 'retrieval_us_congress' )
 		
 		# -------- Internet Archive Settings
 		with st.expander( label='Internet Archive', icon='🌐', expanded=False ):
@@ -5622,7 +5777,6 @@ elif mode == 'Retrieval':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 
-			render_source_processing_controls( 'Internet Archive', 'retrieval_internet_archive' )
 		
 		# -------- Grokipedia Settings
 		with st.expander( label='Grokipedia', icon='🧠', expanded=False ):
@@ -5847,7 +6001,6 @@ elif mode == 'Retrieval':
 						st.text_area( 'Output', value=str( data ), height=320 )
 		
 
-			render_source_processing_controls( 'Grokipedia', 'retrieval_grokipedia' )
 		
 		# -------- Jupyter Notebook Settings
 		with st.expander( label='Jupyter Notebook', icon='🪐', expanded=False ):
@@ -5893,7 +6046,6 @@ elif mode == 'Retrieval':
 					st.button( 'Save', key='jupyter_notebook_save_disabled', disabled=True,
 						use_container_width=True, width='stretch' )
 
-			render_source_processing_controls( 'Jupyter Notebook', 'retrieval_jupyter_notebook' )
 		
 		# -------- Google Cloud File Settings
 		with st.expander( label='Google Cloud File', icon='☁️', expanded=False ):
@@ -5929,7 +6081,6 @@ elif mode == 'Retrieval':
 					st.button( 'Save', key='google_cloud_file_save_disabled', disabled=True,
 						use_container_width=True, width='stretch' )
 		
-			render_source_processing_controls( 'Google Cloud File', 'retrieval_google_cloud_file' )
 		
 		# -------- AWS S3 File Settings
 		with st.expander( label='AWS S3 File', icon='📗', expanded=False ):
@@ -5968,7 +6119,6 @@ elif mode == 'Retrieval':
 					st.button( 'Save', key='aws_file_save_disabled', disabled=True,
 						use_container_width=True, width='stretch' )
 		
-			render_source_processing_controls( 'AWS S3 File', 'retrieval_aws_s3_file' )
 		
 		# -------- OneDrive Settings
 		with st.expander( label='OneDrive', icon='💻', expanded=False ):
@@ -6010,7 +6160,6 @@ elif mode == 'Retrieval':
 						use_container_width=True, width='stretch' )
 		
 
-			render_source_processing_controls( 'OneDrive', 'retrieval_onedrive' )
 		
 		# -------- Google Speech-to-Text Settings
 		with st.expander( label='Google Speech-to-Text', icon='🗣️', expanded=False ):
@@ -6051,7 +6200,6 @@ elif mode == 'Retrieval':
 					st.button( 'Save', key='google_speech_to_text_save_disabled',
 						disabled=True, use_container_width=True, width='stretch' )
 		
-			render_source_processing_controls( 'Google Speech-to-Text', 'retrieval_google_speech_to_text' )
 		
 		# -------- AWS S3 Bucket Settings
 		with st.expander( label='AWS S3 Bucket', icon='🗂️', expanded=False ):
@@ -6091,7 +6239,6 @@ elif mode == 'Retrieval':
 					st.button( 'Save', key='aws_bucket_save_disabled',
 						disabled=True, use_container_width=True, width='stretch' )
 		
-			render_source_processing_controls( 'AWS S3 Bucket', 'retrieval_aws_s3_bucket' )
 		
 		# -------- Google Cloud Bucket Settings
 		with st.expander( label='Google Cloud Bucket', icon='🧊', expanded=False ):
@@ -6131,7 +6278,6 @@ elif mode == 'Retrieval':
 					st.button( 'Save', key='google_bucket_save_disabled', disabled=True,
 						use_container_width=True, width='stretch' )
 
-			render_source_processing_controls( 'Google Cloud Bucket', 'retrieval_google_cloud_bucket' )
 	
 	# ------------------------------------------------------------------
 	# Shared result selection
@@ -7169,7 +7315,6 @@ elif mode == 'Geospatial':
 			if googlegeocoding_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Geocoding'
 
-			render_source_processing_controls( 'Geocoding', 'api_geocoding' )
 		
 		# ------ Google Maps Settings
 		with st.expander( label='Google Maps', icon='🗺️', expanded=False ):
@@ -7309,7 +7454,6 @@ elif mode == 'Geospatial':
 			if googlemaps_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Google Maps'
 		
-			render_source_processing_controls( 'Google Maps', 'api_google_maps' )
 		
 		# ------ Google Weather Settings
 		with st.expander( label='Google Weather', icon='🌤️', expanded=False ):
@@ -7422,7 +7566,6 @@ elif mode == 'Geospatial':
 			if gw_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Google Weather'
 		
-			render_source_processing_controls( 'Google Weather', 'api_google_weather' )
 		
 		# ------ Open Weather Settings
 		with st.expander( label='Open Weather', icon='🌦️', expanded=False ):
@@ -7491,7 +7634,6 @@ elif mode == 'Geospatial':
 			if openweather_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Open Weather'
 		
-			render_source_processing_controls( 'Open Weather', 'api_open_weather' )
 		
 		# ------ Historical Weather Settings
 		with st.expander( label='Historical Weather', icon='📈', expanded=False ):
@@ -7549,7 +7691,6 @@ elif mode == 'Geospatial':
 			if historicalweather_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Historical Weather'
 		
-			render_source_processing_controls( 'Historical Weather', 'api_historical_weather' )
 		
 		# ------ USGS Earthquakes Settings
 		with st.expander( label='USGS Earthquakes', icon='🌎', expanded=False ):
@@ -7735,7 +7876,6 @@ elif mode == 'Geospatial':
 			if usgseq_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'USGS Earthquakes'
 		
-			render_source_processing_controls( 'USGS Earthquakes', 'api_usgs_earthquakes' )
 		
 		# ------ NASA Earth Observatory Settings
 		with st.expander( label='NASA Earth Observatory', icon='🛰️', expanded=False ):
@@ -7830,7 +7970,6 @@ elif mode == 'Geospatial':
 			if earth_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'NASA Earth Observatory'
 		
-			render_source_processing_controls( 'NASA Earth Observatory', 'api_nasa_earth_observatory' )
 		
 		# ------ The National Map Settings
 		with st.expander( label='The National Map', icon='🗺️', expanded=False ):
@@ -7965,7 +8104,6 @@ elif mode == 'Geospatial':
 			if usgstnm_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'The National Map'
 		
-			render_source_processing_controls( 'The National Map', 'api_the_national_map' )
 		
 		# ------ USGS Science Base Settings
 		with st.expander( label='USGS Science Base', icon='🔬', expanded=False ):
@@ -8069,7 +8207,6 @@ elif mode == 'Geospatial':
 			if usgssb_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'USGS Science Base'
 		
-			render_source_processing_controls( 'USGS Science Base', 'api_usgs_science_base' )
 		
 		# ------ Open Sky Settings
 		with st.expander( label='Open Sky', icon='✈️', expanded=False ):
@@ -8196,7 +8333,6 @@ elif mode == 'Geospatial':
 			if opensky_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Open Sky'
 	
-			render_source_processing_controls( 'Open Sky', 'api_open_sky' )
 			
 	with right:
 		active_source = st.session_state.get( 'geospatial_active_source', '' )
@@ -9212,7 +9348,6 @@ elif mode == 'Environmental':
 				st.session_state[ 'environmental_active_source' ] = 'Air Now'
 		
 
-			render_source_processing_controls( 'Air Now', 'api_air_now' )
 		
 		# -------- NOAA Climate Data Settings
 		with st.expander( label='NOAA Climate Data', icon='🌡️', expanded=False ):
@@ -9341,7 +9476,6 @@ elif mode == 'Environmental':
 				st.session_state[ 'environmental_active_source' ] = 'NOAA Climate Data'
 		
 
-			render_source_processing_controls( 'NOAA Climate Data', 'api_noaa_climate_data' )
 		
 		# -------- NASA EONET Settings
 		with st.expander( label='NASA EONET', icon='🌎', expanded=False ):
@@ -9500,7 +9634,6 @@ elif mode == 'Environmental':
 			if eonet_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NASA EONET'
 		
-			render_source_processing_controls( 'NASA EONET', 'api_nasa_eonet' )
 			
 		# -------- EPA Envirofacts Settings
 		with st.expander( label='EPA Envirofacts', icon='♻️', expanded=False ):
@@ -9581,7 +9714,6 @@ elif mode == 'Environmental':
 			if envirofacts_submit:
 				st.session_state[ 'environmental_active_source' ] = 'EPA Envirofacts'
 		
-			render_source_processing_controls( 'EPA Envirofacts', 'api_epa_envirofacts' )
 		
 		# --------Expander NOAA Tides & Currents Settings
 		with st.expander( label='NOAA Tides & Currents', icon='🌊', expanded=False ):
@@ -9707,7 +9839,6 @@ elif mode == 'Environmental':
 			if tac_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NOAA Tides & Currents'
 		
-			render_source_processing_controls( 'NOAA Tides & Currents', 'api_noaa_tides_currents' )
 		
 		# -------- EPA UV Index Settings
 		with st.expander( label='EPA UV Index', icon='☀️', expanded=False ):
@@ -9792,7 +9923,6 @@ elif mode == 'Environmental':
 				st.session_state[ 'environmental_active_source' ] = 'EPA UV Index'
 		
 
-			render_source_processing_controls( 'EPA UV Index', 'api_epa_uv_index' )
 		
 		# -------- Purple Air Settings
 		with st.expander( label='Purple Air', icon='🟣', expanded=False ):
@@ -9991,7 +10121,6 @@ elif mode == 'Environmental':
 			if purpleair_submit:
 				st.session_state[ 'environmental_active_source' ] = 'Purple Air'
 		
-			render_source_processing_controls( 'Purple Air', 'api_purple_air' )
 		
 		# -------- Open Air Quality
 		with st.expander( label='Open Air Quality', icon='🌬️', expanded=False ):
@@ -10137,7 +10266,6 @@ elif mode == 'Environmental':
 			if openaq_submit:
 				st.session_state[ 'environmental_active_source' ] = 'Open Air Quality'
 		
-			render_source_processing_controls( 'Open Air Quality', 'api_open_air_quality' )
 		
 		# -------- NASA FIRMS Settings
 		with st.expander( label='NASA FIRMS', icon='🔥', expanded=False ):
@@ -10267,7 +10395,6 @@ elif mode == 'Environmental':
 			if firms_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NASA FIRMS'
 		
-			render_source_processing_controls( 'NASA FIRMS', 'api_nasa_firms' )
 		
 		# -------- USGS Water Data Settings
 		with st.expander( label='USGS Water Data', icon='💧', expanded=False ):
@@ -10397,7 +10524,6 @@ elif mode == 'Environmental':
 				st.session_state[ 'environmental_active_source' ] = 'USGS Water Data'
 	
 
-			render_source_processing_controls( 'USGS Water Data', 'api_usgs_water_data' )
 	
 	with right:
 		active_source = st.session_state.get( 'environmental_active_source', '' )
@@ -11573,7 +11699,6 @@ elif mode == 'Astronomical':
 			if naval_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'US Naval Observatory'
 
-			render_source_processing_controls( 'US Naval Observatory', 'api_us_naval_observatory' )
 		
 		# -------- Satellite Center Settings
 		with st.expander( label='Satellite Center', icon='🛰️', expanded=False ):
@@ -11689,7 +11814,6 @@ elif mode == 'Astronomical':
 				st.session_state[ 'astronomical_active_source' ] = 'Satellite Center'
 		
 
-			render_source_processing_controls( 'Satellite Center', 'api_satellite_center' )
 		
 		# -------- Astro Catalog Settings
 		with st.expander( label='Astro Catalog', icon='✨', expanded=False ):
@@ -11789,7 +11913,6 @@ elif mode == 'Astronomical':
 				st.session_state[ 'astronomical_active_source' ] = 'Astro Catalog'
 		
 
-			render_source_processing_controls( 'Astro Catalog', 'api_astro_catalog' )
 		
 		# -------- Astro Query Settings
 		with st.expander( label='Astro Query', icon='🔭', expanded=False ):
@@ -11876,7 +11999,6 @@ elif mode == 'Astronomical':
 				st.session_state[ 'astronomical_active_source' ] = 'Astro Query'
 		
 
-			render_source_processing_controls( 'Astro Query', 'api_astro_query' )
 		
 		# -------- Star Map Settings
 		with st.expander( label='Star Map', icon='⭐', expanded=False ):
@@ -11997,7 +12119,6 @@ elif mode == 'Astronomical':
 				st.session_state[ 'astronomical_active_source' ] = 'Star Map'
 		
 
-			render_source_processing_controls( 'Star Map', 'api_star_map' )
 		
 		# -------- Simbad Settings
 		with st.expander( label='SIMBAD', icon='🌌', expanded=False ):
@@ -12088,7 +12209,6 @@ elif mode == 'Astronomical':
 				st.session_state[ 'astronomical_active_source' ] = 'SIMBAD'
 		
 
-			render_source_processing_controls( 'SIMBAD', 'api_simbad' )
 		
 		# -------- Space Weather Settings
 		with st.expander( label='Space Weather', icon='☄️', expanded=False ):
@@ -12211,7 +12331,6 @@ elif mode == 'Astronomical':
 				st.session_state[ 'astronomical_active_source' ] = 'Space Weather'
 		
 
-			render_source_processing_controls( 'Space Weather', 'api_space_weather' )
 		
 		# -------- Astro Catalog Settings
 		with st.expander( label='Star Chart', icon='🪐', expanded=False ):
@@ -12370,7 +12489,6 @@ elif mode == 'Astronomical':
 				st.session_state[ 'astronomical_active_source' ] = 'Star Chart'
 		
 
-			render_source_processing_controls( 'Star Chart', 'api_star_chart' )
 		
 		# -------- Near Earth Object Settings
 		with st.expander( label='Near Earth Objects', icon='☄️', expanded=False ):
@@ -12571,7 +12689,6 @@ elif mode == 'Astronomical':
 				st.session_state[ 'astronomical_active_source' ] = 'Near Earth Objects'
 	
 
-			render_source_processing_controls( 'Near Earth Objects', 'api_near_earth_objects' )
 	
 	with right:
 		active_source = st.session_state.get( 'astronomical_active_source', '' )
@@ -13553,7 +13670,6 @@ elif mode == 'Demographic':
 				st.session_state[ 'demographic_active_source' ] = 'u_s_census_bureau'
 		
 
-			render_source_processing_controls( 'u_s_census_bureau', 'api_u_s_census_bureau' )
 		
 		# ---- CDC SOCRATA Settings
 		with st.expander( label='CDC Socrata', icon='🩺', expanded=False ):
@@ -13696,7 +13812,6 @@ elif mode == 'Demographic':
 				st.session_state[ 'demographic_active_source' ] = 'cdc_socrata'
 		
 
-			render_source_processing_controls( 'cdc_socrata', 'api_cdc_socrata' )
 		
 		# ---- US Health Data Settings
 		with st.expander( label='U.S. Health', icon='🏥', expanded=False ):
@@ -13842,7 +13957,6 @@ elif mode == 'Demographic':
 				st.session_state[ 'demographic_active_source' ] = 'u_s_health'
 		
 
-			render_source_processing_controls( 'u_s_health', 'api_u_s_health' )
 		
 		# ---- WHO Global Health Settings
 		with st.expander( label='WHO Global', icon='🌍', expanded=False ):
@@ -13960,7 +14074,6 @@ elif mode == 'Demographic':
 				st.session_state[ 'demographic_active_source' ] = 'who_global'
 		
 
-			render_source_processing_controls( 'who_global', 'api_who_global' )
 		
 		# ---- United Nations Data Settings
 		with st.expander( label='United Nations', icon='🇺🇳', expanded=False ):
@@ -14068,7 +14181,6 @@ elif mode == 'Demographic':
 				st.session_state[ 'demographic_active_source' ] = 'united_nations'
 		
 
-			render_source_processing_controls( 'united_nations', 'api_united_nations' )
 		
 		# ---- World Population Settings
 		with st.expander( label='World Population', icon='👥', expanded=False ):
@@ -14222,7 +14334,6 @@ elif mode == 'Demographic':
 				st.session_state[ 'demographic_active_source' ] = 'world_population'
 		
 
-			render_source_processing_controls( 'world_population', 'api_world_population' )
 		
 		# ---- CDC WONDER Settings
 		with st.expander( label='CDC Wonder', icon='🧬', expanded=False ):
@@ -14346,7 +14457,6 @@ elif mode == 'Demographic':
 				st.session_state[ 'demographic_active_source' ] = 'cdc_wonder'
 		
 
-			render_source_processing_controls( 'cdc_wonder', 'api_cdc_wonder' )
 		
 		# ---- Pub Med Settings
 		with st.expander( label='Pub Med Search', icon='🏥', expanded=False ):
@@ -14408,7 +14518,6 @@ elif mode == 'Demographic':
 				st.session_state[ 'demographic_active_source' ] = 'pub_med_search'
 		
 
-			render_source_processing_controls( 'pub_med_search', 'api_pub_med_search' )
 		
 		# ---- Open City Settings
 		with st.expander( label='Open City Data', icon='🏙️', expanded=False ):
@@ -14535,7 +14644,6 @@ elif mode == 'Demographic':
 				st.session_state[ 'demographic_active_source' ] = 'open_city_data'
 	
 
-			render_source_processing_controls( 'open_city_data', 'api_open_city_data' )
 	
 	with right:
 		if pubmed_clear:
@@ -16402,7 +16510,6 @@ elif mode == 'Generation':
 		if generation_source and st.session_state[ 'generation_documents' ]:
 			st.caption( f'Active Source: {generation_source}' )
 			_render_output( st, st.session_state[ 'generation_raw_result' ] )
-			render_source_processing_controls( generation_source, 'generation_processing' )
 
 		render_document_processing_tabs( key_prefix='generation' )
 
