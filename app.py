@@ -69,7 +69,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple, Callable
 from langchain_core.documents import Document
 from lxml import etree
-from processors import PdfParser
+from processors import (PdfParser, TextParser)
 from loaders import (TextLoader, CsvLoader, PdfLoader, ExcelLoader, WordLoader, MarkdownLoader,
 	HtmlLoader, JsonLoader, PowerPointLoader, WikiLoader, GithubLoader, WebLoader, ArXivLoader,
 	XmlLoader, PubMedSearchLoader, OpenCityLoader, OutlookLoader, JupyterNotebookLoader,
@@ -932,10 +932,35 @@ EMBEDDING_MODELS: Dict[ str, List[ str ] ] = {
 
 VECTOR_STORES = [ 'Chroma', 'Pinecone' ]
 
+TEXT_PROCESSING_GROUPS = (
+		('Extraction Cleanup', (
+				('remove_errors', 'Remove extraction errors'),
+				('remove_encodings', 'Normalize encodings'),
+				('remove_fragments', 'Remove extraction fragments'),
+				('reduce_repeats', 'Reduce repeated artifacts'), )),
+		('Markup', (
+				('remove_html', 'Remove HTML markup'),
+				('remove_xml', 'Remove XML markup'),
+				('remove_markdown', 'Remove Markdown syntax'),
+				('remove_images', 'Remove image references'), )),
+		('Normalization', (
+				('normalize_text', 'Convert to lowercase'),
+				('collapse_whitespace', 'Collapse whitespace'), )),
+		('Content Reduction', (
+				('remove_stopwords', 'Remove English stopwords'),
+				('remove_punctuation', 'Remove non-terminal punctuation'),
+				('remove_symbols', 'Remove configured symbols'),
+				('remove_numbers', 'Remove digits'),
+				('remove_numerals', 'Remove Roman numerals'), )),
+)
+
 DOCUMENT_PROCESSING_STATE: Dict[ str, Any ] = { 'chunked_documents': None,
 		'chunks': None, 'tokens': None, 'vocabulary': None, 'token_counts': None,
 		'chunk_modes': None, 'df_chunks': None, 'df_frequency': None, 'lines': None,
 		'chunk_source_signature': '', 'chunk_size_used': 0, 'chunk_overlap_used': 0,
+		'processed_documents': None, 'processed_source_signature': '',
+		'text_processing_signature': '', 'text_processing_options': [],
+		'text_processing_applied': False,
 		'df_chunking': None, 'embedder': None, 'embeddings': None, 'embedding_provider': '',
 		'embedding_model': '', 'embedding_model_path': '', 'embedding_documents': None,
 		'df_embedding': None, 'vector_store': None, 'vector_store_provider': '',
@@ -1076,12 +1101,84 @@ def create_embedding_dataframe( chunks: List[ Document ], vectors: List[ List[ f
 				'Embedding': vector, } )
 	return pd.DataFrame( rows )
 
-def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> None:
-	"""Render chunking, embedding, and vector-storage controls for one loader.
+def apply_text_processing(documents: List[ Document ],
+		selected_operations: List[ str ]) -> List[ Document ]:
+	"""Apply selected TextParser operations to document text.
 
 	Purpose:
-		Renders document-processing controls using paired columns for compatible finite-choice
-		inputs while preserving full-width rows for manually entered paths and identifiers.
+		Processes each document's in-memory text in a fixed operation order while preserving
+		the original document collection and its metadata.
+
+	Args:
+		documents (List[Document]): Active source documents.
+		selected_operations (List[str]): TextParser method names selected in the UI. An empty
+			list returns copies of the input documents without changing their text.
+
+	Returns:
+		List[Document]: Processed document copies in source order.
+
+	Raises:
+		Error: Wraps invalid input, processing, or document-construction failures.
+	"""
+	try:
+		throw_if( 'documents', documents )
+		if not isinstance( documents, list ):
+			raise TypeError( 'documents must be a list.' )
+		if not isinstance( selected_operations, list ):
+			raise TypeError( 'selected_operations must be a list.' )
+
+		parser = TextParser( )
+		operations = {
+				'remove_errors': parser.remove_errors,
+				'remove_encodings': parser.remove_encodings,
+				'remove_fragments': parser.remove_fragments,
+				'reduce_repeats': parser.reduce_repeats,
+				'remove_html': parser.remove_html,
+				'remove_xml': parser.remove_xml,
+				'remove_markdown': parser.remove_markdown,
+				'remove_images': parser.remove_images,
+				'normalize_text': parser.normalize_text,
+				'collapse_whitespace': parser.collapse_whitespace,
+				'remove_stopwords': parser.remove_stopwords,
+				'remove_punctuation': parser.remove_punctuation,
+				'remove_symbols': parser.remove_symbols,
+				'remove_numbers': parser.remove_numbers,
+				'remove_numerals': parser.remove_numerals, }
+		selected = set( selected_operations )
+		unsupported = selected.difference( operations )
+		if unsupported:
+			raise ValueError( f'Unsupported text processing operations: {", ".join( sorted( unsupported ) )}' )
+
+		processed_documents: List[ Document ] = [ ]
+		for document in documents:
+			if not isinstance( document, Document ):
+				raise TypeError( 'documents must contain Document instances.' )
+			processed_text = document.page_content or ''
+			if processed_text:
+				for operation_name, operation in operations.items( ):
+					if operation_name in selected:
+						processed_text = operation( processed_text )
+						if not isinstance( processed_text, str ):
+							raise TypeError( f'{operation_name} must return text.' )
+			processed_documents.append( Document(
+					page_content=processed_text, metadata=dict( document.metadata or { } ) ) )
+		return processed_documents
+	except Error:
+		raise
+	except Exception as e:
+		exception = Error( e )
+		exception.module = 'app'
+		exception.cause = 'DocumentProcessing'
+		exception.method = 'apply_text_processing( documents, selected_operations ) -> List[ Document ]'
+		Logger( ).write( exception )
+		raise exception
+
+def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> None:
+	"""Render text-processing, chunking, embedding, and vector-storage controls for one loader.
+
+	Purpose:
+		Renders source-scoped text-processing selections before the existing chunking, embedding,
+		and storage controls.
 
 	Args:
 		loader_name (str): Loader class name associated with the expander.
@@ -1092,12 +1189,58 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> No
 	"""
 	throw_if( 'loader_name', loader_name )
 	throw_if( 'key_prefix', key_prefix )
+	ensure_document_processing_state( )
+	documents = st.session_state.get( 'documents' ) or [ ]
+	active_documents = (st.session_state.get( 'active_loader' ) == loader_name and bool( documents ))
 	st.space( )
 	st.markdown( '##### Processing' )
 	st.space( )
-	radio_c1, radio_c2 = st.columns( 2, border=True )
+	processing_c1, processing_c2 = st.columns( 2, border=True )
+	selected_operations: List[ str ] = [ ]
+	for group_index, (group_name, group_options) in enumerate( TEXT_PROCESSING_GROUPS ):
+		processing_column = processing_c1 if group_index % 2 == 0 else processing_c2
+		with processing_column:
+			st.markdown( f'###### {group_name}' )
+			for operation_name, label in group_options:
+				option_key = f'{key_prefix}_text_processing_{operation_name}'
+				st.session_state.setdefault( option_key, False )
+				if st.checkbox( label, key=option_key, disabled=not active_documents ):
+					selected_operations.append( operation_name )
+
+	apply_clicked = st.button( 'Apply Processing',
+		key=f'{key_prefix}_apply_text_processing', disabled=not active_documents,
+		width='stretch' )
+	if apply_clicked:
+		try:
+			activate_processing_source( loader_name )
+			source_documents = list( st.session_state.get( 'documents' ) or [ ] )
+			if st.session_state.get( 'active_loader' ) != loader_name:
+				raise ValueError( 'The active documents do not belong to this source.' )
+			source_signature = document_signature( source_documents )
+			processed_documents = apply_text_processing( source_documents, selected_operations )
+			processing_signature = sha256( json.dumps( {
+					'source_signature': source_signature,
+					'operations': selected_operations, }, sort_keys=True ).encode( 'utf-8' ) ).hexdigest( )
+			st.session_state[ 'processed_documents' ] = processed_documents
+			st.session_state[ 'processed_source_signature' ] = document_signature(
+				processed_documents )
+			st.session_state[ 'text_processing_signature' ] = processing_signature
+			st.session_state[ 'text_processing_options' ] = list( selected_operations )
+			st.session_state[ 'text_processing_applied' ] = True
+			st.success( f'Applied {len( selected_operations )} text processing operation(s) to '
+				f'{len( processed_documents )} document(s).' )
+		except Error as e:
+			st.error( e.message or str( e ) )
+		except Exception as e:
+			exception = Error( e )
+			exception.module = 'app'
+			exception.cause = 'DocumentProcessing'
+			exception.method = 'render_document_processing_inputs( loader_name, key_prefix )'
+			Logger( ).write( exception )
+			st.error( exception.message or str( exception ) )
+
+	st.space( )
 	st.markdown( '##### Chunking' )
-	ensure_document_processing_state( )
 	size_key = f'{key_prefix}_chunk_size'
 	overlap_key = f'{key_prefix}_chunk_overlap'
 	provider_key = f'{key_prefix}_embedding_provider'
@@ -1116,6 +1259,9 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> No
 		st.session_state[ store_key ] = VECTOR_STORES[ 0 ]
 		st.session_state[ index_key ] = ''
 		st.session_state[ namespace_key ] = ''
+		for group_name, group_options in TEXT_PROCESSING_GROUPS:
+			for operation_name, label in group_options:
+				st.session_state[ f'{key_prefix}_text_processing_{operation_name}' ] = False
 		st.session_state[ reset_key ] = False
 	defaults = { size_key: DEFAULT_CHUNK_SIZE, overlap_key: DEFAULT_CHUNK_OVERLAP,
 			provider_key: DEFAULT_EMBEDDING_PROVIDER, model_key: DEFAULT_EMBEDDING_MODEL,
