@@ -1160,6 +1160,8 @@ def apply_text_processing(documents: List[ Document ],
 						processed_text = operation( processed_text )
 						if not isinstance( processed_text, str ):
 							raise TypeError( f'{operation_name} must return text.' )
+						if not processed_text:
+							break
 			processed_documents.append( Document(
 					page_content=processed_text, metadata=dict( document.metadata or { } ) ) )
 		return processed_documents
