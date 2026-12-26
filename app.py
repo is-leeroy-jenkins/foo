@@ -1471,6 +1471,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 					st.session_state[ 'text_processing_signature' ] = processing_signature
 					st.session_state[ 'text_processing_options' ] = [ ]
 					st.session_state[ 'text_processing_applied' ] = True
+					st.rerun( )
 
 			processed_documents = st.session_state.get( 'processed_documents' ) or [ ]
 			processing_current = (
