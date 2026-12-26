@@ -959,7 +959,8 @@ DOCUMENT_PROCESSING_STATE: Dict[ str, Any ] = { 'chunked_documents': None,
 		'chunk_modes': None, 'df_chunks': None, 'df_frequency': None, 'lines': None,
 		'chunk_source_signature': '', 'chunk_size_used': 0, 'chunk_overlap_used': 0,
 		'processed_documents': None, 'processing_source_signature': '',
-		'processed_source_signature': '', 'text_processing_signature': '',
+		'processing_active_key_prefix': '', 'processed_source_signature': '',
+		'text_processing_signature': '',
 		'text_processing_options': [],
 		'text_processing_applied': False,
 		'df_chunking': None, 'embedder': None, 'embeddings': None, 'embedding_provider': '',
@@ -1202,6 +1203,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> Di
 			bool( documents ))
 		if active_documents:
 			activate_processing_source( loader_name )
+			st.session_state[ 'processing_active_key_prefix' ] = key_prefix
 
 		reset_key = f'{key_prefix}_processing_reset_request'
 		if st.session_state.get( reset_key, False ):
@@ -1372,6 +1374,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> Di
 				'current_overlap': current_overlap,
 				'chunked_documents': chunked_documents,
 				'can_embed': can_embed,
+				'can_store': can_store,
 				'provider': provider,
 				'model': model,
 				'model_path': model_path,
@@ -1425,6 +1428,7 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 		current_overlap = action_context[ 'current_overlap' ]
 		chunked_documents = action_context[ 'chunked_documents' ]
 		can_embed = action_context[ 'can_embed' ]
+		can_store = action_context[ 'can_store' ]
 		provider = action_context[ 'provider' ]
 		model = action_context[ 'model' ]
 		model_path = action_context[ 'model_path' ]
@@ -1531,7 +1535,7 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 				Logger( ).write( exception )
 				st.error( exception.message or str( exception ) )
 
-		if store_clicked and can_embed:
+		if store_clicked and can_store:
 			try:
 				store_provider = str( st.session_state[ f'{key_prefix}_vector_store_provider' ] )
 				if store_provider == 'Chroma':
@@ -1616,9 +1620,25 @@ def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 				st.session_state.get( 'processed_source_signature', '' ) ==
 				document_signature( processed_documents ) )
 		processing_signature = st.session_state.get( 'text_processing_signature', '' )
+		active_key_prefix = st.session_state.get( 'processing_active_key_prefix', '' )
+		chunk_config_current = (
+				bool( active_key_prefix ) and
+				st.session_state.get( 'chunk_size_used', 0 ) ==
+				st.session_state.get( f'{active_key_prefix}_chunk_size' ) and
+				st.session_state.get( 'chunk_overlap_used', 0 ) ==
+				st.session_state.get( f'{active_key_prefix}_chunk_overlap' ) )
 		derived_current = (
-				processed_current and
+				processed_current and chunk_config_current and
 				st.session_state.get( 'chunk_source_signature', '' ) == processing_signature )
+		embedding_config_current = (
+				bool( active_key_prefix ) and
+				st.session_state.get( 'embedding_provider', '' ) ==
+				st.session_state.get( f'{active_key_prefix}_embedding_provider', '' ) and
+				st.session_state.get( 'embedding_model', '' ) ==
+				st.session_state.get( f'{active_key_prefix}_embedding_model', '' ) and
+				st.session_state.get( 'embedding_model_path', '' ) ==
+				st.session_state.get( f'{active_key_prefix}_embedding_model_path', '' ) )
+		embedding_current = derived_current and embedding_config_current
 		document_tab, processed_tab, chunk_tab, embedding_tab = st.tabs(
 			[ 'Document', 'Processed', 'Chunks', 'Embeddings' ] )
 
@@ -1659,7 +1679,7 @@ def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 
 		with embedding_tab:
 			df_embedding = st.session_state.get( 'df_embedding' )
-			if not derived_current or not isinstance( df_embedding, DataFrame ) or df_embedding.empty:
+			if not embedding_current or not isinstance( df_embedding, DataFrame ) or df_embedding.empty:
 				st.info( 'No embeddings generated for the current processed documents.' )
 			else:
 				provider = st.session_state.get( 'embedding_provider', '' )
