@@ -247,7 +247,7 @@ DATAGOV_API_KEY = os.getenv( 'DATAGOV_API_KEY' )
 GOVINFO_API_KEY = os.getenv( 'GOVINFO_API_KEY' )
 FIRMS_MAP_KEY = os.getenv( 'FIRMS_MAP_KEY' )
 PURPLEAIR_API_KEY = os.getenv( 'PURPLEAIR_API_KEY' )
-SKYMAP_TOKEN = os.getenv( 'SKY_MAP_TOKEN' )
+SKY_MAP_TOKEN = os.getenv( 'SKY_MAP_TOKEN' )
  
 # ---------------- CONSTANTS -----------------------
 APP_TITLE = 'Foo'
