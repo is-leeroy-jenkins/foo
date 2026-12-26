@@ -1712,8 +1712,8 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 				st.session_state[ 'vector_store_provider' ] = ''
 				st.session_state[ 'vector_store_name' ] = ''
 				st.session_state[ 'vector_store_namespace' ] = ''
-				st.success( f'Created {len( chunks )} chunk(s) containing {len( all_tokens )} '
-					f'word token(s).' )
+				st.session_state[ 'document_processing_status' ] = (
+					f'Created {len( chunks )} chunk(s) containing {len( all_tokens )} word token(s).' )
 				st.rerun( )
 			except Error as e:
 				st.error( e.message or str( e ) )
@@ -1753,7 +1753,8 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 				st.session_state[ 'vector_store_provider' ] = ''
 				st.session_state[ 'vector_store_name' ] = ''
 				st.session_state[ 'vector_store_namespace' ] = ''
-				st.success( f'Generated {len( vectors )} embedding(s) with '
+				st.session_state[ 'document_processing_status' ] = (
+					f'Generated {len( vectors )} embedding(s) with '
 					f'{next( iter( dimensions ) )} dimensions.' )
 				st.rerun( )
 			except Error as e:
@@ -1788,8 +1789,9 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 				st.session_state[ 'vector_store_provider' ] = store_provider
 				st.session_state[ 'vector_store_name' ] = store_name
 				st.session_state[ 'vector_store_namespace' ] = namespace
-				st.success( f'Stored {len( chunked_documents )} chunk(s) in {store_provider}: '
-					f'{store_name}.' )
+				st.session_state[ 'document_processing_status' ] = (
+					f'Stored {len( chunked_documents )} chunk(s) in {store_provider}: {store_name}.' )
+				st.rerun( )
 			except Error as e:
 				st.error( e.message or str( e ) )
 			except Exception as e:
