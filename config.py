@@ -810,6 +810,12 @@ health and policy.
 https://github.com/openaq/openaq-api
 '''
 
+SHAREPOINT = r'''A web-based collaboration and content-management platform—most commonly part of
+Microsoft 365—used to build company intranets, store files, and share information across teams.
+
+https://reference.langchain.com/python/langchain-community/document_loaders/sharepoint/SharePointLoader
+'''
+
 # ------- AI DEFINITIONS --------------------------
 
 GROK_AI = r'''Grok is a generative artificial intelligence chatbot developed by xAI, an AI company.

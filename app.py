@@ -1367,8 +1367,8 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 		processed_documents: List[ Document ] = [ ]
 		current_signature = ''
 
+		# ----- Processing ------
 		with st.expander( 'Processing', expanded=False ):
-			st.caption( 'The Document tab keeps the original text. Apply changes to view them in Processed.' )
 			processing_c1, processing_c2 = st.columns( 2, border=True )
 			for group_index, (group_name, group_options) in enumerate( TEXT_PROCESSING_GROUPS ):
 				processing_column = processing_c1 if group_index % 2 == 0 else processing_c2
@@ -1452,7 +1452,8 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 			if processing_clear_clicked:
 				st.session_state[ processing_reset_key ] = True
 				st.rerun( )
-
+	
+		# ----- Chunking ------
 		with st.expander( 'Chunking', expanded=False ):
 			chunk_max = max( 5000, st.session_state[ size_key ] )
 			chunk_c1, chunk_c2 = st.columns( 2, border=True )
@@ -1481,6 +1482,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 				st.session_state[ chunk_reset_key ] = True
 				st.rerun( )
 
+		# ----- Embedding ------
 		with st.expander( 'Embedding', expanded=False ):
 			provider_options = list( EMBEDDING_MODELS.keys( ) ) + [ 'Local GGUF' ]
 			model_c1, model_c2 = st.columns( 2, border=True )
@@ -1524,6 +1526,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 				st.session_state[ embedding_reset_key ] = True
 				st.rerun( )
 
+		# ----- Storage ------
 		with st.expander( 'Storage', expanded=False ):
 			store_provider = st.selectbox( 'Vector Store', options=VECTOR_STORES,
 				key=store_key, on_change='ignore', )
@@ -1551,26 +1554,14 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 				key=f'{key_prefix}_delete_stored_vectors',
 				disabled=not source_active or not bool( stored_record.get( 'ids' ) ),
 				width='stretch' )
-
-		return {
-				'active_documents': active_documents,
-				'processing_current': processing_current,
-				'processed_documents': processed_documents,
-				'current_signature': current_signature,
-				'current_size': chunk_size,
-				'current_overlap': current_overlap,
-				'chunked_documents': chunked_documents,
-				'can_embed': can_embed,
-				'can_store': can_store,
-				'provider': provider,
-				'model': model,
-				'model_path': model_path,
-				'embeddings': embeddings,
-				'embedder': embedder,
-				'chunk_clicked': chunk_clicked,
-				'embed_clicked': embed_clicked,
-				'store_clicked': store_clicked,
-				'delete_clicked': delete_clicked,
+		return { 'active_documents': active_documents, 'processing_current': processing_current,
+				'processed_documents': processed_documents, 'current_signature': current_signature,
+				'current_size': chunk_size, 'current_overlap': current_overlap,
+				'chunked_documents': chunked_documents, 'can_embed': can_embed,
+				'can_store': can_store, 'provider': provider, 'model': model,
+				'model_path': model_path, 'embeddings': embeddings, 'embedder': embedder,
+				'chunk_clicked': chunk_clicked, 'embed_clicked': embed_clicked,
+				'store_clicked': store_clicked, 'delete_clicked': delete_clicked,
 				'stored_record': stored_record, }
 	except Error:
 		raise
@@ -1578,8 +1569,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 		exception = Error( e )
 		exception.module = 'app'
 		exception.cause = 'DocumentProcessing'
-		exception.method = (
-			'render_document_processing_inputs( loader_name, key_prefix ) -> Dict[ str, Any ]')
+		exception.method = 'render_document_processing_inputs( *args ) -> Dict[ str, Any ]'
 		Logger( ).write( exception )
 		raise exception
 
@@ -2317,8 +2307,7 @@ if mode == 'Loading':
 						st.success( f'Loaded {len( documents )} document(s) from NLTK.' )
 					else:
 						st.warning( 'No documents were loaded.' )
-		
-			
+					
 			# ------ Expander Text Loader Settings
 			with st.expander( label='Text Loader', icon='📝', expanded=False ):
 				st.caption( 'Description', text_alignment='right', help=cfg.TEXT_LOADER )
@@ -2390,7 +2379,6 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'TextLoader'
 					st.success( f'Loaded {len( documents )} text document(s).' )
 				
-
 			# ------ Expander CSV Loader
 			with st.expander( label='CSV Loader', icon='📑', expanded=False ):
 				st.caption( 'Description', text_alignment='right', help=cfg.CSV_LOADER )
@@ -2400,9 +2388,7 @@ if mode == 'Loading':
 					delimiter = st.text_input( 'Delimiter', value=',', key='csv_delim', )
 				with csv_c2:
 					quotechar = st.text_input( 'Quote Character', value="", key='csv_quote', )
-				
-
-
+			
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save
 				# --------------------------------------------------
@@ -2454,7 +2440,6 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} CSV document(s).'
 			
-
 			# ------ Expander XML Loader Settings
 			with st.expander( label='XML Loader', icon='🧬', expanded=False ):
 				st.caption( 'Description', text_alignment='right', help=cfg.XML_LOADER )
@@ -2647,16 +2632,13 @@ if mode == 'Loading':
 								'namespaces': getattr( xml_loader, 'xml_namespaces', None ),
 								'chunk_size': getattr( xml_loader, 'chunk_size', None ),
 								'overlap_amount': getattr( xml_loader, 'overlap_amount', None ), } )
-			
-			
+						
 			# ------- Expander Word Loader
 			with st.expander( label='Word Document Loader', icon='📘', expanded=False ):
 				st.caption( 'Description', text_alignment='right', help=cfg.WORD_LOADER )
 				word_file = st.file_uploader( 'Upload Word Document', type=[ 'docx' ],
 					key='word_upload' )
 				
-
-
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save
 				# --------------------------------------------------
@@ -2714,7 +2696,6 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'WordLoader'
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} Word document(s).'
-
 
 			# ------- Expander PDF Loader
 			with st.expander( label='PDF Loader', icon='📕', expanded=False ):
@@ -2854,15 +2835,12 @@ if mode == 'Loading':
 					save_pdf.button( 'Save', key='pdf_save_disabled',
 						disabled=True, icon='💾', width='stretch' )
 			
-
 			# ------- Expander PPT Loader
 			with st.expander( label='Power Point Loader', icon='📽', expanded=False ):
 				st.caption( 'Description', text_alignment='right', help=cfg.POWERPOINT_LOADER )
 				pptx = st.file_uploader( 'Upload PPTX', type=[ 'pptx' ], key='pptx_upload' )
 				mode = st.selectbox( 'Mode', [ 'single', 'elements' ], key='pptx_mode', )
 				
-
-
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save (same row, same style)
 				# --------------------------------------------------
@@ -2907,7 +2885,6 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'PowerPointLoader'
 					st.success( f'Loaded {len( documents )} PowerPoint document(s).' )
 			
-
 			# ------- Expander Notebook Loader
 			with st.expander( label='Jupyter Notebook Loader', icon='📓', expanded=False ):
 				st.caption( 'Description', text_alignment='right', help=cfg.NOTEBOOK_LOADER )
@@ -2990,8 +2967,7 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'JupyterNotebookLoader'
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} notebook document(s).'
-			
-			
+						
 			# ------- Expander Excel Loader Settings
 			with st.expander( label='Excel Loader', icon='📊', expanded=False ):
 				st.caption( 'Description', text_alignment='right', help=cfg.EXCEL_LOADER )
@@ -3014,8 +2990,6 @@ if mode == 'Loading':
 					index=0, key='excel_unstructured_mode',
 					help='Used only with "Unstructured Documents".' )
 				
-
-
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save
 				# --------------------------------------------------
@@ -3137,7 +3111,6 @@ if mode == 'Loading':
 						else:
 							st.warning( 'No Excel document content was loaded.' )
 							
-
 			# ------- Expander Markdown Loader Settings
 			with st.expander( label='Markdown Loader', icon='🧾', expanded=False ):
 				st.caption( 'Description', text_alignment='right', help=cfg.MARKDOWN_LOADER )
@@ -3145,8 +3118,6 @@ if mode == 'Loading':
 				mode = st.selectbox( 'Mode', [ 'single', 'elements' ], index=0, key='md_mode',
 					help='Use "single" for one combined document or "elements" for multiple.' )
 				
-
-
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save
 				# --------------------------------------------------
@@ -3194,14 +3165,11 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'MarkdownLoader'
 					st.success( f'Loaded {len( documents )} Markdown document(s).' )
 			
-
 			# ------- Expander HTML Loader Settings
 			with st.expander( label='HTML Loader', icon='🌐', expanded=False ):
 				st.caption( 'Description', text_alignment='right', help=cfg.HTML_LOADER )
 				html = st.file_uploader( 'Upload HTML', type=[ 'html', 'htm' ], key='html_upload' )
 				
-
-
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save (same row, same style)
 				# --------------------------------------------------
@@ -3245,11 +3213,6 @@ if mode == 'Loading':
 					st.session_state.raw_text = '\n\n'.join( d.page_content for d in documents )
 					st.session_state.active_loader = 'HtmlLoader'
 					st.success( f'Loaded {len( documents )} HTML document(s).' )
-			
-			# ----------------------------
-			# --------- Expander JSON Loader
-			# ----------------------------
-
 
 			# ------- Expander JSON Loader Settings
 			with st.expander( label='JSON Loader', icon='🧩', expanded=False ):
@@ -3266,8 +3229,6 @@ if mode == 'Loading':
 					key='json_text_content',
 					help='Turn this off when jq_schema/content_key selects structured values' )
 				
-
-
 				# ------------ Save
 				col_load, col_clear, col_save = st.columns( 3 )
 				load_json = col_load.button( 'Load', key='json_load',
@@ -3312,8 +3273,7 @@ if mode == 'Loading':
 							and d.page_content.strip( ) )
 					st.session_state.active_loader = "JsonLoader"
 					st.success( f"Loaded {len( documents )} JSON document(s)." )
-		
-				
+					
 		# -----------------------------------------
 		# ------- Web Document Loaders
 		# -----------------------------------------
@@ -3368,8 +3328,7 @@ if mode == 'Loading':
 						st.session_state.active_loader = 'ArXivLoader'
 						st.session_state[ '_loader_status' ] = \
 							f'Fetched {len( documents )} document(s).'
-						
-			
+							
 			# ---- Wikipedia Loader Settings
 			with st.expander( label='Wikipedia Loader', icon='📚', expanded=False ):
 				wiki_query = st.text_input( 'Query',
@@ -3426,9 +3385,7 @@ if mode == 'Loading':
 						
 						st.session_state[ '_loader_status' ] = (
 								f'Fetched {len( documents )} Wikipedia document(s).')
-			
-
-			
+						
 			# ----- GitHub Loader Settings
 			with st.expander( label='GitHub Loader', icon='🐙', expanded=False ):
 				gh_url = st.text_input( 'GitHub API URL', placeholder='https://api.github.com',
@@ -3488,8 +3445,7 @@ if mode == 'Loading':
 						st.session_state.active_loader = 'GithubLoader'
 						st.session_state[ '_loader_status' ] = \
 							f'Fetched {len( documents )} GitHub document(s).'
-			
-			
+						
 			# -------- Outlook Loader Settings
 			with st.expander( label='Outlook Loader', icon='📨', expanded=False ):
 				outlook_file = st.file_uploader( 'Upload Outlook Message',
@@ -3551,9 +3507,7 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = (
 							f'Loaded {len( documents )} Outlook message document('
 							f's).')
-			
-
-			
+						
 			# ------- Web Loader Settings
 			with st.expander( label='Web Loader', icon='🌐', expanded=False ):
 				urls = st.text_area( 'Enter one URL per line',
@@ -3612,8 +3566,7 @@ if mode == 'Loading':
 						st.session_state.active_loader = 'WebLoader'
 						st.session_state[ '_loader_status' ] = \
 							f'Fetched {len( new_docs )} web document(s).'
-			
-			
+						
 			# ----- Web Crawler Settings
 			with st.expander( label='Web Crawler', icon='🕷️', expanded=False ):
 				start_url = st.text_input( 'Start URL',
@@ -3681,9 +3634,7 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'WebCrawler'
 					st.session_state[
 						'_loader_status' ] = f'Crawled {len( documents )} document(s).'
-			
-
-			
+						
 			# ----- Email Loader Settings
 			with st.expander( label='E-mail Loader', icon='📧', expanded=False ):
 				email_file = st.file_uploader( 'Upload Email File',
@@ -3755,9 +3706,7 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'EmailLoader'
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} email document(s).'
-			
-
-			
+						
 			# ---- PubMed Loader Settings
 			with st.expander( label='Pub Med Loader', icon='🧬', expanded=False ):
 				pubmed_query = st.text_input( 'PubMed Query', value='',
@@ -3815,8 +3764,7 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'PubMedSearchLoader'
 					st.session_state[
 						'_loader_status' ] = f'Loaded {len( documents )} PubMed document(s).'
-			
-			
+						
 			# --- Open City Loader Settings
 			with st.expander( label='Open City Loader', icon='🏙️', expanded=False ):
 				open_city_id = st.text_input( 'City Domain', value='', key='open_city_id',
@@ -3888,7 +3836,6 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} Open City document(s).'
 		
-
 		# -----------------------------------------
 		# ------- Cloud Document Loaders
 		# -----------------------------------------
@@ -3896,6 +3843,7 @@ if mode == 'Loading':
 			
 			# ---- OneDrive Loader Settings
 			with st.expander( label='OneDrive Loader', icon='🟦', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.ONEDRIVE )
 				onedrive_drive_id = st.text_input( 'Drive ID', value='', key='onedrive_drive_id',
 					placeholder='OneDrive drive identifier', )
 				
@@ -3965,10 +3913,10 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'OneDriveDocLoader'
 					st.session_state[
 						'_loader_status' ] = f'Loaded {len( documents )} OneDrive document(s).'
-			
-			
+						
 			# ---- Google Cloud Filer Loader Settings
 			with st.expander( label='Google Cloud File Loader', icon='☁️', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.GOOGLE_FILE )
 				gcs_project_name = st.text_input( 'Project Name', value='',
 					key='gcs_file_project_name', placeholder='e.g. my-gcp-project', )
 				
@@ -4034,10 +3982,10 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = (
 							f'Loaded {len( documents )} Google Cloud file '
 							f'document(s).')
-			
-			
+						
 			# ---- AWS File Loaderr Settings
 			with st.expander( label='AWS File Loader', icon='🪣', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.AWS_FILE )
 				aws_file_bucket = st.text_input( 'Bucket', value='', key='aws_file_bucket',
 					placeholder='e.g. my-s3-bucket', )
 				
@@ -4135,10 +4083,10 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'AwsFileLoader'
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} AWS file document(s).'
-			
-			
+					
 			# ----- Google Bucket Loader Settings
 			with st.expander( label='Google Bucket Loader', icon='🗂️', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.GOOGLE_BUCKET )
 				gcs_bucket_project_name = st.text_input( 'Project Name', value='',
 					key='gcs_bucket_project_name', placeholder='e.g. my-gcp-project', )
 				
@@ -4216,10 +4164,10 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'GoogleBucketLoader'
 					st.session_state[ '_loader_status' ] = (
 							f'Loaded {len( documents )} Google bucket document(s).')
-			
-			
+						
 			# ---- AWS Bucket Loader Settings
 			with st.expander( label='AWS Bucket Loader', icon='🗃️', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.AWS_BUCKET )
 				aws_bucket_name = st.text_input( 'Bucket', value='',
 					key='aws_bucket_name', placeholder='e.g. my-s3-bucket', )
 				
@@ -4327,9 +4275,7 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'AwsBucketLoader'
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} AWS bucket document(s).'
-			
-
-			
+						
 			# ---- SharePoint Loader Settings
 			with st.expander( label='SharePoint Loader', icon='🟩', expanded=False ):
 				spfx_library_id = st.text_input( 'Library ID', value='',
