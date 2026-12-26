@@ -120,7 +120,7 @@ Each loader is presented in its own expander with **Load**, **Clear**, and **Sav
 | **Embedding** | Select an embedding provider and model; generate or clear embeddings. | Current embedding table as `.csv` |
 | **Storage** | Select a vector store and target, then store the current embeddings. | Stored in the selected vector store |
 
-Each stage’s Clear action resets that stage’s settings and outputs, along with downstream results that depend on them. The original loaded documents remain in the **Document** tab; processed copies, chunks, and embeddings appear in their respective tabs.
+The Clear actions in Processing, Chunking, and Embedding reset their settings and outputs, along with downstream results that depend on them. The Storage expander provides the selected vector-store settings and the Store action. The original loaded documents remain in the **Document** tab; processed copies, chunks, and embeddings appear in their respective tabs.
 
 ## 📄 Local File Loading
 
