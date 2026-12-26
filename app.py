@@ -1356,8 +1356,8 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 	"""Render the processing, chunking, embedding, and storage expanders.
 
 	Purpose:
-		Renders one set of stage controls for the active source. Each stage has its own action,
-		clear, and export controls, while preserving source-specific session state.
+		Renders one set of stage controls for the active source. Text and stage settings are
+		batched in forms, with clear actions and data-editor exports kept beside them.
 
 	Args:
 		loader_name (str): Loader or provider name associated with the active documents.
@@ -1628,8 +1628,8 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 	"""Execute the actions requested by the shared processing controls.
 
 	Purpose:
-		Chunks processed documents, embeds current chunks, or stores current embeddings using
-		the settings and action requests produced by the source-scoped controls.
+		Chunks processed documents, embeds current chunks, stores vectors, or deletes the most
+		recent stored batch using the source-scoped controls.
 
 	Args:
 		loader_name (str): Loader or provider name associated with the active documents.
