@@ -195,7 +195,7 @@ streamlit run app.py
 2. Expand a loader such as **PDF Loader**, **Excel Loader**, **Web Loader**, or **GitHub Loader**.
 3. Select or enter the source.
 4. Click **Load**.
-5. In the **Processing** expander, select TextParser operations and click **Apply Processing**. The **Processed** tab shows the result; **Document** retains the original. The form batches checkbox changes until you apply them.
+5. In the **Processing** expander, select TextParser operations and click **Apply Processing**. The **Processed** tab shows the result; **Document** retains the original. Checkbox changes stay staged until an action is selected. Apply, Clear, and Save share one row in the expander.
 6. In **Chunking**, set size and overlap, then click **Chunk** to apply those settings. Download chunk and embedding tables from their data editor toolbar.
 7. In **Embedding**, choose a provider and model, then click **Embed**. In **Storage**, choose a store and target, then click **Store**. **Delete Stored Batch** removes the most recently stored batch for that source.
 8. The stage expanders appear below the output tabs. Processing, Chunking, and Embedding each have a Clear action; processed text can be saved as a text file.
