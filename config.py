@@ -828,6 +828,80 @@ Best when working with both .msg and .eml formats or when you need to extract te
 https://reference.langchain.com/python/langchain-community/document_loaders/email/OutlookMessageLoader
 '''
 
+HEALTH_DATA = r'''This link opens the HHS collection in Data.gov, a discovery catalog rather than
+one data API. Each record describes a dataset and links to its publisher’s resources, downloads,
+or service endpoint; formats, access rules, update schedules, and API capabilities vary by dataset.
+
+https://catalog.data.gov/organization/hhs?sort=relevance&q=
+'''
+
+WHO_GLOBAL = r'''This is WHO’s data-collections discovery portal. WHO’s Global Health Observatory
+API exposes indicator metadata and country, region, and time observations through an OData-style
+service rooted at `https://ghoapi.azureedge.net/api`. WHO is transitioning services toward the
+World Health Data Hub, so verify endpoint availability and migration status in current documentation.
+
+https://www.who.int/data/collections
+'''
+
+NLM = r'''This is NLM’s developer-services directory, not a single API or dataset. It links to
+separate services such as Entrez E-utilities for PubMed and other Entrez databases, PubChem PUG
+services, BLAST interfaces, and PubMed Central tools. Each service has its own endpoints,
+authentication or rate limits, request schema, and response formats.
+
+https://www.ncbi.nlm.nih.gov/home/develop/
+'''
+
+WHO = r'''This is WHO’s data-collections discovery portal. WHO’s Global Health Observatory API
+exposes indicator metadata and country, region, and time observations through an OData-style
+service rooted at `https://ghoapi.azureedge.net/api`. WHO is transitioning services toward the
+World Health Data Hub, so verify endpoint availability and migration status in current documentation.
+
+https://www.who.int/data/collections
+'''
+
+WORLD_POPULATION = r'''WorldPop’s REST catalog lists population and demographic geospatial datasets
+and metadata, including population counts and age/sex products. The linked `/rest/data` route returns
+catalog data in JSON; project and dataset records lead to product-specific grids and downloads.
+These are modeled gridded estimates with dataset-specific spatial resolution, years, methods, and licensing.
+
+https://www.worldpop.org/rest/data
+'''
+
+AIR_NOW = r'''AirNow provides current and historical air-quality observations and forecasts for
+reporting areas, including AQI and pollutant information. Its web services accept location or
+reporting-area and date/product parameters; an AirNow account/API key is required. Service versions
+and retirement schedules have changed, so use the current documentation linked here rather than
+assuming older endpoint paths remain available.
+
+https://docs.airnowapi.org/webservices
+'''
+
+SIMBAD = r'''SIMBAD, operated by CDS, is a reference database for astronomical objects outside the
+Solar System. It resolves identifiers and provides coordinates, classifications, bibliographic
+references, and selected measurements. The linked Astroquery interface supports object,
+identifier-list, and sky-region queries and returns structured tables; TAP/ADQL supports advanced
+catalog queries.
+
+https://docs.astropy.org/projects/astroquery/en/latest/simbad/simbad.html
+'''
+
+GOOGLE_GEOCODING = r'''Google Maps Platform Geocoding converts an address or place description into
+geographic coordinates and can reverse-geocode coordinates into address information; place identifiers
+and result constraints are also supported. The REST API returns JSON or XML and requires a Google
+Cloud project with billing and credentials/API key. Results are subject to Google Maps Platform
+terms and regional coverage.
+
+https://developers.google.com/maps/documentation/geocoding/guides-v3/overview
+'''
+
+STAR_CHART = r'''AstronomyAPI’s Star Chart endpoint renders a sky chart from a date/time, observer
+location, and chart-view or styling options. It is a third-party REST image-generation service rather
+than a general star catalog; the response is a generated chart image. Calls require AstronomyAPI
+credentials and the request fields and image options documented by that provider.
+
+https://api.astronomyapi.com/api/v2/studio/star-chart
+'''
+
 # ------- AI DEFINITIONS --------------------------
 
 GROK_AI = r'''Grok is a generative artificial intelligence chatbot developed by xAI, an AI company.
