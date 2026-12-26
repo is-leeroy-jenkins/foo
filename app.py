@@ -2097,7 +2097,7 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'TextLoader'
 					st.success( f'Loaded {len( documents )} text document(s).' )
 				
-				render_document_processing_actions( 'TextLoader', 'txt' )
+				render_source_processing_controls( 'TextLoader', 'txt' )
 
 			# ------ Expander CSV Loader
 			with st.expander( label='CSV Loader', icon='📑', expanded=False ):
@@ -2162,7 +2162,7 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} CSV document(s).'
 			
-				render_document_processing_actions( 'CsvLoader', 'csv' )
+				render_source_processing_controls( 'CsvLoader', 'csv' )
 
 			# ------ Expander XML Loader Settings
 			with st.expander( label='XML Loader', icon='🧬', expanded=False ):
@@ -2425,7 +2425,7 @@ if mode == 'Loading':
 					st.session_state[ '_loader_status' ] = \
 						f'Loaded {len( documents )} Word document(s).'
 
-				render_document_processing_actions( 'WordLoader', 'word' )
+				render_source_processing_controls( 'WordLoader', 'word' )
 
 			# ------- Expander PDF Loader
 			with st.expander( label='PDF Loader', icon='📕', expanded=False ):
@@ -2565,7 +2565,7 @@ if mode == 'Loading':
 					save_pdf.button( 'Save', key='pdf_save_disabled',
 						disabled=True, icon='💾', width='stretch' )
 			
-				render_document_processing_actions( 'PdfLoader', 'pdf' )
+				render_source_processing_controls( 'PdfLoader', 'pdf' )
 
 			# ------- Expander PPT Loader
 			with st.expander( label='Power Point Loader', icon='📽', expanded=False ):
@@ -2619,7 +2619,7 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'PowerPointLoader'
 					st.success( f'Loaded {len( documents )} PowerPoint document(s).' )
 			
-				render_document_processing_actions( 'PowerPointLoader', 'pptx' )
+				render_source_processing_controls( 'PowerPointLoader', 'pptx' )
 
 			# ------- Expander Notebook Loader
 			with st.expander( label='Jupyter Notebook Loader', icon='📓', expanded=False ):
@@ -2852,7 +2852,7 @@ if mode == 'Loading':
 						else:
 							st.warning( 'No Excel document content was loaded.' )
 							
-				render_document_processing_actions( 'ExcelLoader', 'excel' )
+				render_source_processing_controls( 'ExcelLoader', 'excel' )
 
 			# ------- Expander Markdown Loader Settings
 			with st.expander( label='Markdown Loader', icon='🧾', expanded=False ):
@@ -2910,14 +2910,14 @@ if mode == 'Loading':
 					st.session_state.active_loader = 'MarkdownLoader'
 					st.success( f'Loaded {len( documents )} Markdown document(s).' )
 			
-				render_document_processing_actions( 'MarkdownLoader', 'md' )
+				render_source_processing_controls( 'MarkdownLoader', 'md' )
 
 			# ------- Expander HTML Loader Settings
 			with st.expander( label='HTML Loader', icon='🌐', expanded=False ):
 				st.caption( 'Description', text_alignment='right', help=cfg.HTML_LOADER )
 				html = st.file_uploader( 'Upload HTML', type=[ 'html', 'htm' ], key='html_upload' )
 				
-				render_document_processing_inputs( 'HtmlLoader', 'html' )
+
 
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save (same row, same style)
@@ -2967,7 +2967,7 @@ if mode == 'Loading':
 			# --------- Expander JSON Loader
 			# ----------------------------
 
-				render_document_processing_actions( 'HtmlLoader', 'html' )
+				render_source_processing_controls( 'HtmlLoader', 'html' )
 
 			# ------- Expander JSON Loader Settings
 			with st.expander( label='JSON Loader', icon='🧩', expanded=False ):
@@ -3031,7 +3031,7 @@ if mode == 'Loading':
 					st.session_state.active_loader = "JsonLoader"
 					st.success( f"Loaded {len( documents )} JSON document(s)." )
 		
-				render_document_processing_actions( 'JsonLoader', 'json' )
+				render_source_processing_controls( 'JsonLoader', 'json' )
 				
 		# -----------------------------------------
 		# ------- Web Document Loaders
