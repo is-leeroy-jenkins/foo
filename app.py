@@ -1093,6 +1093,9 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> No
 	throw_if( 'loader_name', loader_name )
 	throw_if( 'key_prefix', key_prefix )
 	st.space( )
+	st.markdown( '##### Processing' )
+	st.space( )
+	radio_c1, radio_c2 = st.columns( 2, border=True )
 	st.markdown( '##### Chunking' )
 	ensure_document_processing_state( )
 	size_key = f'{key_prefix}_chunk_size'
