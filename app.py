@@ -2165,8 +2165,7 @@ if mode == 'Loading':
 		# -----------------------------------------
 		# ------- Local Document Loaders
 		# -----------------------------------------
-		with st.container( border=True ):
-			st.markdown( '### Local Documents' )
+		with st.expander( label='Local Documents', expanded=True ):
 			
 			# ------- Expander NLTK Loader Settings
 			with st.expander( label='Corpora Loader', icon='📚', expanded=False ):
@@ -3306,8 +3305,7 @@ if mode == 'Loading':
 		# -----------------------------------------
 		# ------- Web Document Loaders
 		# -----------------------------------------
-		with st.container( border=True ):
-			st.markdown( '### Web Documents' )
+		with st.expander( label='Web Documents', expanded=False ):
 			
 			# ------- ArXiv Loader Settings
 			with st.expander( label='ArXiv Loader', icon='🧠', expanded=False ):
