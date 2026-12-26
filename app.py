@@ -916,8 +916,8 @@ def clear_if_active( loader_name: str ) -> None:
 # DOCUMENT CHUNKING / EMBEDDING / VECTOR STORAGE
 # =====================================================================
 
-DEFAULT_CHUNK_SIZE = 1000
-DEFAULT_CHUNK_OVERLAP = 200
+DEFAULT_CHUNK_SIZE = 800
+DEFAULT_CHUNK_OVERLAP = 50
 DEFAULT_EMBEDDING_PROVIDER = 'Hugging Face'
 DEFAULT_EMBEDDING_MODEL = 'sentence-transformers/all-MiniLM-L6-v2'
 CHROMA_DIRECTORY = Path( 'stores' ) / 'chroma'
@@ -1308,7 +1308,8 @@ def apply_pending_document_processing_resets( loader_name: str, key_prefix: str 
 		Logger( ).write( exception )
 		raise exception
 
-def render_document_processing_inputs( loader_name: str, key_prefix: str, source_active: bool ) -> Dict[ str, Any ]:
+def render_document_processing_inputs( loader_name: str, key_prefix: str,
+		source_active: bool ) -> Dict[ str, Any ]:
 	"""Render the processing, chunking, embedding, and storage expanders.
 
 	Purpose:
