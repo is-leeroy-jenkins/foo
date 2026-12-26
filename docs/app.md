@@ -539,8 +539,8 @@ right-side **Document** and **Processed** tabs show the original and processed t
 
 Chunking consumes the processed copies when processing has been applied; otherwise it uses the
 loaded documents. Chunks are word-tokenized, and the embedding action uses the chunk text. The
-processing, chunking, embedding, and storage actions are placed beneath their corresponding
-controls. Processing outputs and signatures are scoped to the active source so source changes do
+Each processing, chunking, embedding, and storage expander keeps its action buttons on one row.
+Control edits stay staged until an action is selected. Processing outputs and signatures are scoped to the active source so source changes do
 not reuse stale derived results.
 
 ## 📊 Visualization
