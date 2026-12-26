@@ -922,13 +922,16 @@ DEFAULT_CHUNK_OVERLAP = 200
 DEFAULT_EMBEDDING_PROVIDER = 'Hugging Face'
 DEFAULT_EMBEDDING_MODEL = 'sentence-transformers/all-MiniLM-L6-v2'
 CHROMA_DIRECTORY = Path( 'stores' ) / 'chroma'
+
 EMBEDDING_MODELS: Dict[ str, List[ str ] ] = {
 		'OpenAI': [ 'text-embedding-3-small', 'text-embedding-3-large' ],
 		'Google Generative AI': [ 'gemini-embedding-2-preview' ], 'Mistral AI': [
 				'mistral-embed' ],
 		'Hugging Face': [ 'sentence-transformers/all-MiniLM-L6-v2',
 				'sentence-transformers/all-mpnet-base-v2', ], }
+
 VECTOR_STORES = [ 'Chroma', 'Pinecone' ]
+
 DOCUMENT_PROCESSING_STATE: Dict[ str, Any ] = { 'chunked_documents': None,
 		'chunks': None, 'tokens': None, 'vocabulary': None, 'token_counts': None,
 		'chunk_modes': None, 'df_chunks': None, 'df_frequency': None, 'lines': None,
@@ -1039,15 +1042,12 @@ def create_chunk_dataframe( chunks: List[ Document ] ) -> DataFrame:
 	rows: List[ Dict[ str, Any ] ] = [ ]
 	for chunk in chunks:
 		metadata = chunk.metadata or { }
-		rows.append( {
-			'Chunk ID': metadata.get( 'chunk_id', '' ),
-			'Document ID': metadata.get( 'document_id', '' ),
-			'Source': metadata.get( 'source', '' ),
-			'Characters': len( chunk.page_content or '' ),
-			'Token Count': metadata.get( 'token_count', 0 ),
-			'Tokens': metadata.get( 'tokens', [ ] ),
-			'Chunk Text': chunk.page_content or '',
-		} )
+		rows.append( { 'Chunk ID': metadata.get( 'chunk_id', '' ),
+				'Document ID': metadata.get( 'document_id', '' ),
+				'Source': metadata.get( 'source', '' ),
+				'Characters': len( chunk.page_content or '' ),
+				'Token Count': metadata.get( 'token_count', 0 ),
+				'Tokens': metadata.get( 'tokens', [ ] ), 'Chunk Text': chunk.page_content or '', } )
 	return pd.DataFrame( rows )
 
 def create_embedding_dataframe( chunks: List[ Document ], vectors: List[ List[ float ] ],
@@ -1071,14 +1071,9 @@ def create_embedding_dataframe( chunks: List[ Document ], vectors: List[ List[ f
 	for index, chunk in enumerate( chunks ):
 		vector = vectors[ index ]
 		metadata = chunk.metadata or { }
-		rows.append( {
-			'Chunk ID': metadata.get( 'chunk_id', '' ),
-			'Provider': provider,
-			'Model': model,
-			'Dimensions': len( vector ),
-			'Text': chunk.page_content or '',
-			'Embedding': vector,
-		} )
+		rows.append( { 'Chunk ID': metadata.get( 'chunk_id', '' ), 'Provider': provider,
+				'Model': model, 'Dimensions': len( vector ), 'Text': chunk.page_content or '',
+				'Embedding': vector, } )
 	return pd.DataFrame( rows )
 
 def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> None:
@@ -1156,8 +1151,6 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> No
 
 			st.selectbox( 'Embedding Model', options=model_options, key=model_key, )
 
-	st.divider( )
-	
 	store_provider = st.selectbox( 'Vector Store', options=VECTOR_STORES, key=store_key, )
 	if store_provider == 'Pinecone':
 		cone_c1, cone_c2 = st.columns( 2, border=True )
@@ -1590,7 +1583,8 @@ if mode == 'Loading':
 			with st.expander( label='Corpora Loader', icon='📚', expanded=False ):
 				import nltk
 				from nltk.corpus import (brown, gutenberg, reuters, webtext, inaugural, state_union)
-				st.markdown( '##### NLTK Corpora', help=cfg.NLTK_LOADER  )
+				st.caption( '', help=cfg.NLTK_LOADER )
+				st.markdown( '##### NLTK Corpora'  )
 				file_ids = [ ]
 				nltk_c1, nltk_c2,= st.columns( 2 )
 				with nltk_c1:
@@ -1619,9 +1613,7 @@ if mode == 'Loading':
 					selected_files = st.multiselect( 'Select files (leave empty to load all)',
 						options=file_ids, key='nltk_file_ids', )
 				
-
 				st.markdown( '##### Local Corpus' )
-				st.divider( )
 				local_corpus_dir = st.text_input( 'Local directory',
 					placeholder='path/to/text/files', key='nltk_local_dir', )
 				
