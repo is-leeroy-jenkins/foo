@@ -1262,7 +1262,7 @@ def apply_text_processing(documents: List[ Document ],
 		Logger( ).write( exception )
 		raise exception
 
-def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> Dict[ str, Any ]:
+def render_document_processing_inputs( loader_name: str, key_prefix: str, source_active: bool ) -> Dict[ str, Any ]:
 	"""Render the processing, chunking, and embedding stage expanders.
 
 	Purpose:
@@ -1282,9 +1282,11 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> Di
 	try:
 		throw_if( 'loader_name', loader_name )
 		throw_if( 'key_prefix', key_prefix )
+		if not isinstance( source_active, bool ):
+			raise TypeError( 'source_active must be a boolean.' )
 		ensure_document_processing_state( )
 		documents = st.session_state.get( 'documents' ) or [ ]
-		active_documents = (st.session_state.get( 'active_loader' ) == loader_name and
+		active_documents = (source_active and st.session_state.get( 'active_loader' ) == loader_name and
 			bool( documents ))
 		if active_documents:
 			activate_processing_source( loader_name )
@@ -1798,7 +1800,8 @@ def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 		if not processing_key_prefix:
 			processing_key_prefix = 'document_processing'
 		processing_loader = active_loader or 'Document Processing'
-		render_source_processing_controls( processing_loader, processing_key_prefix )
+		render_source_processing_controls( processing_loader, processing_key_prefix,
+			source_active=bool( documents ) )
 
 		source_signature = document_signature( documents ) if documents else ''
 		active_key_prefix = st.session_state.get( 'processing_active_key_prefix', '' )
@@ -1910,14 +1913,43 @@ def render_loading_tabs( ) -> None:
 	"""Render the shared document-processing tabs in Loading mode."""
 	render_document_processing_tabs( key_prefix='loading' )
 
-def render_source_processing_controls( source_name: str, key_prefix: str ) -> None:
-	"""Render processing inputs and actions beside one loader or API source."""
-	throw_if( 'source_name', source_name )
-	throw_if( 'key_prefix', key_prefix )
-	action_context = render_document_processing_inputs( loader_name=source_name,
-		key_prefix=key_prefix )
-	render_document_processing_actions( loader_name=source_name, key_prefix=key_prefix,
-		action_context=action_context )
+def render_source_processing_controls( source_name: str, key_prefix: str, source_active: bool ) -> None:
+	"""Render the shared processing stage controls for the selected source.
+
+	Purpose:
+		Keep loading, processing, chunking, embedding, and storage controls together in the
+		document output area while retaining source-specific widget keys.
+
+	Args:
+		source_name (str): Loader or provider name associated with the documents.
+		key_prefix (str): Unique Streamlit key prefix assigned to the source.
+		source_active (bool): Whether the current mode selected this source's documents.
+
+	Returns:
+		None: This function renders the shared controls and updates session state.
+
+	Raises:
+		Error: Wraps and logs unexpected rendering or action failures.
+	"""
+	try:
+		throw_if( 'source_name', source_name )
+		throw_if( 'key_prefix', key_prefix )
+		if not isinstance( source_active, bool ):
+			raise TypeError( 'source_active must be a boolean.' )
+		action_context = render_document_processing_inputs( loader_name=source_name,
+			key_prefix=key_prefix, source_active=source_active )
+		render_document_processing_actions( loader_name=source_name, key_prefix=key_prefix,
+			action_context=action_context )
+	except Error:
+		raise
+	except Exception as e:
+		exception = Error( e )
+		exception.module = 'app'
+		exception.cause = 'DocumentProcessing'
+		exception.method = (
+			'render_source_processing_controls( source_name, key_prefix, source_active ) -> None')
+		Logger( ).write( exception )
+		raise exception
 
 _streamlit_data_editor = st.data_editor
 
