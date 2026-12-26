@@ -113,7 +113,7 @@ The UI should only expose controls that are relevant to the selected loader.
 
 Each loader is presented in its own expander with **Load**, **Clear**, and **Save** controls. The original document and derived output tabs appear in the right column. The workflow expanders sit directly below those tabs.
 
-The Processing checkboxes, Chunking sliders, Embedding settings, and Storage settings are in forms. Their edits are staged until **Apply Processing**, **Chunk**, **Embed**, or **Store** is submitted, which avoids rerunning the whole app for each checkbox or slider change. The **Document** tab remains the source text; processed results appear in **Processed** after applying the selected operations.
+The Processing checkboxes, Chunking sliders, Embedding settings, and Storage settings are in forms. Their edits are staged until **Apply Processing**, **Chunk**, **Embed**, or **Store** is submitted, which avoids rerunning the whole app for each checkbox or slider change. The **Document** tab remains the source text; processed results appear in **Processed** after applying the selected operations. **Reduce dot leaders and repeated punctuation** converts runs of four or more periods to three periods in that processed copy.
 
 | Expander | Controls | Export or action |
 | --- | --- | --- |
