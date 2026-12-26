@@ -1610,17 +1610,30 @@ def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 			documents = [ ]
 
 		source_signature = document_signature( documents ) if documents else ''
+		active_key_prefix = st.session_state.get( 'processing_active_key_prefix', '' )
+		selected_operations: List[ str ] = [ ]
+		if active_key_prefix:
+			for group_name, group_options in TEXT_PROCESSING_GROUPS:
+				for operation_name, label in group_options:
+					if st.session_state.get(
+							f'{active_key_prefix}_text_processing_{operation_name}', False ):
+						selected_operations.append( operation_name )
+		current_processing_signature = ''
+		if source_signature:
+			current_processing_signature = sha256( json.dumps( {
+					'source_signature': source_signature,
+					'operations': selected_operations, }, sort_keys=True ).encode( 'utf-8' ) ).hexdigest( )
 		processed_documents = st.session_state.get( 'processed_documents' ) or [ ]
 		processed_current = (
 				bool( documents ) and active_loader ==
 				st.session_state.get( 'processing_active_source', '' ) and
 				st.session_state.get( 'text_processing_applied', False ) and
 				st.session_state.get( 'processing_source_signature', '' ) == source_signature and
-				bool( processed_documents ) and
+				st.session_state.get( 'text_processing_signature', '' ) ==
+				current_processing_signature and bool( processed_documents ) and
 				st.session_state.get( 'processed_source_signature', '' ) ==
 				document_signature( processed_documents ) )
 		processing_signature = st.session_state.get( 'text_processing_signature', '' )
-		active_key_prefix = st.session_state.get( 'processing_active_key_prefix', '' )
 		chunk_config_current = (
 				bool( active_key_prefix ) and
 				st.session_state.get( 'chunk_size_used', 0 ) ==
