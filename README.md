@@ -195,10 +195,10 @@ streamlit run app.py
 2. Expand a loader such as **PDF Loader**, **Excel Loader**, **Web Loader**, or **GitHub Loader**.
 3. Select or enter the source.
 4. Click **Load**.
-5. In the **Processing** expander, select any desired TextParser operations and click **Apply Processing**. The **Processed** tab shows the result; **Document** retains the loaded source. With no operations selected, the original text is passed through for chunking.
-6. After the output tabs, expand **Chunking**, configure size and overlap, then click **Chunk**. Use **Save** to export the current chunks as CSV.
-7. Expand **Embedding**, choose a provider and model, then click **Embed**. Use **Save** to export current embeddings as CSV. Expand **Storage** and click **Store** when needed.
-8. The Processing, Chunking, Embedding, and Storage expanders appear below the output tabs. The Clear buttons in Processing, Chunking, and Embedding reset that stage and dependent outputs. **Save** in Processing exports processed text as a text file.
+5. In the **Processing** expander, select TextParser operations and click **Apply Processing**. The **Processed** tab shows the result; **Document** retains the original. The form batches checkbox changes until you apply them.
+6. In **Chunking**, set size and overlap, then click **Chunk** to apply those settings. Download chunk and embedding tables from their data editor toolbar.
+7. In **Embedding**, choose a provider and model, then click **Embed**. In **Storage**, choose a store and target, then click **Store**. **Delete Stored Batch** removes the most recently stored batch for that source.
+8. The stage expanders appear below the output tabs. Processing, Chunking, and Embedding each have a Clear action; processed text can be saved as a text file.
 
 ### Scrape a Web Page
 

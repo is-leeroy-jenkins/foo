@@ -937,7 +937,7 @@ TEXT_PROCESSING_GROUPS = (
 				('remove_errors', 'Remove extraction errors'),
 				('remove_encodings', 'Normalize encodings'),
 				('remove_fragments', 'Remove extraction fragments'),
-				('reduce_repeats', 'Reduce repeated artifacts'), )),
+				('reduce_repeats', 'Reduce dot leaders and repeated punctuation'), )),
 		('Markup', (
 				('remove_html', 'Remove HTML markup'),
 				('remove_xml', 'Remove XML markup'),
@@ -1027,6 +1027,7 @@ def ensure_document_processing_state( ) -> None:
 			st.session_state[ key ] = value
 	st.session_state.setdefault( 'source_processing_states', { } )
 	st.session_state.setdefault( 'processing_active_source', '' )
+	st.session_state.setdefault( 'stored_vector_items', { } )
 
 def activate_processing_source( source_name: str ) -> None:
 	"""Save and restore derived processing state independently for each source."""
@@ -1314,12 +1315,13 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 	"""Render the processing, chunking, embedding, and storage expanders.
 
 	Purpose:
-		Renders one set of stage controls for the active source. Each stage has its own action,
-		clear, and export controls, while preserving source-specific session state.
+		Renders one set of stage controls for the active source. Text and stage settings are
+		batched in forms, with clear actions and data-editor exports kept beside them.
 
 	Args:
 		loader_name (str): Loader or provider name associated with the active documents.
 		key_prefix (str): Unique Streamlit key prefix assigned to the source.
+		source_active (bool): Whether the current mode selected this source's documents.
 
 	Returns:
 		Dict[str, Any]: Current source, processing, chunk, embedding, and action state.
@@ -1367,27 +1369,29 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 		current_signature = ''
 
 		with st.expander( 'Processing', expanded=False ):
-			processing_c1, processing_c2 = st.columns( 2, border=True )
-			for group_index, (group_name, group_options) in enumerate( TEXT_PROCESSING_GROUPS ):
-				processing_column = processing_c1 if group_index % 2 == 0 else processing_c2
-				with processing_column:
-					st.markdown( f'###### {group_name}' )
-					for operation_name, label in group_options:
-						option_key = f'{key_prefix}_text_processing_{operation_name}'
-						st.session_state.setdefault( option_key, False )
-						if st.checkbox( label, key=option_key, disabled=not active_documents ):
-							selected_operations.append( operation_name )
+			st.caption( 'The Document tab keeps the original text. Apply changes to view them in Processed.' )
+			with st.form( key=f'{key_prefix}_text_processing_form' ):
+				processing_c1, processing_c2 = st.columns( 2, border=True )
+				for group_index, (group_name, group_options) in enumerate( TEXT_PROCESSING_GROUPS ):
+					processing_column = processing_c1 if group_index % 2 == 0 else processing_c2
+					with processing_column:
+						st.markdown( f'###### {group_name}' )
+						for operation_name, label in group_options:
+							option_key = f'{key_prefix}_text_processing_{operation_name}'
+							st.session_state.setdefault( option_key, False )
+							if st.checkbox( label, key=option_key, disabled=not active_documents ):
+								selected_operations.append( operation_name )
 
-			if active_documents:
-				processing_signature = sha256( json.dumps( {
-						'source_signature': source_signature,
-						'operations': selected_operations, }, sort_keys=True ).encode( 'utf-8' ) ).hexdigest( )
+				if active_documents:
+					processing_signature = sha256( json.dumps( {
+							'source_signature': source_signature,
+							'operations': selected_operations, }, sort_keys=True ).encode( 'utf-8' ) ).hexdigest( )
 
-			apply_column, clear_column, save_column = st.columns( 3 )
-			apply_clicked = apply_column.button( 'Apply Processing',
-				key=f'{key_prefix}_apply_text_processing', disabled=not active_documents,
-				width='stretch' )
-			processing_clear_clicked = clear_column.button( 'Clear Processing',
+				apply_clicked = st.form_submit_button( 'Apply Processing',
+					key=f'{key_prefix}_apply_text_processing', disabled=not active_documents,
+					width='stretch' )
+			processing_clear_column, processing_save_column = st.columns( 2 )
+			processing_clear_clicked = processing_clear_column.button( 'Clear Processing',
 				key=f'{key_prefix}_clear_text_processing', disabled=not active_documents,
 				width='stretch' )
 
@@ -1442,7 +1446,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 			current_signature = processing_signature if processing_current else ''
 			processing_text = '\n\n'.join(
 				document.page_content or '' for document in processed_documents )
-			save_column.download_button( 'Save', data=processing_text,
+			processing_save_column.download_button( 'Save', data=processing_text,
 				file_name=f'{key_prefix}_processed.txt', mime='text/plain',
 				disabled=not processing_current or not processing_text.strip( ),
 				key=f'{key_prefix}_save_processed_text', width='stretch' )
@@ -1451,61 +1455,55 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 				st.rerun( )
 
 		with st.expander( 'Chunking', expanded=False ):
-			chunk_max = max( 5000, st.session_state[ size_key ] )
-			chunk_c1, chunk_c2 = st.columns( 2, border=True )
-			with chunk_c1:
-				chunk_size = st.slider( 'Chunk Size', min_value=1, max_value=chunk_max, step=1,
-					key=size_key, )
-			with chunk_c2:
-				max_overlap = chunk_size - 1
-				if st.session_state[ overlap_key ] > max_overlap:
-					st.session_state[ overlap_key ] = max_overlap
-				st.slider( 'Chunk Overlap', min_value=0, max_value=max( 1, max_overlap ), step=1,
-					key=overlap_key, disabled=chunk_size == 1, )
+			with st.form( key=f'{key_prefix}_chunking_form' ):
+				chunk_max = max( 5000, st.session_state[ size_key ] )
+				chunk_c1, chunk_c2 = st.columns( 2, border=True )
+				with chunk_c1:
+					chunk_size = st.slider( 'Chunk Size', min_value=1, max_value=chunk_max, step=1,
+						key=size_key, )
+				with chunk_c2:
+					max_overlap = chunk_size - 1
+					if st.session_state[ overlap_key ] > max_overlap:
+						st.session_state[ overlap_key ] = max_overlap
+					st.slider( 'Chunk Overlap', min_value=0, max_value=max( 1, max_overlap ), step=1,
+						key=overlap_key, disabled=chunk_size == 1, )
+				chunk_clicked = st.form_submit_button( 'Chunk',
+					key=f'{key_prefix}_chunk_documents', icon='✂️',
+					disabled=not processing_current, width='stretch' )
 			current_overlap = st.session_state[ overlap_key ]
 			chunked_documents = st.session_state.get( 'chunked_documents' ) or [ ]
 			chunk_config_current = (
 					st.session_state.get( 'chunk_size_used', 0 ) == chunk_size and
 					st.session_state.get( 'chunk_overlap_used', 0 ) == current_overlap )
-			chunk_outputs_current = (
-					processing_current and bool( chunked_documents ) and
-					st.session_state.get( 'chunk_source_signature', '' ) == current_signature and
-					chunk_config_current )
-			chunk_apply_column, chunk_clear_column, chunk_save_column = st.columns( 3 )
-			chunk_clicked = chunk_apply_column.button( 'Chunk',
-				key=f'{key_prefix}_chunk_documents', icon='✂️',
-				disabled=not processing_current, width='stretch' )
-			chunk_clear_clicked = chunk_clear_column.button( 'Clear Chunks',
+			chunk_clear_clicked = st.button( 'Clear Chunks',
 				key=f'{key_prefix}_clear_chunks', disabled=not bool( chunked_documents ),
 				width='stretch' )
-			df_chunking = st.session_state.get( 'df_chunking' )
-			chunk_csv = df_chunking.to_csv( index=False ).encode( 'utf-8' ) \
-				if isinstance( df_chunking, DataFrame ) and not df_chunking.empty else b''
-			chunk_save_column.download_button( 'Save', data=chunk_csv,
-				file_name=f'{key_prefix}_chunks.csv', mime='text/csv',
-				disabled=not chunk_outputs_current or not chunk_csv,
-				key=f'{key_prefix}_save_chunks_csv', width='stretch' )
 			if chunk_clear_clicked:
 				st.session_state[ chunk_reset_key ] = True
 				st.rerun( )
 
 		with st.expander( 'Embedding', expanded=False ):
-			provider_options = list( EMBEDDING_MODELS.keys( ) ) + [ 'Local GGUF' ]
-			model_c1, model_c2 = st.columns( 2, border=True )
-			with model_c1:
-				provider = st.selectbox( 'Embedding Provider', options=provider_options,
-					key=provider_key, )
-			with model_c2:
-				if provider == 'Local GGUF':
-					st.text_input( 'Local GGUF Model', key=path_key,
-						placeholder='Path to a local embedding GGUF model', )
-				else:
-					model_options = EMBEDDING_MODELS[ provider ]
-					if st.session_state.get( model_key, '' ) not in model_options:
-						st.session_state[ model_key ] = model_options[ 0 ]
-					st.selectbox( 'Embedding Model', options=model_options, key=model_key, )
-			model = str( st.session_state.get( model_key, '' ) )
-			model_path = str( st.session_state.get( path_key, '' ) )
+			with st.form( key=f'{key_prefix}_embedding_form' ):
+				provider_options = list( EMBEDDING_MODELS.keys( ) ) + [ 'Local GGUF' ]
+				model_c1, model_c2 = st.columns( 2, border=True )
+				with model_c1:
+					provider = st.selectbox( 'Embedding Provider', options=provider_options,
+						key=provider_key, )
+				with model_c2:
+					if provider == 'Local GGUF':
+						st.text_input( 'Local GGUF Model', key=path_key,
+							placeholder='Path to a local embedding GGUF model', )
+					else:
+						model_options = EMBEDDING_MODELS[ provider ]
+						if st.session_state.get( model_key, '' ) not in model_options:
+							st.session_state[ model_key ] = model_options[ 0 ]
+						st.selectbox( 'Embedding Model', options=model_options, key=model_key, )
+				model = str( st.session_state.get( model_key, '' ) )
+				model_path = str( st.session_state.get( path_key, '' ) )
+				embed_clicked = st.form_submit_button( 'Embed',
+					key=f'{key_prefix}_embed_documents', icon='🧬',
+					disabled=not processing_current or not bool( chunked_documents ),
+					width='stretch' )
 			embeddings = st.session_state.get( 'embeddings' ) or [ ]
 			embedder = st.session_state.get( 'embedder' )
 			embedding_config_current = (
@@ -1519,40 +1517,39 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 			can_store = (
 					can_embed and bool( embeddings ) and embedder is not None and
 					embedding_config_current )
-			embed_apply_column, embed_clear_column, embed_save_column = st.columns( 3 )
-			embed_clicked = embed_apply_column.button( 'Embed',
-				key=f'{key_prefix}_embed_documents', icon='🧬',
-				disabled=not can_embed, width='stretch' )
-			embed_clear_clicked = embed_clear_column.button( 'Clear Embeddings',
+			embed_clear_clicked = st.button( 'Clear Embeddings',
 				key=f'{key_prefix}_clear_embeddings', disabled=not bool( embeddings ),
 				width='stretch' )
-			df_embedding = st.session_state.get( 'df_embedding' )
-			embedding_csv = df_embedding.to_csv( index=False ).encode( 'utf-8' ) \
-				if isinstance( df_embedding, DataFrame ) and not df_embedding.empty else b''
-			embed_save_column.download_button( 'Save', data=embedding_csv,
-				file_name=f'{key_prefix}_embeddings.csv', mime='text/csv',
-				disabled=not can_store or not embedding_csv,
-				key=f'{key_prefix}_save_embeddings_csv', width='stretch' )
-
 			if embed_clear_clicked:
 				st.session_state[ embedding_reset_key ] = True
 				st.rerun( )
 
 		with st.expander( 'Storage', expanded=False ):
-			store_provider = st.selectbox( 'Vector Store', options=VECTOR_STORES, key=store_key, )
-			if store_provider == 'Pinecone':
-				cone_c1, cone_c2 = st.columns( 2, border=True )
-				with cone_c1:
-					st.text_input( 'Pinecone Index', key=index_key,
-						placeholder='Existing Pinecone index', )
-				with cone_c2:
-					st.text_input( 'Pinecone Namespace', key=namespace_key,
-						placeholder='Optional namespace', )
-			else:
-				st.text_input( 'Chroma Directory', value=str( CHROMA_DIRECTORY ), disabled=True,
-					key=f'{key_prefix}_chroma_directory', )
-			store_clicked = st.button( 'Store', key=f'{key_prefix}_store_vectors', icon='🗄️',
-				disabled=not can_store, width='stretch' )
+			with st.form( key=f'{key_prefix}_storage_form' ):
+				store_provider = st.selectbox( 'Vector Store', options=VECTOR_STORES, key=store_key, )
+				if store_provider == 'Pinecone':
+					cone_c1, cone_c2 = st.columns( 2, border=True )
+					with cone_c1:
+						st.text_input( 'Pinecone Index', key=index_key,
+							placeholder='Existing Pinecone index', )
+					with cone_c2:
+						st.text_input( 'Pinecone Namespace', key=namespace_key,
+							placeholder='Optional namespace', )
+				else:
+					st.text_input( 'Chroma Directory', value=str( CHROMA_DIRECTORY ), disabled=True,
+						key=f'{key_prefix}_chroma_directory', )
+				store_clicked = st.form_submit_button( 'Store',
+					key=f'{key_prefix}_store_vectors', icon='🗄️',
+					disabled=not can_store, width='stretch' )
+			stored_items = st.session_state.get( 'stored_vector_items', { } )
+			stored_record = stored_items.get( loader_name, { } )
+			if stored_record:
+				st.caption( f"Last stored batch: {len( stored_record.get( 'ids', [ ] ) )} item(s) in "
+					f"{stored_record.get( 'store_provider', '' )}: {stored_record.get( 'store_name', '' )}" )
+			delete_clicked = st.button( 'Delete Stored Batch',
+				key=f'{key_prefix}_delete_stored_vectors',
+				disabled=not source_active or not bool( stored_record.get( 'ids' ) ),
+				width='stretch' )
 
 		return {
 				'active_documents': active_documents,
@@ -1571,7 +1568,9 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 				'embedder': embedder,
 				'chunk_clicked': chunk_clicked,
 				'embed_clicked': embed_clicked,
-				'store_clicked': store_clicked, }
+				'store_clicked': store_clicked,
+				'delete_clicked': delete_clicked,
+				'stored_record': stored_record, }
 	except Error:
 		raise
 	except Exception as e:
@@ -1588,8 +1587,8 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 	"""Execute the actions requested by the shared processing controls.
 
 	Purpose:
-		Chunks processed documents, embeds current chunks, or stores current embeddings using
-		the settings and action requests produced by the source-scoped controls.
+		Chunks processed documents, embeds current chunks, stores vectors, or deletes the most
+		recent stored batch using the source-scoped controls.
 
 	Args:
 		loader_name (str): Loader or provider name associated with the active documents.
@@ -1626,6 +1625,8 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 		chunk_clicked = action_context[ 'chunk_clicked' ]
 		embed_clicked = action_context[ 'embed_clicked' ]
 		store_clicked = action_context[ 'store_clicked' ]
+		delete_clicked = action_context[ 'delete_clicked' ]
+		stored_record = action_context[ 'stored_record' ]
 
 		if chunk_clicked and processing_current and active_documents:
 			try:
@@ -1735,7 +1736,7 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 					store = ChromaStore( )
 					vector_store = store.connect( collection_name=store_name,
 						persist_directory=str( CHROMA_DIRECTORY ), embedder=embedder )
-					store.add_embeddings( documents=list( chunked_documents ), embeddings=embeddings )
+					stored_ids = store.add_embeddings( documents=list( chunked_documents ), embeddings=embeddings )
 					namespace = ''
 				else:
 					store_name = str( st.session_state[ f'{key_prefix}_pinecone_index' ] )
@@ -1743,13 +1744,64 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 					store = PineconeStore( )
 					vector_store = store.connect( index_name=store_name, namespace=namespace,
 						api_key=cfg.PINECONE_API_KEY, embedder=embedder )
-					store.add_embeddings( documents=list( chunked_documents ), embeddings=embeddings )
+					stored_ids = store.add_embeddings( documents=list( chunked_documents ),
+						embeddings=embeddings )
 				st.session_state[ 'vector_store' ] = vector_store
 				st.session_state[ 'vector_store_provider' ] = store_provider
 				st.session_state[ 'vector_store_name' ] = store_name
 				st.session_state[ 'vector_store_namespace' ] = namespace
+				stored_items = st.session_state[ 'stored_vector_items' ]
+				stored_items[ loader_name ] = {
+						'ids': stored_ids,
+						'store_provider': store_provider,
+						'store_name': store_name,
+						'namespace': namespace,
+						'embedding_provider': provider,
+						'embedding_model': model,
+						'embedding_model_path': model_path, }
 				st.session_state[ 'document_processing_status' ] = (
-					f'Stored {len( chunked_documents )} chunk(s) in {store_provider}: {store_name}.' )
+					f'Stored {len( stored_ids )} item(s) in {store_provider}: {store_name}.' )
+				st.rerun( )
+			except Error as e:
+				st.error( e.message or str( e ) )
+			except Exception as e:
+				exception = Error( e )
+				exception.module = 'app'
+				exception.cause = 'DocumentProcessing'
+				exception.method = (
+					'render_document_processing_actions( loader_name, key_prefix, action_context )')
+				Logger( ).write( exception )
+				st.error( exception.message or str( exception ) )
+		if delete_clicked and stored_record:
+			try:
+				factory = EmbeddingFactory( )
+				delete_embedder = factory.create(
+					provider=stored_record[ 'embedding_provider' ],
+					model=stored_record[ 'embedding_model' ],
+					model_path=stored_record[ 'embedding_model_path' ], )
+				stored_provider = stored_record[ 'store_provider' ]
+				stored_name = stored_record[ 'store_name' ]
+				stored_namespace = stored_record[ 'namespace' ]
+				stored_ids = stored_record[ 'ids' ]
+				if stored_provider == 'Chroma':
+					store = ChromaStore( )
+					store.connect( collection_name=stored_name,
+						persist_directory=str( CHROMA_DIRECTORY ), embedder=delete_embedder )
+				else:
+					store = PineconeStore( )
+					store.connect( index_name=stored_name, namespace=stored_namespace,
+						api_key=cfg.PINECONE_API_KEY, embedder=delete_embedder )
+				store.delete( ids=stored_ids )
+				st.session_state[ 'stored_vector_items' ].pop( loader_name, None )
+				if (st.session_state.get( 'vector_store_provider', '' ) == stored_provider and
+						st.session_state.get( 'vector_store_name', '' ) == stored_name and
+						st.session_state.get( 'vector_store_namespace', '' ) == stored_namespace):
+					st.session_state[ 'vector_store' ] = None
+					st.session_state[ 'vector_store_provider' ] = ''
+					st.session_state[ 'vector_store_name' ] = ''
+					st.session_state[ 'vector_store_namespace' ] = ''
+				st.session_state[ 'document_processing_status' ] = (
+					f'Deleted {len( stored_ids )} stored item(s) from {stored_provider}: {stored_name}.' )
 				st.rerun( )
 			except Error as e:
 				st.error( e.message or str( e ) )

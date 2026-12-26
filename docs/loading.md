@@ -111,16 +111,18 @@ Depending on the selected loader, source input may be:
 
 The UI should only expose controls that are relevant to the selected loader.
 
-Each loader is presented in its own expander with **Load**, **Clear**, and **Save** controls. The original document and derived output tabs appear in the right column. The workflow expanders sit directly below those tabs:
+Each loader is presented in its own expander with **Load**, **Clear**, and **Save** controls. The original document and derived output tabs appear in the right column. The workflow expanders sit directly below those tabs.
 
-| Expander | Controls | Save format |
+The Processing checkboxes, Chunking sliders, Embedding settings, and Storage settings are in forms. Their edits are staged until **Apply Processing**, **Chunk**, **Embed**, or **Store** is submitted, which avoids rerunning the whole app for each checkbox or slider change. The **Document** tab remains the source text; processed results appear in **Processed** after applying the selected operations. **Reduce dot leaders and repeated punctuation** converts runs of four or more periods to three periods in that processed copy.
+
+| Expander | Controls | Export or action |
 | --- | --- | --- |
-| **Processing** | Select TextParser operations; apply or clear them. With no operations selected, the original documents remain available for chunking. | Processed text as `.txt` |
-| **Chunking** | Set chunk size and overlap; create or clear chunks. | Current chunk table as `.csv` |
-| **Embedding** | Select an embedding provider and model; generate or clear embeddings. | Current embedding table as `.csv` |
-| **Storage** | Select a vector store and target, then store the current embeddings. | Stored in the selected vector store |
+| **Processing** | Select TextParser operations, apply or clear them. With no operations selected, the original text is passed through for chunking. | Save processed text as `.txt` |
+| **Chunking** | Set chunk size and overlap, create or clear chunks. | Download the chunk table as CSV from the data editor toolbar |
+| **Embedding** | Select a provider and model, generate or clear embeddings. | Download the embedding table as CSV from the data editor toolbar |
+| **Storage** | Select a vector store and target, store the current embeddings, or delete the most recently stored batch for this source. | Store / Delete Stored Batch |
 
-The Clear actions in Processing, Chunking, and Embedding reset their settings and outputs, along with downstream results that depend on them. The Storage expander provides the selected vector-store settings and the Store action. The original loaded documents remain in the **Document** tab; processed copies, chunks, and embeddings appear in their respective tabs.
+The Clear actions in Processing, Chunking, and Embedding reset their settings and outputs, along with downstream results that depend on them. Deletion removes only the tracked vector IDs from the most recent Store operation for the active source; it does not delete the Chroma collection or Pinecone index.
 
 ## 📄 Local File Loading
 
