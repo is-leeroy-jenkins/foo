@@ -2032,7 +2032,7 @@ if mode == 'Loading':
 				files = st.file_uploader( 'Upload Text File(s)', type=[ 'txt', 'text', 'log' ],
 					accept_multiple_files=True, key='txt_upload' )
 			
-				render_document_processing_inputs( 'TextLoader', 'txt' )
+
 
 				# ------------------------------------------------------------------
 				# Buttons: Load / Clear / Save
@@ -2109,7 +2109,7 @@ if mode == 'Loading':
 				with csv_c2:
 					quotechar = st.text_input( 'Quote Character', value="", key='csv_quote', )
 				
-				render_document_processing_inputs( 'CsvLoader', 'csv' )
+
 
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save
@@ -2365,7 +2365,7 @@ if mode == 'Loading':
 				word_file = st.file_uploader( 'Upload Word Document', type=[ 'docx' ],
 					key='word_upload' )
 				
-				render_document_processing_inputs( 'WordLoader', 'word' )
+
 
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save
@@ -2472,7 +2472,7 @@ if mode == 'Loading':
 					key='pdf_preserve_page_breaks',
 					help='Adds explicit page-break markers between extracted pages.' )
 				
-				render_document_processing_inputs( 'PdfLoader', 'pdf' )
+
 
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save
@@ -2573,7 +2573,7 @@ if mode == 'Loading':
 				pptx = st.file_uploader( 'Upload PPTX', type=[ 'pptx' ], key='pptx_upload' )
 				mode = st.selectbox( 'Mode', [ 'single', 'elements' ], key='pptx_mode', )
 				
-				render_document_processing_inputs( 'PowerPointLoader', 'pptx' )
+
 
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save (same row, same style)
@@ -2729,7 +2729,7 @@ if mode == 'Loading':
 					index=0, key='excel_unstructured_mode',
 					help='Used only with "Unstructured Documents".' )
 				
-				render_document_processing_inputs( 'ExcelLoader', 'excel' )
+
 
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save
@@ -2861,7 +2861,7 @@ if mode == 'Loading':
 				mode = st.selectbox( 'Mode', [ 'single', 'elements' ], index=0, key='md_mode',
 					help='Use "single" for one combined document or "elements" for multiple.' )
 				
-				render_document_processing_inputs( 'MarkdownLoader', 'md' )
+
 
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save
@@ -2984,7 +2984,7 @@ if mode == 'Loading':
 					key='json_text_content',
 					help='Turn this off when jq_schema/content_key selects structured values' )
 				
-				render_document_processing_inputs( 'JsonLoader', 'json' )
+
 
 				# ------------ Save
 				col_load, col_clear, col_save = st.columns( 3 )
