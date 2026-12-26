@@ -1092,6 +1092,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> No
 	"""
 	throw_if( 'loader_name', loader_name )
 	throw_if( 'key_prefix', key_prefix )
+	st.space( )
 	st.markdown( '##### Processing' )
 	ensure_document_processing_state( )
 	size_key = f'{key_prefix}_chunk_size'
@@ -1151,6 +1152,8 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> No
 
 			st.selectbox( 'Embedding Model', options=model_options, key=model_key, )
 
+	st.space( )
+	st.markdown( '##### Storage' )
 	store_provider = st.selectbox( 'Vector Store', options=VECTOR_STORES, key=store_key, )
 	if store_provider == 'Pinecone':
 		cone_c1, cone_c2 = st.columns( 2, border=True )
@@ -1164,6 +1167,8 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> No
 	else:
 		st.text_input( 'Chroma Directory', value=str( CHROMA_DIRECTORY ), disabled=True,
 			key=f'{key_prefix}_chroma_directory', )
+	
+	st.divider( )
 		
 def render_document_processing_actions( loader_name: str, key_prefix: str ) -> None:
 	"""Render and execute Chunk, Embed, and Store actions for one loader.
@@ -1568,7 +1573,7 @@ if mode == 'Loading':
 	raw_text = st.session_state[ 'raw_text' ]
 	st.subheader( '📤 Document Loading' )
 	st.divider( )
-	left, right = st.columns( [ 0.4, 0.6 ], gap='xxsmall', border=True )
+	left, right = st.columns( [ 0.4, 0.6 ], gap='medium', border=False )
 	with left:
 		_loader_msg = st.session_state.pop( '_loader_status', None )
 		if isinstance( _loader_msg, str ) and _loader_msg.strip( ):
@@ -1583,7 +1588,7 @@ if mode == 'Loading':
 			with st.expander( label='Corpora Loader', icon='📚', expanded=False ):
 				import nltk
 				from nltk.corpus import (brown, gutenberg, reuters, webtext, inaugural, state_union)
-				st.caption( '', help=cfg.NLTK_LOADER )
+				st.caption( 'Description', text_alignment='right', help=cfg.NLTK_LOADER )
 				st.markdown( '##### NLTK Corpora'  )
 				file_ids = [ ]
 				nltk_c1, nltk_c2,= st.columns( 2 )
@@ -1613,6 +1618,7 @@ if mode == 'Loading':
 					selected_files = st.multiselect( 'Select files (leave empty to load all)',
 						options=file_ids, key='nltk_file_ids', )
 				
+				st.space( )
 				st.markdown( '##### Local Corpus' )
 				local_corpus_dir = st.text_input( 'Local directory',
 					placeholder='path/to/text/files', key='nltk_local_dir', )
@@ -1634,8 +1640,6 @@ if mode == 'Loading':
 				col_save.download_button( 'Save', data=_nltk_text, file_name=_export_name,
 					mime='text/plain', disabled=not bool( _nltk_text.strip( ) ),
 					icon='💾', width='stretch' )
-				
-				st.divider( )
 				
 				# ------------------------------------------------------------------
 				# Clear
@@ -1723,16 +1727,15 @@ if mode == 'Loading':
 			
 			# ------ Expander Text Loader Settings
 			with st.expander( label='Text Loader', icon='📝', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.TEXT_LOADER )
 				files = st.file_uploader( 'Upload Text File(s)', type=[ 'txt', 'text', 'log' ],
-					accept_multiple_files=True, key='txt_upload', help=cfg.TEXT_LOADER )
-				
-				st.divider( )
+					accept_multiple_files=True, key='txt_upload' )
+			
 				render_document_processing_inputs( 'TextLoader', 'txt' )
 
 				# ------------------------------------------------------------------
 				# Buttons: Load / Clear / Save
 				# ------------------------------------------------------------------
-				st.divider( )
 				col_load, col_clear, col_save = st.columns( 3 )
 				load_txt = col_load.button( label='Load', key='txt_load',
 					icon='📤', width='stretch' )
@@ -1797,11 +1800,8 @@ if mode == 'Loading':
 
 			# ------ Expander CSV Loader
 			with st.expander( label='CSV Loader', icon='📑', expanded=False ):
-				csv_file = st.file_uploader( label='Upload CSV', type=[ 'csv' ],
-					key='csv_upload', help=cfg.CSV_LOADER )
-				
-				st.divider( )
-				
+				st.caption( 'Description', text_alignment='right', help=cfg.CSV_LOADER )
+				csv_file = st.file_uploader( label='Upload CSV', type=[ 'csv' ], key='csv_upload' )
 				csv_c1, csv_c2 = st.columns( 2 )
 				with csv_c1:
 					delimiter = st.text_input( 'Delimiter', value=',', key='csv_delim', )
@@ -1865,16 +1865,14 @@ if mode == 'Loading':
 
 			# ------ Expander XML Loader Settings
 			with st.expander( label='XML Loader', icon='🧬', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.XML_LOADER )
 				if 'xml_loader' not in st.session_state or st.session_state.xml_loader is None:
 					st.session_state.xml_loader = XmlLoader( )
 				
 				loader = st.session_state.xml_loader
 				xml_file = st.file_uploader( label='Select XML file', type=[ 'xml' ],
-					accept_multiple_files=False, key='xml_file_uploader', help=cfg.XML_LOADER )
+					accept_multiple_files=False, key='xml_file_uploader' )
 				st.text( 'Semantic XML Loading (Unstructured)' )
-				
-				st.divider( )
-				
 				col1, col2 = st.columns( 2, border=True )
 				with col1:
 					chunk_size = st.number_input( 'Chunk Size', min_value=100, max_value=5000,
@@ -2062,17 +2060,15 @@ if mode == 'Loading':
 			
 			# ------- Expander Word Loader
 			with st.expander( label='Word Document Loader', icon='📘', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.WORD_LOADER )
 				word_file = st.file_uploader( 'Upload Word Document', type=[ 'docx' ],
-					key='word_upload', help=cfg.WORD_LOADER )
-				
-				st.divider( )
+					key='word_upload' )
 				
 				render_document_processing_inputs( 'WordLoader', 'word' )
 
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save
 				# --------------------------------------------------
-				st.divider( )
 				col_load, col_clear, col_save = st.columns( 3 )
 				load_word = col_load.button( 'Load', key='word_load', icon='📤', width='stretch' )
 				clear_word = col_clear.button( 'Clear', key='word_clear', icon='🧹', width='stretch' )
@@ -2132,11 +2128,8 @@ if mode == 'Loading':
 
 			# ------- Expander PDF Loader
 			with st.expander( label='PDF Loader', icon='📕', expanded=False ):
-				pdf = st.file_uploader( 'Upload PDF', type=[ 'pdf' ], key='pdf_upload',
-					help=cfg.PDF_LOADER )
-				
-				st.divider( )
-				
+				st.caption( 'Description', text_alignment='right', help=cfg.PDF_LOADER )
+				pdf = st.file_uploader( 'Upload PDF', type=[ 'pdf' ], key='pdf_upload'  )
 				pdf_c1, pdf_c2 = st.columns( 2, border=True )
 				with pdf_c1:
 					mode = st.selectbox( 'Mode', [ 'single', 'page' ], key='pdf_mode' )
@@ -2180,7 +2173,6 @@ if mode == 'Loading':
 				
 				render_document_processing_inputs( 'PdfLoader', 'pdf' )
 
-				st.divider( )
 				# --------------------------------------------------
 				# Buttons: Load / Clear / Save
 				# --------------------------------------------------
@@ -2276,8 +2268,8 @@ if mode == 'Loading':
 
 			# ------- Expander PPT Loader
 			with st.expander( label='Power Point Loader', icon='📽', expanded=False ):
-				pptx = st.file_uploader( 'Upload PPTX', type=[ 'pptx' ], key='pptx_upload',
-					help=cfg.POWERPOINT_LOADER )
+				st.caption( 'Description', text_alignment='right', help=cfg.POWERPOINT_LOADER )
+				pptx = st.file_uploader( 'Upload PPTX', type=[ 'pptx' ], key='pptx_upload' )
 				mode = st.selectbox( 'Mode', [ 'single', 'elements' ], key='pptx_mode', )
 				
 				render_document_processing_inputs( 'PowerPointLoader', 'pptx' )
@@ -2330,8 +2322,9 @@ if mode == 'Loading':
 
 			# ------- Expander Notebook Loader
 			with st.expander( label='Jupyter Notebook Loader', icon='📓', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.NOTEBOOK_LOADER )
 				notebook_file = st.file_uploader( 'Upload Notebook', type=[
-						'ipynb' ], key='ipynb_upload', help=cfg.NOTEBOOK_LOADER )
+						'ipynb' ], key='ipynb_upload' )
 				
 				include_outputs = st.checkbox( 'Include Outputs',
 					value=False, key='ipynb_include_outputs', )
@@ -2415,8 +2408,9 @@ if mode == 'Loading':
 			
 			# ------- Expander Excel Loader Settings
 			with st.expander( label='Excel Loader', icon='📊', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.EXCEL_LOADER )
 				excel_file = st.file_uploader( 'Upload Excel file', type=[ 'xlsx', 'xls' ],
-					key='excel_upload', help=cfg.EXCEL_LOADER )
+					key='excel_upload' )
 				
 				load_mode = st.selectbox( 'Load Mode', ['Tabular + SQLite', 'Unstructured Document'],
 					index=0, key='excel_load_mode', help=(
@@ -2561,9 +2555,8 @@ if mode == 'Loading':
 
 			# ------- Expander Markdown Loader Settings
 			with st.expander( label='Markdown Loader', icon='🧾', expanded=False ):
-				md = st.file_uploader( 'Upload Markdown', type=[ 'md','markdown' ],
-					key='md_upload', help=cfg.MARKDOWN_LOADER )
-				
+				st.caption( 'Description', text_alignment='right', help=cfg.MARKDOWN_LOADER )
+				md = st.file_uploader( 'Upload Markdown', type=[ 'md','markdown' ], key='md_upload' )
 				mode = st.selectbox( 'Mode', [ 'single', 'elements' ], index=0, key='md_mode',
 					help='Use "single" for one combined document or "elements" for multiple.' )
 				
@@ -2620,8 +2613,8 @@ if mode == 'Loading':
 
 			# ------- Expander HTML Loader Settings
 			with st.expander( label='HTML Loader', icon='🌐', expanded=False ):
-				html = st.file_uploader( 'Upload HTML', type=[ 'html', 'htm' ],
-					key='html_upload', help=cfg.HTML_LOADER )
+				st.caption( 'Description', text_alignment='right', help=cfg.HTML_LOADER )
+				html = st.file_uploader( 'Upload HTML', type=[ 'html', 'htm' ], key='html_upload' )
 				
 				render_document_processing_inputs( 'HtmlLoader', 'html' )
 
@@ -2631,7 +2624,6 @@ if mode == 'Loading':
 				col_load, col_clear, col_save = st.columns( 3 )
 				load_html = col_load.button( 'Load', key='html_load', icon='📤', width='stretch' )
 				clear_html = col_clear.button( 'Clear', key='html_clear', icon='🧹', width='stretch' )
-				
 				can_save = ( st.session_state.get( 'active_loader' ) == 'HtmlLoader' \
 							and isinstance( st.session_state.get( 'raw_text' ), str ) \
 				             and st.session_state.get( 'raw_text' ).strip( ))
@@ -2678,9 +2670,8 @@ if mode == 'Loading':
 
 			# ------- Expander JSON Loader Settings
 			with st.expander( label='JSON Loader', icon='🧩', expanded=False ):
-				js = st.file_uploader( 'Upload JSON', type=[ 'json', 'jsonl' ],
-					key='json_upload', help=cfg.JSON_LOADER )
-				
+				st.caption( 'Description', text_alignment='right', help=cfg.JSON_LOADER )
+				js = st.file_uploader( 'Upload JSON', type=[ 'json', 'jsonl' ], key='json_upload' )
 				jq_schema = st.text_input( 'jq Schema', value='.', key='json_jq_schema',
 					help='Examples: ., .[], .messages[], .content' )
 				
@@ -2694,7 +2685,7 @@ if mode == 'Loading':
 				
 				render_document_processing_inputs( 'JsonLoader', 'json' )
 
-				# Save
+				# ------------ Save
 				col_load, col_clear, col_save = st.columns( 3 )
 				load_json = col_load.button( 'Load', key='json_load',
 					icon='📤', width='stretch' )
@@ -2714,13 +2705,13 @@ if mode == 'Loading':
 					col_save.button( 'Save', key='json_save_disabled', disabled=True,
 						icon='💾', width='stretch' )
 				
-				# Clear
+				# -------------- Clear
 				if clear_json:
 					reset_document_processing_controls( 'json' )
 					clear_if_active( 'JsonLoader' )
 					st.info( 'JSON Loader state cleared.' )
 				
-				# Load
+				# --------------- Load
 				if load_json and js:
 					with tempfile.TemporaryDirectory( ) as tmp:
 						path = os.path.join( tmp, js.name )
