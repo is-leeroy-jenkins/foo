@@ -5886,7 +5886,6 @@ elif mode == 'Retrieval':
 		st.session_state[ 'retrieval_active_source' ] = 'Google Cloud Bucket'
 	
 	with right:
-		st.markdown( '##### Results' )
 		if jupyter_clear:
 			st.session_state[ 'jupyter_notebook_results' ] = { }
 			remaining = _clear_loader_documents( 'Jupyter Notebook' )
@@ -5927,6 +5926,7 @@ elif mode == 'Retrieval':
 
 		active_source = st.session_state.get( 'retrieval_active_source', '' )
 		if active_source:
+			st.markdown( '##### Results' )
 			st.caption( f'Active Source: {active_source}' )
 		
 		# -------- ArXiv Fetcher Results
@@ -7925,8 +7925,8 @@ elif mode == 'Geospatial':
 				'The National Map': 'usgstnm_results', 'USGS Science Base': 'usgssb_results',
 				'Open Sky': 'opensky_results', }
 		
-		st.markdown( '##### Results' )
 		if active_source:
+			st.markdown( '##### Results' )
 			st.caption( f'Active Source: {active_source}' )
 		
 		# -------- Geocoding Results
@@ -10116,9 +10116,9 @@ elif mode == 'Environmental':
 			render_source_processing_controls( 'USGS Water Data', 'api_usgs_water_data' )
 	
 	with right:
-		st.markdown( '### Results' )
 		active_source = st.session_state.get( 'environmental_active_source', '' )
 		if active_source:
+			st.markdown( '### Results' )
 			st.caption( f'Active Source: {active_source}' )
 		
 		# -------- Air Now Results
@@ -12298,8 +12298,8 @@ elif mode == 'Astronomical':
 				'Space Weather': 'spaceweather_results', 'Star Chart': 'starchart_results',
 				'Near Earth Objects': 'nearbyobjects_results', }
 		
-		st.markdown( '#### Results' )
 		if active_source:
+			st.markdown( '#### Results' )
 			st.caption( f'Active Source: {active_source}' )
 
 		# -------- Naval Observatory Results
@@ -14254,7 +14254,6 @@ elif mode == 'Demographic':
 			render_source_processing_controls( 'open_city_data', 'api_open_city_data' )
 	
 	with right:
-		st.markdown( '##### Results' )
 		if pubmed_clear:
 			remaining = _clear_loader_documents( 'pub_med_search' )
 			st.info( f'PubMed Loader state cleared. Remaining documents: {remaining}.' )
@@ -14271,6 +14270,7 @@ elif mode == 'Demographic':
 				'world_population': 'World Population', 'cdc_wonder': 'CDC Wonder',
 				'pub_med_search': 'Pub Med Search', 'open_city_data': 'Open City Data', }
 		if active_source:
+			st.markdown( '##### Results' )
 			st.caption( f"Active Source: {display_names.get( active_source, active_source )}" )
 		
 		# -------- U.S. Census Bureau Results
@@ -16112,8 +16112,9 @@ elif mode == 'Generation':
 	# RIGHT COLUMN — GENERATION RESULTS
 	# ------------------------------------------------------------------
 	with right:
-		st.markdown( '##### Results' )
 		generation_source = st.session_state.get( 'generation_active_source', '' )
+		if generation_source:
+			st.markdown( '##### Results' )
 		if generation_source and st.session_state[ 'generation_documents' ]:
 			st.caption( f'Active Source: {generation_source}' )
 			_render_output( st, st.session_state[ 'generation_raw_result' ] )
