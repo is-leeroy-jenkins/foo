@@ -111,15 +111,16 @@ Depending on the selected loader, source input may be:
 
 The UI should only expose controls that are relevant to the selected loader.
 
-Each loader is presented in its own expander with **Load**, **Clear**, and **Save** controls. After a source loads, the output area provides three stage expanders:
+Each loader is presented in its own expander with **Load**, **Clear**, and **Save** controls. The original document and derived output tabs appear in the right column. The workflow expanders sit directly below those tabs:
 
 | Expander | Controls | Save format |
 | --- | --- | --- |
 | **Processing** | Select TextParser operations; apply or clear them. With no operations selected, the original documents remain available for chunking. | Processed text as `.txt` |
 | **Chunking** | Set chunk size and overlap; create or clear chunks. | Current chunk table as `.csv` |
-| **Embedding** | Select an embedding provider and model; generate or clear embeddings; configure vector storage. | Current embedding table as `.csv` |
+| **Embedding** | Select an embedding provider and model; generate or clear embeddings. | Current embedding table as `.csv` |
+| **Storage** | Select a vector store and target, then store the current embeddings. | Stored in the selected vector store |
 
-Each stage’s Clear action resets that stage’s settings and outputs, along with downstream results that depend on them. The original loaded documents remain in the **Document** tab; processed copies, chunks, and embeddings appear in their respective tabs.
+The Clear actions in Processing, Chunking, and Embedding reset their settings and outputs, along with downstream results that depend on them. The Storage expander provides the selected vector-store settings and the Store action. The original loaded documents remain in the **Document** tab; processed copies, chunks, and embeddings appear in their respective tabs.
 
 ## 📄 Local File Loading
 
