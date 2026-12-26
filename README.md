@@ -196,9 +196,9 @@ streamlit run app.py
 3. Select or enter the source.
 4. Click **Load**.
 5. In the **Processing** expander, select any desired TextParser operations and click **Apply Processing**. The **Processed** tab shows the result; **Document** retains the loaded source. With no operations selected, the original text is passed through for chunking.
-6. In **Chunking**, configure size and overlap, then click **Chunk**. Use **Save** to export the current chunks as CSV.
-7. In **Embedding**, choose a provider and model, then click **Embed**. Use **Save** to export current embeddings as CSV. Configure vector storage and click **Store** when needed.
-8. Use each stage’s **Clear** button to reset that stage and its dependent outputs. **Save** in Processing exports processed text as a text file.
+6. After the output tabs, expand **Chunking**, configure size and overlap, then click **Chunk**. Use **Save** to export the current chunks as CSV.
+7. Expand **Embedding**, choose a provider and model, then click **Embed**. Use **Save** to export current embeddings as CSV. Expand **Storage** and click **Store** when needed.
+8. The Processing, Chunking, Embedding, and Storage expanders appear below the output tabs. Use each stage’s **Clear** button to reset that stage and dependent outputs. **Save** in Processing exports processed text as a text file.
 
 ### Scrape a Web Page
 
