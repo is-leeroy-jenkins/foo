@@ -1093,7 +1093,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> No
 	throw_if( 'loader_name', loader_name )
 	throw_if( 'key_prefix', key_prefix )
 	st.space( )
-	st.markdown( '##### Processing' )
+	st.markdown( '##### Chunking & Embedding' )
 	ensure_document_processing_state( )
 	size_key = f'{key_prefix}_chunk_size'
 	overlap_key = f'{key_prefix}_chunk_overlap'

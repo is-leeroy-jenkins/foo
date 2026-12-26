@@ -745,25 +745,21 @@ class TextParser( Processor ):
 			throw_if( 'text', text )
 			
 			source_text = re.sub( r'^\s*<\?xml[^>]*\?>', '', text, count=1, flags=re.IGNORECASE )
-			
 			wrapped_text = f'<root>{source_text}</root>'
 			parser = etree.XMLParser( recover=True, remove_comments=True, remove_blank_text=False,
 				resolve_entities=False, no_network=True )
 			
 			root = etree.fromstring( wrapped_text.encode( 'utf-8' ), parser )
-			
 			if root is None:
 				return text
 			
 			text_parts: List[ str ] = [ ]
-			
 			for value in root.itertext( ):
 				if not isinstance( value, str ) or not value:
 					continue
 				
 				value = value.replace( '\r\n', '\n' )
 				value = value.replace( '\r', '\n' )
-				
 				if (text_parts and text_parts[ -1 ] and not text_parts[ -1 ][
 					-1 ].isspace( ) and not value[ 0 ].isspace( ) and text_parts[ -1 ][
 					-1 ].isalnum( ) and value[ 0 ].isalnum( )):
@@ -775,7 +771,6 @@ class TextParser( Processor ):
 			cleaned_text = re.sub( r'[ \t\f\v]+', ' ', cleaned_text )
 			cleaned_text = re.sub( r' *\n *', '\n', cleaned_text )
 			cleaned_text = re.sub( r'\n{3,}', '\n\n', cleaned_text )
-			
 			return cleaned_text.strip( )
 		except Exception as e:
 			exception = Error( e )
@@ -1785,7 +1780,8 @@ class TextParser( Processor ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def encode_sentences( self, tokens: List[ str ], model: str='all-MiniLM-L6-v2' ) -> Tuple[ List[ str ], np.ndarray ]:
+	def encode_sentences( self, tokens: List[ str ],
+			model: str='all-MiniLM-L6-v2' ) -> Tuple[ List[ str ], np.ndarray ]:
 		"""Encode sentences.
 		
 		Purpose:
