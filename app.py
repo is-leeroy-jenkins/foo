@@ -1571,13 +1571,13 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 	except Error:
 		raise
 	except Exception as e:
-	exception = Error( e )
-	exception.module = 'app'
-	exception.cause = 'DocumentProcessing'
-	exception.method = (
-		'render_document_processing_actions( loader_name, key_prefix, action_context )')
-	Logger( ).write( exception )
-	raise exception
+		exception = Error( e )
+		exception.module = 'app'
+		exception.cause = 'DocumentProcessing'
+		exception.method = (
+			'render_document_processing_actions( loader_name, key_prefix, action_context )')
+		Logger( ).write( exception )
+		raise exception
 
 def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 	"""Render the source document, processed text, chunks, and embedding tabs.
