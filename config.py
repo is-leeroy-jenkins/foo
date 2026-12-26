@@ -385,210 +385,211 @@ MISTRAL_MODELS = [ 'mistral-large-latest', 'mistral-medium-latest',
 # ------------- API DEFINITIONS ------------------
 
 ARXIV = r'''arXiv is a free distribution service and an open-access archive for nearly 2.4 million
-		scholarly articles in the fields of physics, mathematics, computer science, quantitative
-		biology, quantitative finance, statistics, electrical engineering and systems science, and
-		economics. Materials on this site are not peer-reviewed by arXiv.
-		
-		https://arxiv.org/
+scholarly articles in the fields of physics, mathematics, computer science, quantitative
+biology, quantitative finance, statistics, electrical engineering and systems science, and
+economics. Materials on this site are not peer-reviewed by arXiv.
+
+https://arxiv.org/
 '''
 
 GOOGLE_DRIVE = r'''Google Drive is a secure, cloud-based storage service by Google that allows users
-		to store, synchronize, and share files across computers, phones, and tablets. Offering 15GB
-		of free storage, it acts as a centralized hub for documents, photos, and videos, enabling
-		real-time collaboration with Google Workspace apps like Docs, Sheets, and Slides.
-		
-		https://workspace.google.com/products/drive/
+to store, synchronize, and share files across computers, phones, and tablets. Offering 15GB
+of free storage, it acts as a centralized hub for documents, photos, and videos, enabling
+real-time collaboration with Google Workspace apps like Docs, Sheets, and Slides.
+
+https://workspace.google.com/products/drive/
 '''
 
 WIKIPEDIA= r'''A multilingual free online encyclopedia written and maintained by a community of
-		volunteers, known as Wikipedians, through open collaboration and using a wiki-based editing
-		system called MediaWiki. Wikipedia is the largest and most-read reference work in history.
-		
-		https://www.wikipedia.org
+volunteers, known as Wikipedians, through open collaboration and using a wiki-based editing
+system called MediaWiki. Wikipedia is the largest and most-read reference work in history.
+
+https://www.wikipedia.org
 '''
 
 PUBMED = r'''The National Center for Biotechnology Information, National Library of Medicine
-		comprises more than 35 million citations for biomedical literature from MEDLINE,
-		life science journals, and online books. Citations may include links to full text content
-		from PubMed Central and publisher web sites.
-		
-		https://pubmed.ncbi.nlm.nih.gov/
+comprises more than 35 million citations for biomedical literature from MEDLINE,
+life science journals, and online books. Citations may include links to full text content
+from PubMed Central and publisher web sites.
+
+https://pubmed.ncbi.nlm.nih.gov/
 '''
 
 THENEWS = r'''News Aggregators: Creating "one-stop-shop" apps or websites that compile headlines
-		from multiple sources into a single feed. Market Intelligence: Tracking competitors,
-		industry trends, and "sales triggers" (like mergers or funding rounds) to inform business
-		decisions. Financial Analysis: Monitoring stock market news and economic shifts to assist
-		in trading and risk management. Media Monitoring: Tracking brand mentions and public
-		sentiment across the web to manage PR and customer feedback
+from multiple sources into a single feed. Market Intelligence: Tracking competitors,
+industry trends, and "sales triggers" (like mergers or funding rounds) to inform business
+decisions. Financial Analysis: Monitoring stock market news and economic shifts to assist
+in trading and risk management. Media Monitoring: Tracking brand mentions and public
+sentiment across the web to manage PR and customer feedback
+
+https://newsapi.org/
 '''
 
 GOOGLE_CSE = r'''The Cse Service is the endpoint that returns the requested searches.
-		You must identify a particular search engine to use in your request
-		(using the cx query parameter) as well as the search query (using the q query parameter).
-		In addition, you should provide a developer key (using the key query parameter).
-		
-		http://www.google.com/cse/
+You must identify a particular search engine to use in your request
+(using the cx query parameter) as well as the search query (using the q query parameter).
+In addition, you should provide a developer key (using the key query parameter).
+
+http://www.google.com/cse/
 '''
 
 GOOGLE_WEATHER = r'''The Weather API lets you request real-time, hyperlocal weather data for
-		locations around the world. Weather information includes temperature, precipitation,
-		humidity, and more.
-		
-		https://developers.google.com/maps/documentation/weather/overview
+locations around the world. Weather information includes temperature, precipitation,
+humidity, and more.
+
+https://developers.google.com/maps/documentation/weather/overview
 '''
 
 US_NAVAL_OBSERVATORY = r'''Provides access to APIs from the US Naval Observatory's Celestial Navigation Data for
-		Assumed Position and Time:  this data service provides all the astronomical information
-		necessary to plot navigational lines of position from observations of the altitudes of
-		celestial bodies.
-		
-		https://www.cnmoc.usff.navy.mil/usno/
+Assumed Position and Time:  this data service provides all the astronomical information
+necessary to plot navigational lines of position from observations of the altitudes of
+celestial bodies.
+
+https://www.cnmoc.usff.navy.mil/usno/
 '''
 
 OPEN_SCIENCE = r'''Provides access to APIs from NASA's Open Science Data Repostitory (OSDR).
-		NASA OSDR provides a RESTful Application Programming Interface (API) to its
-		full-text search, data file retrieval, and metadata retrieval capabilities.
-		The API provides a choice of standard web output formats,
-		either JavaScript Object Notation (JSON) or Hyper Text Markup Language (HTML),
-		of query results.
-		
-		https://science.nasa.gov/biological-physical/data/osdr/
+NASA OSDR provides a RESTful Application Programming Interface (API) to its
+full-text search, data file retrieval, and metadata retrieval capabilities.
+The API provides a choice of standard web output formats,
+either JavaScript Object Notation (JSON) or Hyper Text Markup Language (HTML),
+of query results.
+
+https://science.nasa.gov/biological-physical/data/osdr/
 '''
 
 GOV_INFO = r'''The GovInfo Link Service provides services for developers and webmasters to access
-        content and metadata on GovInfo. Current and planned services include a link service,
-        list service, and search service. The link service is used to create embedded links to
-        content and metadata on GovInfo and is currently enabled for the collections below.
-        The collection code is listed in parenthesis after each collection name, and the available
-        queries are listed below each collection. More information about each query is provided on
-        the individual collection page.
-        
-        https://api.govinfo.gov/docs/
+content and metadata on GovInfo. Current and planned services include a link service,
+list service, and search service. The link service is used to create embedded links to
+content and metadata on GovInfo and is currently enabled for the collections below.
+The collection code is listed in parenthesis after each collection name, and the available
+queries are listed below each collection. More information about each query is provided on
+the individual collection page.
+
+https://api.govinfo.gov/docs/
 '''
 
 CONGRESS = r'''Submit queries against the Congressional Research Service's (CRS) Appropriation
-		Status Table.
-		
-		https://api.congress.gov/
+Status Table.
+
+https://api.congress.gov/
 '''
 
 INTERNET_ARCHIVE = r'''The Internet Archive is a non-profit, digital library founded in 1996 that
-		provides free, public access to vast collections of digitized materials, including over 800
-		billion web pages via its "Wayback Machine". It acts as a "time machine" for the web, preserving
-		books, movies, music, software, and websites to provide universal access to knowledge.
-		
-		https://archive.org/developers/index-apis.html
+provides free, public access to vast collections of digitized materials, including over 800
+billion web pages via its "Wayback Machine". It acts as a "time machine" for the web, preserving
+books, movies, music, software, and websites to provide universal access to knowledge.
+
+https://archive.org/developers/index-apis.html
 '''
 
 THE_SATELLITE_CENTER = r'''Provides access to APIs from NASA's Satellite Situation Center Web (SSCWeb) service
-		that is operated jointly by the NASA/GSFC Space Physics Data Facility (SPDF) and the
-		National Space Science Data Center (NSSDC) to support a range of NASA science programs
-		and to fulfill key international NASA responsibilities including those of NSSDC and the
-		World Data Center-A for Rockets and Satellites.
-		
-		https://api.nasa.gov/
+that is operated jointly by the NASA/GSFC Space Physics Data Facility (SPDF) and the
+National Space Science Data Center (NSSDC) to support a range of NASA science programs
+and to fulfill key international NASA responsibilities including those of NSSDC and the
+World Data Center-A for Rockets and Satellites.
+
+https://api.nasa.gov/
 '''
 
 NEAR_BY_OBJECTS = r'''Provides access to APIs from JPL’s SSD (Solar System Dynamics) and CNEOS
-		(Center for Near-Earth Object Studies) API (Application Program Interface) service.
-		This service provides an interface to machine-readable data (JSON-format) related to SSD
-		and CNEOS.
-		
-		https://ssd-api.jpl.nasa.gov/
+(Center for Near-Earth Object Studies) API (Application Program Interface) service.
+This service provides an interface to machine-readable data (JSON-format) related to SSD
+and CNEOS.
+
+https://ssd-api.jpl.nasa.gov/
 '''
 
 ASTRONOMY_CATALOG = r'''The Open Astronomy Catalog (OAC) API is a RESTful interface designed for
-		programmatic access to open-access astronomical data, specifically focusing on transient events.
-		
-		https://astrocats.space/
+programmatic access to open-access astronomical data, specifically focusing on transient events.
+
+https://astrocats.space/
 '''
 
 ASTRO_QUERY = r'''Access to the astropy package that contains key functionality and common tools needed for
-		performing astronomy and astrophysics with Python. It is at the core of the Astropy Project,
-		which aims to enable the community to develop a robust ecosystem of affiliated packages
-		covering a broad range of needs for astronomical research, data processing, and data analysis.
-		
-		https://astroquery.readthedocs.io/en/latest/
+performing astronomy and astrophysics with Python. It is at the core of the Astropy Project,
+which aims to enable the community to develop a robust ecosystem of affiliated packages
+covering a broad range of needs for astronomical research, data processing, and data analysis.
+
+https://astroquery.readthedocs.io/en/latest/
 '''
 
-OPEN_WEATHER = r'''
-		Provides forecast weather retrieval by location name using the Open-Meteo
-		Geocoding API and Open-Meteo Forecast API. This class is forecast-only by design and
-		intentionally excludes archive / historical date-based retrieval so it does not overlap
-		with the separate Historical Weather class.
-		
-		https://open-meteo.com/
+OPEN_WEATHER = r'''Provides forecast weather retrieval by location name using the Open-Meteo
+Geocoding API and Open-Meteo Forecast API. This class is forecast-only by design and
+intentionally excludes archive / historical date-based retrieval so it does not overlap
+with the separate Historical Weather class.
+
+https://open-meteo.com/
 '''
 
 HISTORICAL_WEATHER = r'''Provides historical weather retrieval by location name and date using the
-		Open-Meteo Geocoding API and Open-Meteo Historical Weather API. This class is intentionally
-		designed around the actual user-facing need in the Foo fetcher expander: enter a location
-		and a date, resolve that location to coordinates, then retrieve historical weather for that date.
-		
-		https://open-meteo.com/en/docs/historical-weather-api
+Open-Meteo Geocoding API and Open-Meteo Historical Weather API. This class is intentionally
+designed around the actual user-facing need in the Foo fetcher expander: enter a location
+and a date, resolve that location to coordinates, then retrieve historical weather for that date.
+
+https://open-meteo.com/en/docs/historical-weather-api
 '''
 
 NASA_EARTH_OBSERVATORY = r'''NASA Earth Observatory's Natural Event Tracker (EONET) allows users to access imagery,
-				often in near real-time (NRT), of natural events such as dust storms, forest fires, and
-				tropical cyclones—empowering people all across the planet to locate, track, and potentially
-				prepare for and manage events that affect communities in their paths.
-				Version 3 API for events, categories, sources, and layers.
-				
-				https://eonet.gsfc.nasa.gov/docs/v3
+often in near real-time (NRT), of natural events such as dust storms, forest fires, and
+tropical cyclones—empowering people all across the planet to locate, track, and potentially
+prepare for and manage events that affect communities in their paths.
+Version 3 API for events, categories, sources, and layers.
+
+https://eonet.gsfc.nasa.gov/docs/v3
 '''
 
 UN_DATA = r'''The UNdata API provides programmatic access to the United Nations' global statistical
-		database, allowing developers and researchers to query and retrieve data directly for use
-		in applications, websites, or local processing. The core UNdata API provides access to the
-		broader UNdata platform, which contains over 60 million data points from across the UN system.
-		
-		https://data.un.org/Host.aspx?Content=API
+database, allowing developers and researchers to query and retrieve data directly for use
+in applications, websites, or local processing. The core UNdata API provides access to the
+broader UNdata platform, which contains over 60 million data points from across the UN system.
+
+https://data.un.org/Host.aspx?Content=API
 '''
 
 NASA_EONET = r'''NASA Earth Observatory's Natural Event Tracker (EONET) allows users to access imagery,
-		often in near real-time (NRT), of natural events such as dust storms, forest fires, and tropical
-		cyclones—empowering people all across the planet to locate, track, and potentially prepare for
-		and manage events that affect communities in their paths. The EONET application programming
-		interface (API) provides customization of features including curation and direct links to
-		image sources.
-		
-		https://eonet.gsfc.nasa.gov/docs/v3
+often in near real-time (NRT), of natural events such as dust storms, forest fires, and tropical
+cyclones—empowering people all across the planet to locate, track, and potentially prepare for
+and manage events that affect communities in their paths. The EONET application programming
+interface (API) provides customization of features including curation and direct links to
+image sources.
+
+https://eonet.gsfc.nasa.gov/docs/v3
 '''
 
 NASA_FIRMS = r'''ASA’s Fire Information for Resource Management System (FIRMS) provides near
-		real-time, satellite-derived active fire and hotspot data (within 3 hours of observation)
-		to monitor wildfires. Using sensors from MODIS and VIIRS, it offers global coverage through
-		an interactive map, email alerts, and GIS data. It is designed for firefighters, scientists,
-		and natural resource managers.
-		
-		https://firms.modaps.eosdis.nasa.gov/api/
+real-time, satellite-derived active fire and hotspot data (within 3 hours of observation)
+to monitor wildfires. Using sensors from MODIS and VIIRS, it offers global coverage through
+an interactive map, email alerts, and GIS data. It is designed for firefighters, scientists,
+and natural resource managers.
+
+https://firms.modaps.eosdis.nasa.gov/api/
 '''
 
 EPA_ENVIROFACTS = r'''The Envirofacts Data Warehouse contains information from select EPA Environmental
-		program office databases and provides access about environmental activities that may affect air,
-		water, and land anywhere in the United States.
-		
-		https://www.epa.gov/enviro/envirofacts-data-service-api
+program office databases and provides access about environmental activities that may affect air,
+water, and land anywhere in the United States.
+
+https://www.epa.gov/enviro/envirofacts-data-service-api
 '''
 
 EPA_UV_INDEX = r'''The EPA UV Index predicts daily solar UV radiation intensity on a 1–11+ scale,
-		helping to gauge sun-safe precautions. Developed with the National Weather Service, it factors
-		in ozone, clouds, and elevation to forecast noon intensity. A UV Alert is issued if the
-		index is 6+ and unusually high.
-		
-		https://enviro.epa.gov/envirofacts/uv/search
+helping to gauge sun-safe precautions. Developed with the National Weather Service, it factors
+in ozone, clouds, and elevation to forecast noon intensity. A UV Alert is issued if the
+index is 6+ and unusually high.
+
+https://enviro.epa.gov/envirofacts/uv/search
 '''
 
 SPACE_WEATHER = r'''NASA DONKI (Space Weather Database Of Notifications, Knowledge, Information) is
-		is a comprehensive on-line tool for space weather forecasters, scientists, and the general
-		space science community. DONKI chronicles the daily interpretations of space weather observations,
-		analysis, models, forecasts, and notifications provided by the Space Weather Research Center (SWRC),
-		comprehensive knowledge-base search functionality to support anomaly resolution and space
-		science research, intelligent linkages, relationships, cause-and-effects between space weather
-		activities and comprehensive webservice API access to information stored in DONKI.
-		
-		https://ccmc.gsfc.nasa.gov/tools/DONKI/#donki-webservice-calls-api
+is a comprehensive on-line tool for space weather forecasters, scientists, and the general
+space science community. DONKI chronicles the daily interpretations of space weather observations,
+analysis, models, forecasts, and notifications provided by the Space Weather Research Center (SWRC),
+comprehensive knowledge-base search functionality to support anomaly resolution and space
+science research, intelligent linkages, relationships, cause-and-effects between space weather
+activities and comprehensive webservice API access to information stored in DONKI.
+
+https://ccmc.gsfc.nasa.gov/tools/DONKI/#donki-webservice-calls-api
 '''
 
 NEAR_BY_OBJECTS = r''''SSD (Solar System Dynamics) and CNEOS (Center for Near-Earth Object Studies)
@@ -599,247 +600,247 @@ NEAR_BY_OBJECTS = r''''SSD (Solar System Dynamics) and CNEOS (Center for Near-Ea
 '''
 
 SKY_MAP = r'''Provides static and link-based star chart generation using the SKY-MAP.ORG
-		XML API, Site Linker, and Image Generator interfaces.
-		
-		https://wikisky.org/XML_API_V1.0.html
+XML API, Site Linker, and Image Generator interfaces.
+
+https://wikisky.org/XML_API_V1.0.html
 '''
 
 NASA_OPEN_SCIENCE = r'''NASA’s Open Science Data Repository (OSDR) enables the reuse of comprehensive,
-		multi-modal space life science data—including omics, physiological, phenotypic, behavioral,
-		and environmental telemetry—to advance basic and applied research as well as operational
-		outcomes for human space exploration.
-		
-		https://science.nasa.gov/biological-physical/data/osdr/
+multi-modal space life science data—including omics, physiological, phenotypic, behavioral,
+and environmental telemetry—to advance basic and applied research as well as operational
+outcomes for human space exploration.
+
+https://science.nasa.gov/biological-physical/data/osdr/
 '''
 
 OPEN_SKY = r'''The OpenSky Network consists of a multitude of sensors connected to the Internet by
-		volunteers, industrial supporters, and academic/governmental organizations. All collected
-		raw data is archived in a large historical database. The database is primarily used by
-		researchers from different areas to analyze and improve air traffic control technologies
-		and processes. The main technologies behind the OpenSky Network are the Automatic Dependent
-		Surveillance-Broadcast (ADS-B) and Mode S. These technologies provide detailed (live) aircraft
-		information over the publicly accessible 1090 MHz radio frequency channel.
-		
-		https://opensky-network.org/data/api
+volunteers, industrial supporters, and academic/governmental organizations. All collected
+raw data is archived in a large historical database. The database is primarily used by
+researchers from different areas to analyze and improve air traffic control technologies
+and processes. The main technologies behind the OpenSky Network are the Automatic Dependent
+Surveillance-Broadcast (ADS-B) and Mode S. These technologies provide detailed (live) aircraft
+information over the publicly accessible 1090 MHz radio frequency channel.
+
+https://opensky-network.org/data/api
 '''
 
 USGS_EARTHQUAKES = r'''The USGS Earthquake Hazards Program monitors, reports, and researches global
-		seismic activity to reduce losses and save lives. It operates the National Earthquake
-		Information Center (NEIC) and Advanced National Seismic System (ANSS) to detect magnitude,
-		location, and impacts, providing data for public safety, engineering, and hazard assessments.
-		
-		https://earthquake.usgs.gov/fdsnws/event/1/
+seismic activity to reduce losses and save lives. It operates the National Earthquake
+Information Center (NEIC) and Advanced National Seismic System (ANSS) to detect magnitude,
+location, and impacts, providing data for public safety, engineering, and hazard assessments.
+
+https://earthquake.usgs.gov/fdsnws/event/1/
 '''
 
 USGS_WATER = r'''The USGS Water Resources Mission Area monitors, assesses, and conducts research on
-		the nation's water, providing data on streamflow, groundwater, water quality, and water use.
-		With over 1.9 million sites across all 50 states, they provide real-time information crucial
-		for water management, safety, and economic, environmental, and recreational decisions.
-		
-		https://api.waterdata.usgs.gov/
+the nation's water, providing data on streamflow, groundwater, water quality, and water use.
+With over 1.9 million sites across all 50 states, they provide real-time information crucial
+for water management, safety, and economic, environmental, and recreational decisions.
+
+https://api.waterdata.usgs.gov/
 '''
 
 NOAA_TIDES_CURRENTS = r'''NOAA Tides & Currents, managed by the Center for Operational Oceanographic
-		Products and Services (CO-OPS), is the authoritative U.S. source for water level, tidal, and
-		oceanographic data. It offers real-time monitoring and predictions for over 3,000 stations,
-		crucial for navigation, safety, and coastal resilience.
-		
-		https://tidesandcurrents.noaa.gov/web_services_info.html
+Products and Services (CO-OPS), is the authoritative U.S. source for water level, tidal, and
+oceanographic data. It offers real-time monitoring and predictions for over 3,000 stations,
+crucial for navigation, safety, and coastal resilience.
+
+https://tidesandcurrents.noaa.gov/web_services_info.html
 '''
 
 NOAA_CLIMATE_DATA = r'''NOAA climate data is provided primarily through the National Centers for
-		Environmental Information (NCEI), serving as the world's largest archive of atmospheric,
-		coastal, and geophysical data. It offers free access to historical weather records, 30-year
-		Climate Normals, and datasets on temperature, precipitation, and storms. Data is accessible
-		via the NCEI Climate Data Online (CDO) portal and NOAA Climate.gov maps and tools.
-		
-		https://www.ncdc.noaa.gov/cdo-web/webservices/v2
+Environmental Information (NCEI), serving as the world's largest archive of atmospheric,
+coastal, and geophysical data. It offers free access to historical weather records, 30-year
+Climate Normals, and datasets on temperature, precipitation, and storms. Data is accessible
+via the NCEI Climate Data Online (CDO) portal and NOAA Climate.gov maps and tools.
+
+https://www.ncdc.noaa.gov/cdo-web/webservices/v2
 '''
 
 USGS_NATIONAL_MAP = r'''The USGS National Map is a premier collaborative program providing free,
-		accurate, and public domain geospatial data for the United States and its territories.
-		It offers topographic maps, 3D elevation data, and 8+ data layers (transportation,
-		hydrography, structures) via an online viewer, data downloads, and web services for public,
-		academic, and government use.
-		
-		https://www.usgs.gov/programs/national-geospatial-program/national-map
+accurate, and public domain geospatial data for the United States and its territories.
+It offers topographic maps, 3D elevation data, and 8+ data layers (transportation,
+hydrography, structures) via an online viewer, data downloads, and web services for public,
+academic, and government use.
+
+https://www.usgs.gov/programs/national-geospatial-program/national-map
 '''
 
 JUPYTER_NOTEBOOK = r'''Jupyter Notebook is an open-source, browser-based application used for
-		interactive computing, data analysis, and visualization. It allows users to create documents
-		containing live code (primarily Python), markdown text, equations, and plots in one place.
-		It is widely used in data science for exploratory analysis and data cleaning
-		
-		https://reference.langchain.com/python/langchain-community/document_loaders/notebook/NotebookLoader
+interactive computing, data analysis, and visualization. It allows users to create documents
+containing live code (primarily Python), markdown text, equations, and plots in one place.
+It is widely used in data science for exploratory analysis and data cleaning
+
+https://reference.langchain.com/python/langchain-community/document_loaders/notebook/NotebookLoader
 '''
 
 AWS_BUCKET = r'''The fundamental container for data in Amazon Simple Storage Service (S3), a highly
-		scalable object storage service. These are logical containers used to store data, similar to
-		folders but operating on a flat structure rather than a traditional hierarchical file system.
-		
-		https://reference.langchain.com/python/langchain-community/document_loaders/s3_directory/S3DirectoryLoader
+scalable object storage service. These are logical containers used to store data, similar to
+folders but operating on a flat structure rather than a traditional hierarchical file system.
+
+https://reference.langchain.com/python/langchain-community/document_loaders/s3_directory/S3DirectoryLoader
 '''
 
 AWS_FILE = r'''High-performance, fully managed file system access to S3 object storage for analytics,
-		machine learning, and shared workloads, delivering ~1ms latency. It bridges object storage with
-		file-based tools, offering intelligent prefetching and NFS compatibility. AWS also offers
-		dedicated file services like Amazon EFS, FSx for Lustre, and FSx for Windows.
-		
-		https://reference.langchain.com/python/langchain-community/document_loaders/s3_file/S3FileLoader
+machine learning, and shared workloads, delivering ~1ms latency. It bridges object storage with
+file-based tools, offering intelligent prefetching and NFS compatibility. AWS also offers
+dedicated file services like Amazon EFS, FSx for Lustre, and FSx for Windows.
+
+https://reference.langchain.com/python/langchain-community/document_loaders/s3_file/S3FileLoader
 '''
 
 GOOGLE_BUCKET = r'''Google Cloud Storage buckets are foundational, globally unique containers holding
-		data as objects (files) within Google Cloud, ranging up to 5 TB each. They offer high durability
-		and availability, featuring flexible storage classes (Standard, Nearline, Coldline, Archive)
-		tailored for various access frequencies, and are managed via IAM policies, console, or API.
-		
-		https://reference.langchain.com/python/langchain-google-community/gcs_directory/GCSDirectoryLoader
+data as objects (files) within Google Cloud, ranging up to 5 TB each. They offer high durability
+and availability, featuring flexible storage classes (Standard, Nearline, Coldline, Archive)
+tailored for various access frequencies, and are managed via IAM policies, console, or API.
+
+https://reference.langchain.com/python/langchain-google-community/gcs_directory/GCSDirectoryLoader
 '''
 
 GOOGLE_FILE = r'''Highly scalable, secure, and durable storage solutions, primarily using Cloud Storage
-		for object storage (unstructured data) and Filestore for managed file shares (structured data).
-		It allows storing massive datasets, static website hosting, and data backups, with data organized
-		into buckets and accessed via APIs, featuring flexible, tiered pricing based on access frequency.
-		
-		https://reference.langchain.com/python/langchain-google-community/gcs_file/GCSFileLoader
+for object storage (unstructured data) and Filestore for managed file shares (structured data).
+It allows storing massive datasets, static website hosting, and data backups, with data organized
+into buckets and accessed via APIs, featuring flexible, tiered pricing based on access frequency.
+
+https://reference.langchain.com/python/langchain-google-community/gcs_file/GCSFileLoader
 '''
 
 GOOGLE_STT = r'''Google Speech-to-Text is a Google Cloud service that converts audio into text using
-		advanced AI models, supporting 125+ languages and dialects. It enables real-time streaming or
-		batch processing of audio files, commonly used in voice search, customer service, and transcription.
-		The service offers high accuracy, including specialized models for video, phone calls, and, as of 2026,
-		the advanced Chirp 3 model, which uses self-supervised learning for better accuracy across accents and languages.
-		
-		https://reference.langchain.com/python/langchain-classic/document_loaders/google_speech_to_text
+advanced AI models, supporting 125+ languages and dialects. It enables real-time streaming or
+batch processing of audio files, commonly used in voice search, customer service, and transcription.
+The service offers high accuracy, including specialized models for video, phone calls, and, as of 2026,
+the advanced Chirp 3 model, which uses self-supervised learning for better accuracy across accents and languages.
+
+https://reference.langchain.com/python/langchain-classic/document_loaders/google_speech_to_text
 '''
 
 ONEDRIVE = r'''Microsoft OneDrive is a cloud storage service that allows you to store, sync, and back up
-		files (photos, documents, etc.) online, making them accessible from any device, including Windows,
-		macOS, Android, and iOS. It integrates with Microsoft 365, enabling real-time collaboration,
-		file sharing, and automatic, secure backup, with 5GB of free storage for new users.
-		
-		https://reference.langchain.com/python/langchain-community/document_loaders/onedrive/OneDriveLoader
+files (photos, documents, etc.) online, making them accessible from any device, including Windows,
+macOS, Android, and iOS. It integrates with Microsoft 365, enabling real-time collaboration,
+file sharing, and automatic, secure backup, with 5GB of free storage for new users.
+
+https://reference.langchain.com/python/langchain-community/document_loaders/onedrive/OneDriveLoader
 '''
 
 USGS_SCIENCE = r'''USGS ScienceBase is a collaborative digital repository and information
-		management platform used by the U.S. Geological Survey (USGS) to catalog, manage, and
-		release scientific data. It serves as a central hub for natural science data, offering tools
-		for data stewardship, discovery, and access via a searchable, open-source catalog. It is
-		heavily used for releasing public data products and hosting project-specific information.
-		
-		https://www.usgs.gov/sciencebase-instructions-and-documentation/sciencebase-geospatial-services
+management platform used by the U.S. Geological Survey (USGS) to catalog, manage, and
+release scientific data. It serves as a central hub for natural science data, offering tools
+for data stewardship, discovery, and access via a searchable, open-source catalog. It is
+heavily used for releasing public data products and hosting project-specific information.
+
+https://www.usgs.gov/sciencebase-instructions-and-documentation/sciencebase-geospatial-services
 '''
 
 GROKIPEDIA = r'''Grokipedia is an AI-powered online encyclopedia launched in October 2025 by xAI,
-		the artificial intelligence company. It is designed as a direct, "truth-seeking"
-		competitor to Wikipedia, which Musk has frequently criticized as being biased.
-		
-		https://github.com/AkeBoss-tech/grokipedia-api
+the artificial intelligence company. It is designed as a direct, "truth-seeking"
+competitor to Wikipedia, which Musk has frequently criticized as being biased.
+
+https://github.com/AkeBoss-tech/grokipedia-api
 '''
 
 SOCRATA = r'''Socrata is a cloud-based Data-as-a-Service (DaaS) platform  that specializes in data
-		publishing and visualization for government organizations. It provides tools for open data
-		portals, performance management, and data integration to make public data accessible.
-		
-		https://dev.socrata.com/docs/endpoints.html
+publishing and visualization for government organizations. It provides tools for open data
+portals, performance management, and data integration to make public data accessible.
+
+https://dev.socrata.com/docs/endpoints.html
 '''
 
 HEALTH_DATA = r'''Health Data API is a digital interface that allows different software systems—
-		such as electronic health record (EHR) platforms, patient portals, and wearable devices—
-		to communicate and exchange medical information securely. These APIs are essential for
-		"interoperability," enabling a unified view of a patient’s health history across multiple
-		providers and services.
-		
-		https://developers.google.com/health/reference/rest
+such as electronic health record (EHR) platforms, patient portals, and wearable devices—
+to communicate and exchange medical information securely. These APIs are essential for
+"interoperability," enabling a unified view of a patient’s health history across multiple
+providers and services.
+
+https://developers.google.com/health/reference/rest
 '''
 
 GLOBAL_HEALTH = r'''The Global Health Observatory (GHO) API is the World Health Organization
-		(WHO) primary gateway for accessing global health statistics programmatically. It allows
-		researchers and developers to retrieve data on over 1,000 health indicators across 194 Member States.
-		
-		https://www.who.int/data/gho/info/gho-odata-api
+(WHO) primary gateway for accessing global health statistics programmatically. It allows
+researchers and developers to retrieve data on over 1,000 health indicators across 194 Member States.
+
+https://www.who.int/data/gho/info/gho-odata-api
 '''
 
 CENSUS_DATA = r'''The Census Bureau's Application Programming Interface (API) is a free data service
-		that allows developers and researchers to programmatically access over 1,600 datasets
-		containing raw statistical data on the U.S. population and economy
-		
-		https://www.census.gov/data/developers/data-sets.html
+that allows developers and researchers to programmatically access over 1,600 datasets
+containing raw statistical data on the U.S. population and economy
+
+https://www.census.gov/data/developers/data-sets.html
 '''
 
 WORLD_POPULATION = r'''World Population APIs provide programmatic access to demographic data,
-		including total population, age, sex, and density, often broken down by region and time.
-		
-		https://www.worldpop.org/sdi/introapi/
+including total population, age, sex, and density, often broken down by region and time.
+
+https://www.worldpop.org/sdi/introapi/
 '''
 
 WONDER = r'''The CDC WONDER API (Wide-ranging Online Data for Epidemiologic Research) is a web
-		service provided by the Centers for Disease Control and Prevention that allows for automated,
-		programmatic access to public health data. It enables developers and researchers to query
-		various CDC WONDER online databases and retrieve data directly into their own applications,
-		widgets, or analytical workflows.
-		
-		https://wonder.cdc.gov/wonder/help/wonder-api.html
+service provided by the Centers for Disease Control and Prevention that allows for automated,
+programmatic access to public health data. It enables developers and researchers to query
+various CDC WONDER online databases and retrieve data directly into their own applications,
+widgets, or analytical workflows.
+
+https://wonder.cdc.gov/wonder/help/wonder-api.html
 '''
 
 AIR_NOW = r'''AirNow is the official U.S. government website and app providing real-time,
-		local air quality data and forecasts using the color-coded Air Quality Index (AQI).
-		It covers ozone and particle pollution ( and  ) via a partnership of the EPA, NOAA, and
-		local agencies, offering a "Fire and Smoke Map" to monitor smoke impacts
-		
-		https://www.airnow.gov/?
+local air quality data and forecasts using the color-coded Air Quality Index (AQI).
+It covers ozone and particle pollution ( and  ) via a partnership of the EPA, NOAA, and
+local agencies, offering a "Fire and Smoke Map" to monitor smoke impacts
+
+https://www.airnow.gov/?
 '''
 
 PURPLE_AIR = r'''PurpleAir provides low-cost, real-time air quality monitors and a public,
-		crowdsourced map to measure, visualize, and share hyper-local,, particulate matter data.
-		Using laser counters, these sensors empower communities to track pollution, particularly
-		during wildfire events. Data is accessible via the PurpleAir Map and is used by researchers,
-		public agencies, and individuals worldwide.
-		
-		https://api.purpleair.com/
+crowdsourced map to measure, visualize, and share hyper-local,, particulate matter data.
+Using laser counters, these sensors empower communities to track pollution, particularly
+during wildfire events. Data is accessible via the PurpleAir Map and is used by researchers,
+public agencies, and individuals worldwide.
+
+https://api.purpleair.com/
 '''
 
 OPEN_AQ = r'''OpenAQ is a non-profit organization that aggregates, harmonizes, and shares open-source,
-		global air quality data to fight "air inequality". It provides real-time and historical
-		data—primarily on PM2.5, PM10, and other pollutants—from over 48,000 locations across 150 c
-		ountries. The platform empowers researchers, journalists, and communities to access, analyze,
-		and use air quality data through an open API, fostering collaboration to improve public
-		health and policy.
+global air quality data to fight "air inequality". It provides real-time and historical
+data—primarily on PM2.5, PM10, and other pollutants—from over 48,000 locations across 150 c
+ountries. The platform empowers researchers, journalists, and communities to access, analyze,
+and use air quality data through an open API, fostering collaboration to improve public
+health and policy.
 		
-		https://github.com/openaq/openaq-api
+https://github.com/openaq/openaq-api
 '''
 
 # ------- AI DEFINITIONS --------------------------
 
 GROK_AI = r'''Grok is a generative artificial intelligence chatbot developed by xAI, an AI company.
-		It is designed to be a "maximum truth-seeking" AI with a "rebellious streak" and a sense of humor,
-		intended to compete directly with other AI systems like OpenAI's ChatGPT and Google's Gemini
+It is designed to be a "maximum truth-seeking" AI with a "rebellious streak" and a sense of humor,
+intended to compete directly with other AI systems like OpenAI's ChatGPT and Google's Gemini
 '''
 
 CHATGPT_AI = r'''ChatGPT is an AI-powered conversational chatbot developed by OpenAI, designed to
-		understand and generate human-like text, code, and images. Based on Generative Pre-trained
-		Transformer (GPT) technology, it is trained on massive datasets to answer questions, write
-		content, and summarize information. It is accessible via web and mobile apps, with free and
-		paid "Plus" subscriptions.
+understand and generate human-like text, code, and images. Based on Generative Pre-trained
+Transformer (GPT) technology, it is trained on massive datasets to answer questions, write
+content, and summarize information. It is accessible via web and mobile apps, with free and
+paid "Plus" subscriptions.
 '''
 
 GEMINI_AI = r'''Google Gemini is a conversational generative AI chatbot and virtual assistant developed
-		by Google, formerly known as Bard. Powered by advanced Large Language Models (LLMs), it acts
-		as a personal, proactive assistant that integrates across Google apps (Gmail, Docs, Drive)
-		to generate text, images, and code
+by Google, formerly known as Bard. Powered by advanced Large Language Models (LLMs), it acts
+as a personal, proactive assistant that integrates across Google apps (Gmail, Docs, Drive)
+to generate text, images, and code
 '''
 
 MISTRAL_AI = r'''Mistral AI is a prominent French artificial intelligence startup founded in April 2023
-		by former researchers from Meta and Google DeepMind. Based in Paris, the company has rapidly
-		become a leading European AI firm, focusing on creating efficient, open-weight large language
-		models (LLMs) that rival established US-based tech giants like OpenAI and Anthropic. As of
-		late 2025, the company is valued at over €11.7 billion (approx. $14 billion).
+by former researchers from Meta and Google DeepMind. Based in Paris, the company has rapidly
+become a leading European AI firm, focusing on creating efficient, open-weight large language
+models (LLMs) that rival established US-based tech giants like OpenAI and Anthropic. As of
+late 2025, the company is valued at over €11.7 billion (approx. $14 billion).
 '''
 
 CLAUDE_AI = r'''Claude is an advanced AI assistant developed by Anthropic, designed to be helpful, safe,
-		and honest. Known for high-quality coding, summarizing, and reasoning abilities, Claude features a
-		large context window (up to 200,000 tokens) and models like Opus, Sonnet, and Haiku. It is used for
-		tasks like analyzing data, drafting content, and conversational AI.
+and honest. Known for high-quality coding, summarizing, and reasoning abilities, Claude features a
+large context window (up to 200,000 tokens) and models like Opus, Sonnet, and Haiku. It is used for
+tasks like analyzing data, drafting content, and conversational AI.
 '''
 
 # -------- LOADER DEFINITIONS -------------------
