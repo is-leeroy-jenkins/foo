@@ -1575,8 +1575,11 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 				disabled=not can_store or not embedding_csv,
 				key=f'{key_prefix}_save_embeddings_csv', width='stretch' )
 
-			st.space( )
-			st.markdown( '##### Vector Storage' )
+			if embed_clear_clicked:
+				st.session_state[ embedding_reset_key ] = True
+				st.rerun( )
+
+		with st.expander( 'Storage', expanded=False ):
 			store_provider = st.selectbox( 'Vector Store', options=VECTOR_STORES, key=store_key, )
 			if store_provider == 'Pinecone':
 				cone_c1, cone_c2 = st.columns( 2, border=True )
@@ -1591,9 +1594,6 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 					key=f'{key_prefix}_chroma_directory', )
 			store_clicked = st.button( 'Store', key=f'{key_prefix}_store_vectors', icon='🗄️',
 				disabled=not can_store, width='stretch' )
-			if embed_clear_clicked:
-				st.session_state[ embedding_reset_key ] = True
-				st.rerun( )
 
 		return {
 				'active_documents': active_documents,
