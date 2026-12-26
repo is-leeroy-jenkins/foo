@@ -111,6 +111,16 @@ Depending on the selected loader, source input may be:
 
 The UI should only expose controls that are relevant to the selected loader.
 
+Each loader is presented in its own expander with **Load**, **Clear**, and **Save** controls. After a source loads, the output area provides three stage expanders:
+
+| Expander | Controls | Save format |
+| --- | --- | --- |
+| **Processing** | Select TextParser operations; apply or clear them. With no operations selected, the original documents remain available for chunking. | Processed text as `.txt` |
+| **Chunking** | Set chunk size and overlap; create or clear chunks. | Current chunk table as `.csv` |
+| **Embedding** | Select an embedding provider and model; generate or clear embeddings; configure vector storage. | Current embedding table as `.csv` |
+
+Each stage’s Clear action resets that stage’s settings and outputs, along with downstream results that depend on them. The original loaded documents remain in the **Document** tab; processed copies, chunks, and embeddings appear in their respective tabs.
+
 ## 📄 Local File Loading
 
 Use local file loaders when the source is available on disk or uploaded through the UI.
