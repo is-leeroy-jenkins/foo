@@ -1194,6 +1194,11 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> No
 	ensure_document_processing_state( )
 	documents = st.session_state.get( 'documents' ) or [ ]
 	active_documents = (st.session_state.get( 'active_loader' ) == loader_name and bool( documents ))
+	reset_key = f'{key_prefix}_processing_reset_request'
+	if st.session_state.get( reset_key, False ):
+		for group_name, group_options in TEXT_PROCESSING_GROUPS:
+			for operation_name, label in group_options:
+				st.session_state[ f'{key_prefix}_text_processing_{operation_name}' ] = False
 	st.space( )
 	st.markdown( '##### Processing' )
 	st.space( )
@@ -1261,9 +1266,6 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> No
 		st.session_state[ store_key ] = VECTOR_STORES[ 0 ]
 		st.session_state[ index_key ] = ''
 		st.session_state[ namespace_key ] = ''
-		for group_name, group_options in TEXT_PROCESSING_GROUPS:
-			for operation_name, label in group_options:
-				st.session_state[ f'{key_prefix}_text_processing_{operation_name}' ] = False
 		st.session_state[ reset_key ] = False
 	defaults = { size_key: DEFAULT_CHUNK_SIZE, overlap_key: DEFAULT_CHUNK_OVERLAP,
 			provider_key: DEFAULT_EMBEDDING_PROVIDER, model_key: DEFAULT_EMBEDDING_MODEL,
