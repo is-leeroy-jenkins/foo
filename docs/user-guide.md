@@ -160,7 +160,7 @@ To load and process a PDF:
 7. Choose an embedding provider and model, then click **Embed**. The **Embeddings** tab shows vectors generated from the chunk text.
 8. Configure the vector store and click **Store** when storage is needed.
 
-The processing, chunking, embedding, and storage buttons appear with their corresponding controls. The same sequence applies in other workflows that expose the shared document-processing controls, such as scraping. Each source keeps its own processing results.
+The **Processing**, **Chunking**, and **Embedding** controls are in separate expanders beside the output tabs. Each stage has its own apply/action, Clear, and Save controls: processed text saves as `.txt`, while chunk and embedding tables save as `.csv`. The same sequence applies in other workflows that expose the shared controls, such as scraping. Each source keeps its own processing options and results.
 
 ## 🧹 Scraping Mode
 
