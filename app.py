@@ -1485,7 +1485,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 					st.session_state.get( 'processed_source_signature', '' ) ==
 					document_signature( processed_documents ) )
 			current_signature = processing_signature if processing_current else ''
-			processing_text = '\\n\\n'.join(
+			processing_text = '\n\n'.join(
 				document.page_content or '' for document in processed_documents )
 			processing_save_column.download_button( 'Save', data=processing_text,
 				file_name=f'{key_prefix}_processed.txt', mime='text/plain',
