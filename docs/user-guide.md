@@ -149,25 +149,18 @@ Use Loading mode when the output should be document content or document-like rec
 
 ## 📄 Loading Example
 
-To load a PDF:
+To load and process a PDF:
 
-1. Select **Loading** mode.
-2. Select `PdfLoader`.
-3. Provide the PDF path or upload the file if the UI exposes an upload control.
-4. Run the loader.
-5. Review the returned document text and metadata.
-6. Decide whether to chunk, summarize, store, or export the content.
+1. Select **Loading** mode and open **PDF Loader**.
+2. Provide the PDF path or upload the file, then click **Load**.
+3. Review the original text in **Document**.
+4. Optionally select TextParser cleanup checkboxes and click **Apply Processing**.
+5. Review the processed copy in **Processed**. The original remains in **Document**.
+6. Set chunk size and overlap, then click **Chunk**. The **Chunks** tab shows chunk text and word-token metadata.
+7. Choose an embedding provider and model, then click **Embed**. The **Embeddings** tab shows vectors generated from the chunk text.
+8. Configure the vector store and click **Store** when storage is needed.
 
-After loading, the content can move into:
-
-* Streamlit preview.
-* Text normalization.
-* Chunking.
-* Tokenization.
-* AI summarization.
-* SQLite metadata storage.
-* Chroma semantic indexing.
-* Markdown export.
+The processing, chunking, embedding, and storage buttons appear with their corresponding controls. The same sequence applies in other workflows that expose the shared document-processing controls, such as scraping. Each source keeps its own processing results.
 
 ## 🧹 Scraping Mode
 
