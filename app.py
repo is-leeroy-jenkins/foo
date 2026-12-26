@@ -937,7 +937,7 @@ TEXT_PROCESSING_GROUPS = (
 				('remove_errors', 'Remove extraction errors'),
 				('remove_encodings', 'Normalize encodings'),
 				('remove_fragments', 'Remove extraction fragments'),
-				('reduce_repeats', 'Reduce repeated artifacts'), )),
+				('reduce_repeats', 'Reduce dot leaders and repeated punctuation'), )),
 		('Markup', (
 				('remove_html', 'Remove HTML markup'),
 				('remove_xml', 'Remove XML markup'),
@@ -1362,6 +1362,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 	Args:
 		loader_name (str): Loader or provider name associated with the active documents.
 		key_prefix (str): Unique Streamlit key prefix assigned to the source.
+		source_active (bool): Whether the current mode selected this source's documents.
 
 	Returns:
 		Dict[str, Any]: Current source, processing, chunk, embedding, and action state.
@@ -1409,6 +1410,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 		current_signature = ''
 
 		with st.expander( 'Processing', expanded=False ):
+			st.caption( 'The Document tab keeps the original text. Apply changes to view them in Processed.' )
 			with st.form( key=f'{key_prefix}_text_processing_form' ):
 				processing_c1, processing_c2 = st.columns( 2, border=True )
 				for group_index, (group_name, group_options) in enumerate( TEXT_PROCESSING_GROUPS ):
@@ -1607,7 +1609,9 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 				'embedder': embedder,
 				'chunk_clicked': chunk_clicked,
 				'embed_clicked': embed_clicked,
-				'store_clicked': store_clicked, }
+				'store_clicked': store_clicked,
+				'delete_clicked': delete_clicked,
+				'stored_record': stored_record, }
 	except Error:
 		raise
 	except Exception as e:
