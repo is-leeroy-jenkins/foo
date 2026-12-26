@@ -69,7 +69,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple, Callable
 from langchain_core.documents import Document
 from lxml import etree
-from processors import PdfParser
+from processors import (PdfParser, TextParser)
 from loaders import (TextLoader, CsvLoader, PdfLoader, ExcelLoader, WordLoader, MarkdownLoader,
 	HtmlLoader, JsonLoader, PowerPointLoader, WikiLoader, GithubLoader, WebLoader, ArXivLoader,
 	XmlLoader, PubMedSearchLoader, OpenCityLoader, OutlookLoader, JupyterNotebookLoader,
@@ -932,10 +932,37 @@ EMBEDDING_MODELS: Dict[ str, List[ str ] ] = {
 
 VECTOR_STORES = [ 'Chroma', 'Pinecone' ]
 
+TEXT_PROCESSING_GROUPS = (
+		('Extraction Cleanup', (
+				('remove_errors', 'Remove extraction errors'),
+				('remove_encodings', 'Normalize encodings'),
+				('remove_fragments', 'Remove extraction fragments'),
+				('reduce_repeats', 'Reduce repeated artifacts'), )),
+		('Markup', (
+				('remove_html', 'Remove HTML markup'),
+				('remove_xml', 'Remove XML markup'),
+				('remove_markdown', 'Remove Markdown syntax'),
+				('remove_images', 'Remove image references'), )),
+		('Normalization', (
+				('normalize_text', 'Convert to lowercase'),
+				('collapse_whitespace', 'Collapse whitespace'), )),
+		('Content Reduction', (
+				('remove_stopwords', 'Remove English stopwords'),
+				('remove_punctuation', 'Remove non-terminal punctuation'),
+				('remove_symbols', 'Remove configured symbols'),
+				('remove_numbers', 'Remove digits'),
+				('remove_numerals', 'Remove Roman numerals'), )),
+)
+
 DOCUMENT_PROCESSING_STATE: Dict[ str, Any ] = { 'chunked_documents': None,
 		'chunks': None, 'tokens': None, 'vocabulary': None, 'token_counts': None,
 		'chunk_modes': None, 'df_chunks': None, 'df_frequency': None, 'lines': None,
 		'chunk_source_signature': '', 'chunk_size_used': 0, 'chunk_overlap_used': 0,
+		'processed_documents': None, 'processing_source_signature': '',
+		'processing_active_key_prefix': '', 'processed_source_signature': '',
+		'text_processing_signature': '',
+		'text_processing_options': [],
+		'text_processing_applied': False,
 		'df_chunking': None, 'embedder': None, 'embeddings': None, 'embedding_provider': '',
 		'embedding_model': '', 'embedding_model_path': '', 'embedding_documents': None,
 		'df_embedding': None, 'vector_store': None, 'vector_store_provider': '',
@@ -1076,348 +1103,617 @@ def create_embedding_dataframe( chunks: List[ Document ], vectors: List[ List[ f
 				'Embedding': vector, } )
 	return pd.DataFrame( rows )
 
-def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> None:
-	"""Render chunking, embedding, and vector-storage controls for one loader.
+def apply_text_processing(documents: List[ Document ],
+		selected_operations: List[ str ]) -> List[ Document ]:
+	"""Apply selected TextParser operations to document text.
 
 	Purpose:
-		Renders document-processing controls using paired columns for compatible finite-choice
-		inputs while preserving full-width rows for manually entered paths and identifiers.
+		Processes each document's in-memory text in a fixed operation order while preserving
+		the original document collection and its metadata.
 
 	Args:
-		loader_name (str): Loader class name associated with the expander.
-		key_prefix (str): Unique Streamlit key prefix assigned to the loader.
+		documents (List[Document]): Active source documents.
+		selected_operations (List[str]): TextParser method names selected in the UI. An empty
+			list returns copies of the input documents without changing their text.
 
 	Returns:
-		None: This function renders Streamlit controls.
+		List[Document]: Processed document copies in source order.
+
+	Raises:
+		Error: Wraps invalid input, processing, or document-construction failures.
 	"""
-	throw_if( 'loader_name', loader_name )
-	throw_if( 'key_prefix', key_prefix )
-	st.space( )
-	st.markdown( '##### Processing' )
-	st.space( )
-	radio_c1, radio_c2 = st.columns( 2, border=True )
-	st.markdown( '##### Chunking' )
-	ensure_document_processing_state( )
-	size_key = f'{key_prefix}_chunk_size'
-	overlap_key = f'{key_prefix}_chunk_overlap'
-	provider_key = f'{key_prefix}_embedding_provider'
-	model_key = f'{key_prefix}_embedding_model'
-	path_key = f'{key_prefix}_embedding_model_path'
-	store_key = f'{key_prefix}_vector_store_provider'
-	index_key = f'{key_prefix}_pinecone_index'
-	namespace_key = f'{key_prefix}_pinecone_namespace'
-	reset_key = f'{key_prefix}_processing_reset_request'
-	if st.session_state.get( reset_key, False ):
-		st.session_state[ size_key ] = DEFAULT_CHUNK_SIZE
-		st.session_state[ overlap_key ] = DEFAULT_CHUNK_OVERLAP
-		st.session_state[ provider_key ] = DEFAULT_EMBEDDING_PROVIDER
-		st.session_state[ model_key ] = DEFAULT_EMBEDDING_MODEL
-		st.session_state[ path_key ] = ''
-		st.session_state[ store_key ] = VECTOR_STORES[ 0 ]
-		st.session_state[ index_key ] = ''
-		st.session_state[ namespace_key ] = ''
-		st.session_state[ reset_key ] = False
-	defaults = { size_key: DEFAULT_CHUNK_SIZE, overlap_key: DEFAULT_CHUNK_OVERLAP,
-			provider_key: DEFAULT_EMBEDDING_PROVIDER, model_key: DEFAULT_EMBEDDING_MODEL,
-			path_key: '', store_key: VECTOR_STORES[ 0 ], index_key: '', namespace_key: '', }
-	
-	for key, value in defaults.items( ):
-		if key not in st.session_state:
-			st.session_state[ key ] = value
-	
-	chunk_max = max( 5000, st.session_state[ size_key ] )
-	chunk_c1, chunk_c2 = st.columns( 2, border=True )
-	with chunk_c1:
-		chunk_size = st.slider( 'Chunk Size', min_value=1, max_value=chunk_max, step=1,
-			key=size_key, )
+	try:
+		throw_if( 'documents', documents )
+		if not isinstance( documents, list ):
+			raise TypeError( 'documents must be a list.' )
+		if not isinstance( selected_operations, list ):
+			raise TypeError( 'selected_operations must be a list.' )
 
-	with chunk_c2:
-		max_overlap = chunk_size - 1
-		if st.session_state[ overlap_key ] > max_overlap:
-			st.session_state[ overlap_key ] = max_overlap
-		st.slider( 'Chunk Overlap', min_value=0, max_value=max( 1, max_overlap ), step=1,
-			key=overlap_key, disabled=chunk_size == 1, )
+		parser = TextParser( )
+		operations = {
+				'remove_errors': parser.remove_errors,
+				'remove_encodings': parser.remove_encodings,
+				'remove_fragments': parser.remove_fragments,
+				'reduce_repeats': parser.reduce_repeats,
+				'remove_html': parser.remove_html,
+				'remove_xml': parser.remove_xml,
+				'remove_markdown': parser.remove_markdown,
+				'remove_images': parser.remove_images,
+				'normalize_text': parser.normalize_text,
+				'collapse_whitespace': parser.collapse_whitespace,
+				'remove_stopwords': parser.remove_stopwords,
+				'remove_punctuation': parser.remove_punctuation,
+				'remove_symbols': parser.remove_symbols,
+				'remove_numbers': parser.remove_numbers,
+				'remove_numerals': parser.remove_numerals, }
+		selected = set( selected_operations )
+		unsupported = selected.difference( operations )
+		if unsupported:
+			raise ValueError( f'Unsupported text processing operations: {", ".join( sorted( unsupported ) )}' )
 
-	provider_options = list( EMBEDDING_MODELS.keys( ) ) + [ 'Local GGUF' ]
-	model_c1, model_c2 = st.columns( 2, border=True )
-	with model_c1:
-		provider = st.selectbox( 'Embedding Provider', options=provider_options,
-			key=provider_key, )
+		processed_documents: List[ Document ] = [ ]
+		for document in documents:
+			if not isinstance( document, Document ):
+				raise TypeError( 'documents must contain Document instances.' )
+			processed_text = document.page_content or ''
+			if processed_text:
+				for operation_name, operation in operations.items( ):
+					if operation_name in selected:
+						processed_text = operation( processed_text )
+						if not isinstance( processed_text, str ):
+							raise TypeError( f'{operation_name} must return text.' )
+						if not processed_text:
+							break
+			processed_documents.append( Document(
+					page_content=processed_text, metadata=dict( document.metadata or { } ) ) )
+		return processed_documents
+	except Error:
+		raise
+	except Exception as e:
+		exception = Error( e )
+		exception.module = 'app'
+		exception.cause = 'DocumentProcessing'
+		exception.method = 'apply_text_processing( documents, selected_operations ) -> List[ Document ]'
+		Logger( ).write( exception )
+		raise exception
 
-	with model_c2:
-		if provider == 'Local GGUF':
-			st.text_input( 'Local GGUF Model', key=path_key,
-				placeholder='Path to a local embedding GGUF model', )
-		else:
-			model_options = EMBEDDING_MODELS[ provider ]
-			if st.session_state.get( model_key, '' ) not in model_options:
-				st.session_state[ model_key ] = model_options[ 0 ]
+def render_document_processing_inputs( loader_name: str, key_prefix: str ) -> Dict[ str, Any ]:
+	"""Render source-scoped processing controls and return their action context.
 
-			st.selectbox( 'Embedding Model', options=model_options, key=model_key, )
-
-	st.space( )
-	st.markdown( '##### Storage' )
-	store_provider = st.selectbox( 'Vector Store', options=VECTOR_STORES, key=store_key, )
-	if store_provider == 'Pinecone':
-		cone_c1, cone_c2 = st.columns( 2, border=True )
-		with cone_c1:
-			st.text_input( 'Pinecone Index', key=index_key,
-				placeholder='Existing Pinecone index', )
-			
-		with cone_c2:
-			st.text_input( 'Pinecone Namespace', key=namespace_key,
-				placeholder='Optional namespace', )
-	else:
-		st.text_input( 'Chroma Directory', value=str( CHROMA_DIRECTORY ), disabled=True,
-			key=f'{key_prefix}_chroma_directory', )
-	
-	st.divider( )
-		
-def render_document_processing_actions( loader_name: str, key_prefix: str ) -> None:
-	"""Render and execute Chunk, Embed, and Store actions for one loader.
+	Purpose:
+		Renders text-processing, chunking, embedding, and storage settings. Each action button
+		appears beneath the controls for the operation it triggers.
 
 	Args:
-		loader_name (str): Loader class name associated with the expander.
-		key_prefix (str): Unique Streamlit key prefix assigned to the loader.
+		loader_name (str): Loader or provider name associated with the active documents.
+		key_prefix (str): Unique Streamlit key prefix assigned to the source.
 
 	Returns:
-		None: This function renders controls and updates Streamlit session state.
+		Dict[str, Any]: Current source, processing, chunk, embedding, and action state.
+
+	Raises:
+		Error: Wraps unexpected control or session-state failures.
 	"""
-	throw_if( 'loader_name', loader_name )
-	throw_if( 'key_prefix', key_prefix )
-	ensure_document_processing_state( )
-	documents = st.session_state.get( 'documents' ) or [ ]
-	active_documents = st.session_state.get( 'active_loader' ) == loader_name and bool( documents )
-	if active_documents:
-		activate_processing_source( loader_name )
-	current_signature = document_signature( documents ) if active_documents else ''
-	chunk_signature = st.session_state.get( 'chunk_source_signature', '' )
-	if active_documents and chunk_signature and chunk_signature != current_signature:
-		clear_document_processing_outputs( )
-		chunk_signature = ''
-	
-	chunked_documents = st.session_state.get( 'chunked_documents' ) or [ ]
-	embeddings = st.session_state.get( 'embeddings' ) or [ ]
-	embedder = st.session_state.get( 'embedder' )
-	current_size = int( st.session_state[ f'{key_prefix}_chunk_size' ] )
-	current_overlap = int( st.session_state[ f'{key_prefix}_chunk_overlap' ] )
-	chunk_config_current = (st.session_state.get( 'chunk_size_used', 0 ) == current_size \
-	                         and st.session_state.get( 'chunk_overlap_used', 0 ) == current_overlap)
-	can_embed = (active_documents and bool( chunked_documents ) and chunk_signature ==
-	             current_signature and chunk_config_current)
-	
-	provider = str( st.session_state[ f'{key_prefix}_embedding_provider' ] )
-	model = str( st.session_state.get( f'{key_prefix}_embedding_model', '' ) )
-	model_path = str( st.session_state.get( f'{key_prefix}_embedding_model_path', '' ) )
-	embedding_config_current = (
-			st.session_state.get( 'embedding_provider', '' ) == provider and st.session_state.get(
-		'embedding_model', '' ) == model and st.session_state.get( 'embedding_model_path',
-		'' ) == model_path)
-	can_store = (can_embed and bool( embeddings ) and embedder is not None and
-	             embedding_config_current)
-	
-	chunk_col, embed_col, store_col = st.columns( 3 )
-	chunk_clicked = chunk_col.button( 'Chunk', key=f'{key_prefix}_chunk_documents', icon='✂️',
-		disabled=not active_documents, width='stretch', )
-	embed_clicked = embed_col.button( 'Embed', key=f'{key_prefix}_embed_documents', icon='🧬',
-		disabled=not can_embed, width='stretch', )
-	store_clicked = store_col.button( 'Store', key=f'{key_prefix}_store_vectors', icon='🗄️',
-		disabled=not can_store, width='stretch', )
-	if chunk_clicked:
-		try:
-			source_documents: List[ Document ] = [ ]
-			for index, document in enumerate( documents, start=1 ):
-				metadata = dict( document.metadata or { } )
-				metadata.setdefault( 'document_id', index )
-				source_documents.append( Document( page_content=document.page_content,
-					metadata=metadata, ) )
+	try:
+		throw_if( 'loader_name', loader_name )
+		throw_if( 'key_prefix', key_prefix )
+		ensure_document_processing_state( )
+		documents = st.session_state.get( 'documents' ) or [ ]
+		active_documents = (st.session_state.get( 'active_loader' ) == loader_name and
+			bool( documents ))
+		if active_documents:
+			activate_processing_source( loader_name )
+			st.session_state[ 'processing_active_key_prefix' ] = key_prefix
 
-			splitter = RecursiveCharacterTextSplitter( chunk_size=current_size,
-				chunk_overlap=current_overlap, )
-			chunks = splitter.split_documents( source_documents )
-			all_tokens: List[ str ] = [ ]
-			for chunk in chunks:
-				metadata = dict( chunk.metadata or { } )
-				tokens = word_tokenize( chunk.page_content or '' )
-				identifier = sha256( (
-					f'{loader_name}|{current_signature}|{metadata.get( "document_id", "" )}|'
-					f'{chunk.page_content or ""}' ).encode( 'utf-8', errors='ignore' ) ).hexdigest( )
-				metadata[ 'chunk_id' ] = identifier
-				metadata[ 'chunk_size' ] = current_size
-				metadata[ 'chunk_overlap' ] = current_overlap
-				metadata[ 'tokens' ] = ' '.join( tokens )
-				metadata[ 'token_count' ] = len( tokens )
-				chunk.metadata = metadata
-				all_tokens.extend( tokens )
+		reset_key = f'{key_prefix}_processing_reset_request'
+		if st.session_state.get( reset_key, False ):
+			for group_name, group_options in TEXT_PROCESSING_GROUPS:
+				for operation_name, label in group_options:
+					st.session_state[ f'{key_prefix}_text_processing_{operation_name}' ] = False
 
-			st.session_state[ 'chunked_documents' ] = chunks
-			st.session_state[ 'chunks' ] = [ chunk.page_content for chunk in chunks ]
-			st.session_state[ 'tokens' ] = all_tokens
-			st.session_state[ 'df_chunking' ] = create_chunk_dataframe( chunks )
-			st.session_state[ 'df_chunks' ] = st.session_state[ 'df_chunking' ]
-			st.session_state[ 'chunk_source_signature' ] = current_signature
-			st.session_state[ 'chunk_size_used' ] = current_size
-			st.session_state[ 'chunk_overlap_used' ] = current_overlap
-			st.session_state[ 'embedder' ] = None
-			st.session_state[ 'embeddings' ] = None
-			st.session_state[ 'embedding_provider' ] = ''
-			st.session_state[ 'embedding_model' ] = ''
-			st.session_state[ 'embedding_model_path' ] = ''
-			st.session_state[ 'embedding_documents' ] = None
-			st.session_state[ 'df_embedding' ] = None
-			st.session_state[ 'vector_store' ] = None
-			st.session_state[ 'vector_store_provider' ] = ''
-			st.session_state[ 'vector_store_name' ] = ''
-			st.session_state[ 'vector_store_namespace' ] = ''
-			st.success( f'Created {len( chunks )} chunk(s) containing {len( all_tokens )} '
-				f'word token(s).' )
-		except Error as e:
-			st.error( e.message or str( e ) )
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'app'
-			exception.cause = 'DocumentProcessing'
-			exception.method = 'render_document_processing_actions( loader_name, key_prefix )'
-			Logger( ).write( exception )
-			st.error( exception.message or str( exception ) )
-	
-	if embed_clicked:
-		try:
-			factory = EmbeddingFactory( )
-			embedder = factory.create( provider=provider, model=model, model_path=model_path, )
-			texts = [ chunk.page_content for chunk in chunked_documents ]
-			vectors = embedder.embed_documents( texts )
-			if len( vectors ) != len( chunked_documents ):
-				raise RuntimeError( 'Embedding count does not match the chunk count.' )
-			dimensions = { len( vector ) for vector in vectors }
-			if len( dimensions ) != 1:
-				raise RuntimeError( 'Embedding vectors do not have a consistent dimension.' )
-			if not all( math.isfinite( float( value ) ) for vector in vectors for value in vector ):
-				raise RuntimeError( 'Embedding vectors contain non-finite values.' )
+		st.space( )
+		st.markdown( '##### Processing' )
+		st.space( )
+		processing_c1, processing_c2 = st.columns( 2, border=True )
+		selected_operations: List[ str ] = [ ]
+		for group_index, (group_name, group_options) in enumerate( TEXT_PROCESSING_GROUPS ):
+			processing_column = processing_c1 if group_index % 2 == 0 else processing_c2
+			with processing_column:
+				st.markdown( f'###### {group_name}' )
+				for operation_name, label in group_options:
+					option_key = f'{key_prefix}_text_processing_{operation_name}'
+					st.session_state.setdefault( option_key, False )
+					if st.checkbox( label, key=option_key, disabled=not active_documents ):
+						selected_operations.append( operation_name )
 
-			display_model = model_path if provider == 'Local GGUF' else model
-			st.session_state[ 'embedder' ] = embedder
-			st.session_state[ 'embeddings' ] = vectors
-			st.session_state[ 'embedding_provider' ] = provider
-			st.session_state[ 'embedding_model' ] = model
-			st.session_state[ 'embedding_model_path' ] = model_path
-			st.session_state[ 'embedding_documents' ] = list( chunked_documents )
-			st.session_state[ 'df_embedding' ] = create_embedding_dataframe( chunks=list(
-				chunked_documents ), vectors=vectors, provider=provider, model=display_model, )
-			st.session_state[ 'vector_store' ] = None
-			st.session_state[ 'vector_store_provider' ] = ''
-			st.session_state[ 'vector_store_name' ] = ''
-			st.session_state[ 'vector_store_namespace' ] = ''
-			st.success( f'Generated {len( vectors )} embedding(s) with {next( iter( dimensions ) )} '
-			            f'dimensions.' )
+		source_signature = document_signature( documents ) if active_documents else ''
+		processing_signature = ''
+		if active_documents:
+			processing_signature = sha256( json.dumps( {
+					'source_signature': source_signature,
+					'operations': selected_operations, }, sort_keys=True ).encode( 'utf-8' ) ).hexdigest( )
 
-		except Error as e:
-			st.error( e.message or str( e ) )
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'app'
-			exception.cause = 'DocumentProcessing'
-			exception.method = 'render_document_processing_actions( loader_name, key_prefix )'
-			Logger( ).write( exception )
-			st.error( exception.message or str( exception ) )
+		apply_clicked = st.button( 'Apply Processing',
+			key=f'{key_prefix}_apply_text_processing', disabled=not active_documents,
+			width='stretch' )
+		if apply_clicked:
+			try:
+				processed_documents = apply_text_processing( list( documents ), selected_operations )
+				st.session_state[ 'processed_documents' ] = processed_documents
+				st.session_state[ 'processing_source_signature' ] = source_signature
+				st.session_state[ 'processed_source_signature' ] = document_signature(
+					processed_documents )
+				st.session_state[ 'text_processing_signature' ] = processing_signature
+				st.session_state[ 'text_processing_options' ] = list( selected_operations )
+				st.session_state[ 'text_processing_applied' ] = True
+				st.success( f'Applied {len( selected_operations )} text processing operation(s) to '
+					f'{len( processed_documents )} document(s).' )
+			except Error as e:
+				st.error( e.message or str( e ) )
+			except Exception as e:
+				exception = Error( e )
+				exception.module = 'app'
+				exception.cause = 'DocumentProcessing'
+				exception.method = (
+					'render_document_processing_inputs( loader_name, key_prefix ) -> Dict[ str, Any ]')
+				Logger( ).write( exception )
+				st.error( exception.message or str( exception ) )
 
-	if store_clicked:
-		try:
-			store_provider = str( st.session_state[ f'{key_prefix}_vector_store_provider' ] )
-			if store_provider == 'Chroma':
-				store_name = f'foo_{loader_name.lower( ).replace( "loader", "" )}_documents'
-				store = ChromaStore( )
-				vector_store = store.connect( collection_name=store_name,
-					persist_directory=str( CHROMA_DIRECTORY ), embedder=embedder )
-				store.add_embeddings( documents=list( chunked_documents ), embeddings=embeddings )
-				namespace = ''
+		processed_documents = st.session_state.get( 'processed_documents' ) or [ ]
+		processing_current = (
+				active_documents and st.session_state.get( 'text_processing_applied', False ) and
+				st.session_state.get( 'processing_source_signature', '' ) == source_signature and
+				st.session_state.get( 'text_processing_signature', '' ) == processing_signature and
+				st.session_state.get( 'processed_source_signature', '' ) ==
+				document_signature( processed_documents ) )
+		current_signature = processing_signature if processing_current else ''
+
+		st.space( )
+		st.markdown( '##### Chunking' )
+		size_key = f'{key_prefix}_chunk_size'
+		overlap_key = f'{key_prefix}_chunk_overlap'
+		provider_key = f'{key_prefix}_embedding_provider'
+		model_key = f'{key_prefix}_embedding_model'
+		path_key = f'{key_prefix}_embedding_model_path'
+		store_key = f'{key_prefix}_vector_store_provider'
+		index_key = f'{key_prefix}_pinecone_index'
+		namespace_key = f'{key_prefix}_pinecone_namespace'
+		if st.session_state.get( reset_key, False ):
+			st.session_state[ size_key ] = DEFAULT_CHUNK_SIZE
+			st.session_state[ overlap_key ] = DEFAULT_CHUNK_OVERLAP
+			st.session_state[ provider_key ] = DEFAULT_EMBEDDING_PROVIDER
+			st.session_state[ model_key ] = DEFAULT_EMBEDDING_MODEL
+			st.session_state[ path_key ] = ''
+			st.session_state[ store_key ] = VECTOR_STORES[ 0 ]
+			st.session_state[ index_key ] = ''
+			st.session_state[ namespace_key ] = ''
+			st.session_state[ reset_key ] = False
+		defaults = { size_key: DEFAULT_CHUNK_SIZE, overlap_key: DEFAULT_CHUNK_OVERLAP,
+				provider_key: DEFAULT_EMBEDDING_PROVIDER, model_key: DEFAULT_EMBEDDING_MODEL,
+				path_key: '', store_key: VECTOR_STORES[ 0 ], index_key: '', namespace_key: '', }
+		for key, value in defaults.items( ):
+			st.session_state.setdefault( key, value )
+
+		chunk_max = max( 5000, st.session_state[ size_key ] )
+		chunk_c1, chunk_c2 = st.columns( 2, border=True )
+		with chunk_c1:
+			chunk_size = st.slider( 'Chunk Size', min_value=1, max_value=chunk_max, step=1,
+				key=size_key, )
+		with chunk_c2:
+			max_overlap = chunk_size - 1
+			if st.session_state[ overlap_key ] > max_overlap:
+				st.session_state[ overlap_key ] = max_overlap
+			st.slider( 'Chunk Overlap', min_value=0, max_value=max( 1, max_overlap ), step=1,
+				key=overlap_key, disabled=chunk_size == 1, )
+		current_overlap = st.session_state[ overlap_key ]
+		chunked_documents = st.session_state.get( 'chunked_documents' ) or [ ]
+		chunk_config_current = (
+				st.session_state.get( 'chunk_size_used', 0 ) == chunk_size and
+				st.session_state.get( 'chunk_overlap_used', 0 ) == current_overlap )
+		can_embed = (
+				processing_current and bool( chunked_documents ) and
+				st.session_state.get( 'chunk_source_signature', '' ) == current_signature and
+				chunk_config_current )
+		chunk_clicked = st.button( 'Chunk', key=f'{key_prefix}_chunk_documents', icon='✂️',
+			disabled=not processing_current, width='stretch', )
+
+		st.space( )
+		st.markdown( '##### Embedding' )
+		provider_options = list( EMBEDDING_MODELS.keys( ) ) + [ 'Local GGUF' ]
+		model_c1, model_c2 = st.columns( 2, border=True )
+		with model_c1:
+			provider = st.selectbox( 'Embedding Provider', options=provider_options,
+				key=provider_key, )
+		with model_c2:
+			if provider == 'Local GGUF':
+				st.text_input( 'Local GGUF Model', key=path_key,
+					placeholder='Path to a local embedding GGUF model', )
 			else:
-				store_name = str( st.session_state[ f'{key_prefix}_pinecone_index' ] )
-				namespace = str( st.session_state[ f'{key_prefix}_pinecone_namespace' ] )
-				store = PineconeStore( )
-				vector_store = store.connect( index_name=store_name, namespace=namespace,
-					api_key=cfg.PINECONE_API_KEY, embedder=embedder )
-				store.add_embeddings( documents=list( chunked_documents ), embeddings=embeddings )
+				model_options = EMBEDDING_MODELS[ provider ]
+				if st.session_state.get( model_key, '' ) not in model_options:
+					st.session_state[ model_key ] = model_options[ 0 ]
+				st.selectbox( 'Embedding Model', options=model_options, key=model_key, )
+		model = str( st.session_state.get( model_key, '' ) )
+		model_path = str( st.session_state.get( path_key, '' ) )
+		embed_clicked = st.button( 'Embed', key=f'{key_prefix}_embed_documents', icon='🧬',
+			disabled=not can_embed, width='stretch', )
 
-			st.session_state[ 'vector_store' ] = vector_store
-			st.session_state[ 'vector_store_provider' ] = store_provider
-			st.session_state[ 'vector_store_name' ] = store_name
-			st.session_state[ 'vector_store_namespace' ] = namespace
-			st.success( f'Stored {len( chunked_documents )} chunk(s) in {store_provider}: '
-				f'{store_name}.' )
-		except Error as e:
-			st.error( e.message or str( e ) )
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'app'
-			exception.cause = 'DocumentProcessing'
-			exception.method = 'render_document_processing_actions( loader_name, key_prefix )'
-			Logger( ).write( exception )
-			st.error( exception.message or str( exception ) )
+		st.space( )
+		st.markdown( '##### Storage' )
+		store_provider = st.selectbox( 'Vector Store', options=VECTOR_STORES, key=store_key, )
+		if store_provider == 'Pinecone':
+			cone_c1, cone_c2 = st.columns( 2, border=True )
+			with cone_c1:
+				st.text_input( 'Pinecone Index', key=index_key,
+					placeholder='Existing Pinecone index', )
+			with cone_c2:
+				st.text_input( 'Pinecone Namespace', key=namespace_key,
+					placeholder='Optional namespace', )
+		else:
+			st.text_input( 'Chroma Directory', value=str( CHROMA_DIRECTORY ), disabled=True,
+				key=f'{key_prefix}_chroma_directory', )
+		embeddings = st.session_state.get( 'embeddings' ) or [ ]
+		embedder = st.session_state.get( 'embedder' )
+		embedding_config_current = (
+				st.session_state.get( 'embedding_provider', '' ) == provider and
+				st.session_state.get( 'embedding_model', '' ) == model and
+				st.session_state.get( 'embedding_model_path', '' ) == model_path )
+		can_store = (
+				can_embed and bool( embeddings ) and embedder is not None and
+				embedding_config_current )
+		store_clicked = st.button( 'Store', key=f'{key_prefix}_store_vectors', icon='🗄️',
+			disabled=not can_store, width='stretch', )
+		st.divider( )
+
+		return {
+				'active_documents': active_documents,
+				'processing_current': processing_current,
+				'processed_documents': processed_documents,
+				'current_signature': current_signature,
+				'current_size': chunk_size,
+				'current_overlap': current_overlap,
+				'chunked_documents': chunked_documents,
+				'can_embed': can_embed,
+				'can_store': can_store,
+				'provider': provider,
+				'model': model,
+				'model_path': model_path,
+				'embeddings': embeddings,
+				'embedder': embedder,
+				'chunk_clicked': chunk_clicked,
+				'embed_clicked': embed_clicked,
+				'store_clicked': store_clicked, }
+	except Error:
+		raise
+	except Exception as e:
+		exception = Error( e )
+		exception.module = 'app'
+		exception.cause = 'DocumentProcessing'
+		exception.method = (
+			'render_document_processing_inputs( loader_name, key_prefix ) -> Dict[ str, Any ]')
+		Logger( ).write( exception )
+		raise exception
+
+def render_document_processing_actions( loader_name: str, key_prefix: str,
+		action_context: Dict[ str, Any ] ) -> None:
+	"""Execute the actions requested by the shared processing controls.
+
+	Purpose:
+		Chunks processed documents, embeds current chunks, or stores current embeddings using
+		the settings and action requests produced by the source-scoped controls.
+
+	Args:
+		loader_name (str): Loader or provider name associated with the active documents.
+		key_prefix (str): Unique Streamlit key prefix assigned to the source.
+		action_context (Dict[str, Any]): Processing and action state returned by the input renderer.
+
+	Returns:
+		None: This function updates Streamlit session state and renders action status.
+
+	Raises:
+		Error: Raised when required action state is missing or invalid.
+	"""
+	try:
+		throw_if( 'loader_name', loader_name )
+		throw_if( 'key_prefix', key_prefix )
+		throw_if( 'action_context', action_context )
+		if not isinstance( action_context, dict ):
+			raise TypeError( 'action_context must be a dictionary.' )
+		ensure_document_processing_state( )
+		active_documents = action_context[ 'active_documents' ]
+		processing_current = action_context[ 'processing_current' ]
+		documents = action_context[ 'processed_documents' ]
+		current_signature = action_context[ 'current_signature' ]
+		current_size = action_context[ 'current_size' ]
+		current_overlap = action_context[ 'current_overlap' ]
+		chunked_documents = action_context[ 'chunked_documents' ]
+		can_embed = action_context[ 'can_embed' ]
+		can_store = action_context[ 'can_store' ]
+		provider = action_context[ 'provider' ]
+		model = action_context[ 'model' ]
+		model_path = action_context[ 'model_path' ]
+		embeddings = action_context[ 'embeddings' ]
+		embedder = action_context[ 'embedder' ]
+		chunk_clicked = action_context[ 'chunk_clicked' ]
+		embed_clicked = action_context[ 'embed_clicked' ]
+		store_clicked = action_context[ 'store_clicked' ]
+
+		if chunk_clicked and processing_current and active_documents:
+			try:
+				source_documents: List[ Document ] = [ ]
+				for index, document in enumerate( documents, start=1 ):
+					metadata = dict( document.metadata or { } )
+					metadata.setdefault( 'document_id', index )
+					source_documents.append( Document( page_content=document.page_content,
+						metadata=metadata, ) )
+				splitter = RecursiveCharacterTextSplitter( chunk_size=current_size,
+					chunk_overlap=current_overlap, )
+				chunks = splitter.split_documents( source_documents )
+				all_tokens: List[ str ] = [ ]
+				for chunk in chunks:
+					metadata = dict( chunk.metadata or { } )
+					tokens = word_tokenize( chunk.page_content or '' )
+					identifier = sha256( (
+						f'{loader_name}|{current_signature}|{metadata.get( "document_id", "" )}|'
+						f'{chunk.page_content or ""}' ).encode( 'utf-8', errors='ignore' ) ).hexdigest( )
+					metadata[ 'chunk_id' ] = identifier
+					metadata[ 'chunk_size' ] = current_size
+					metadata[ 'chunk_overlap' ] = current_overlap
+					metadata[ 'tokens' ] = ' '.join( tokens )
+					metadata[ 'token_count' ] = len( tokens )
+					chunk.metadata = metadata
+					all_tokens.extend( tokens )
+				st.session_state[ 'chunked_documents' ] = chunks
+				st.session_state[ 'chunks' ] = [ chunk.page_content for chunk in chunks ]
+				st.session_state[ 'tokens' ] = all_tokens
+				st.session_state[ 'df_chunking' ] = create_chunk_dataframe( chunks )
+				st.session_state[ 'df_chunks' ] = st.session_state[ 'df_chunking' ]
+				st.session_state[ 'chunk_source_signature' ] = current_signature
+				st.session_state[ 'chunk_size_used' ] = current_size
+				st.session_state[ 'chunk_overlap_used' ] = current_overlap
+				st.session_state[ 'embedder' ] = None
+				st.session_state[ 'embeddings' ] = None
+				st.session_state[ 'embedding_provider' ] = ''
+				st.session_state[ 'embedding_model' ] = ''
+				st.session_state[ 'embedding_model_path' ] = ''
+				st.session_state[ 'embedding_documents' ] = None
+				st.session_state[ 'df_embedding' ] = None
+				st.session_state[ 'vector_store' ] = None
+				st.session_state[ 'vector_store_provider' ] = ''
+				st.session_state[ 'vector_store_name' ] = ''
+				st.session_state[ 'vector_store_namespace' ] = ''
+				st.success( f'Created {len( chunks )} chunk(s) containing {len( all_tokens )} '
+					f'word token(s).' )
+			except Error as e:
+				st.error( e.message or str( e ) )
+			except Exception as e:
+				exception = Error( e )
+				exception.module = 'app'
+				exception.cause = 'DocumentProcessing'
+				exception.method = (
+					'render_document_processing_actions( loader_name, key_prefix, action_context )')
+				Logger( ).write( exception )
+				st.error( exception.message or str( exception ) )
+
+		if embed_clicked and can_embed:
+			try:
+				factory = EmbeddingFactory( )
+				embedder = factory.create( provider=provider, model=model, model_path=model_path, )
+				texts = [ chunk.page_content for chunk in chunked_documents ]
+				vectors = embedder.embed_documents( texts )
+				if len( vectors ) != len( chunked_documents ):
+					raise RuntimeError( 'Embedding count does not match the chunk count.' )
+				dimensions = { len( vector ) for vector in vectors }
+				if len( dimensions ) != 1:
+					raise RuntimeError( 'Embedding vectors do not have a consistent dimension.' )
+				if not all( math.isfinite( float( value ) ) for vector in vectors for value in vector ):
+					raise RuntimeError( 'Embedding vectors contain non-finite values.' )
+				display_model = model_path if provider == 'Local GGUF' else model
+				st.session_state[ 'embedder' ] = embedder
+				st.session_state[ 'embeddings' ] = vectors
+				st.session_state[ 'embedding_provider' ] = provider
+				st.session_state[ 'embedding_model' ] = model
+				st.session_state[ 'embedding_model_path' ] = model_path
+				st.session_state[ 'embedding_documents' ] = list( chunked_documents )
+				st.session_state[ 'df_embedding' ] = create_embedding_dataframe(
+					chunks=list( chunked_documents ), vectors=vectors, provider=provider,
+					model=display_model, )
+				st.session_state[ 'vector_store' ] = None
+				st.session_state[ 'vector_store_provider' ] = ''
+				st.session_state[ 'vector_store_name' ] = ''
+				st.session_state[ 'vector_store_namespace' ] = ''
+				st.success( f'Generated {len( vectors )} embedding(s) with '
+					f'{next( iter( dimensions ) )} dimensions.' )
+			except Error as e:
+				st.error( e.message or str( e ) )
+			except Exception as e:
+				exception = Error( e )
+				exception.module = 'app'
+				exception.cause = 'DocumentProcessing'
+				exception.method = (
+					'render_document_processing_actions( loader_name, key_prefix, action_context )')
+				Logger( ).write( exception )
+				st.error( exception.message or str( exception ) )
+
+		if store_clicked and can_store:
+			try:
+				store_provider = str( st.session_state[ f'{key_prefix}_vector_store_provider' ] )
+				if store_provider == 'Chroma':
+					store_name = f'foo_{loader_name.lower( ).replace( "loader", "" )}_documents'
+					store = ChromaStore( )
+					vector_store = store.connect( collection_name=store_name,
+						persist_directory=str( CHROMA_DIRECTORY ), embedder=embedder )
+					store.add_embeddings( documents=list( chunked_documents ), embeddings=embeddings )
+					namespace = ''
+				else:
+					store_name = str( st.session_state[ f'{key_prefix}_pinecone_index' ] )
+					namespace = str( st.session_state[ f'{key_prefix}_pinecone_namespace' ] )
+					store = PineconeStore( )
+					vector_store = store.connect( index_name=store_name, namespace=namespace,
+						api_key=cfg.PINECONE_API_KEY, embedder=embedder )
+					store.add_embeddings( documents=list( chunked_documents ), embeddings=embeddings )
+				st.session_state[ 'vector_store' ] = vector_store
+				st.session_state[ 'vector_store_provider' ] = store_provider
+				st.session_state[ 'vector_store_name' ] = store_name
+				st.session_state[ 'vector_store_namespace' ] = namespace
+				st.success( f'Stored {len( chunked_documents )} chunk(s) in {store_provider}: '
+					f'{store_name}.' )
+			except Error as e:
+				st.error( e.message or str( e ) )
+			except Exception as e:
+				exception = Error( e )
+				exception.module = 'app'
+				exception.cause = 'DocumentProcessing'
+				exception.method = (
+					'render_document_processing_actions( loader_name, key_prefix, action_context )')
+				Logger( ).write( exception )
+				st.error( exception.message or str( exception ) )
+	except Error:
+		raise
+	except Exception as e:
+	exception = Error( e )
+	exception.module = 'app'
+	exception.cause = 'DocumentProcessing'
+	exception.method = (
+		'render_document_processing_actions( loader_name, key_prefix, action_context )')
+	Logger( ).write( exception )
+	raise exception
 
 def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
-	"""Render Loading-mode document, chunk, and embedding tabs.
+	"""Render the source document, processed text, chunks, and embedding tabs.
 
 	Purpose:
-		Preserves the existing document preview while exposing current chunk and embedding results.
+		Preserves the original document preview and shows the applied processing output before
+		current chunk and embedding results.
+
+	Args:
+		key_prefix (str): Unique Streamlit key prefix assigned to the mode tabs.
 
 	Returns:
 		None: This function renders Streamlit content.
 	"""
-	throw_if( 'key_prefix', key_prefix )
-	ensure_document_processing_state( )
-	documents = st.session_state.get( 'documents' ) or [ ]
-	active_loader = st.session_state.get( 'active_loader' )
-	mode_source_keys = { 'retrieval': 'retrieval_active_source',
-			'geospatial': 'geospatial_active_source', 'environmental': 'environmental_active_source',
-			'astronomical': 'astronomical_active_source', 'demographic': 'demographic_active_source',
-			'generation': 'generation_active_source', }
-	if key_prefix in mode_source_keys:
-		if active_loader != st.session_state.get( mode_source_keys[ key_prefix ], '' ):
+	try:
+		throw_if( 'key_prefix', key_prefix )
+		ensure_document_processing_state( )
+		documents = st.session_state.get( 'documents' ) or [ ]
+		active_loader = st.session_state.get( 'active_loader' )
+		mode_source_keys = { 'retrieval': 'retrieval_active_source',
+				'geospatial': 'geospatial_active_source',
+				'environmental': 'environmental_active_source',
+				'astronomical': 'astronomical_active_source',
+				'demographic': 'demographic_active_source',
+				'generation': 'generation_active_source', }
+		if key_prefix in mode_source_keys:
+			if active_loader != st.session_state.get( mode_source_keys[ key_prefix ], '' ):
+				documents = [ ]
+		elif key_prefix == 'web_scraper' and active_loader != 'Web Scraper':
 			documents = [ ]
-	elif key_prefix == 'web_scraper' and active_loader != 'Web Scraper':
-		documents = [ ]
-	current_signature = document_signature( documents ) if documents else ''
-	derived_current = ( bool( documents ) and active_loader ==
-		st.session_state.get( 'processing_active_source', '' ) and current_signature ==
-		st.session_state.get( 'chunk_source_signature', '' ) )
-	document_tab, chunk_tab, embedding_tab = st.tabs( [ 'Document', 'Chunks', 'Embeddings' ] )
-	with document_tab:
-		if not documents:
-			st.info( 'No documents loaded.' )
-		else:
-			st.caption( f"Active Loader: {st.session_state.get( 'active_loader', '' )}" )
-			st.write( f'Documents: {len( documents )}' )
-			for index, document in enumerate( documents[ :5 ] ):
-				with st.expander( f'Document {index + 1}', expanded=True ):
-					st.json( document.metadata )
-					st.text_area( 'Content', document.page_content[ : ], height=450,
-						key=f'{key_prefix}_preview_doc_{index}', )
-	
-	with chunk_tab:
-		df_chunking = st.session_state.get( 'df_chunking' )
-		if not derived_current or not isinstance( df_chunking, DataFrame ) or df_chunking.empty:
-			st.info( 'No chunks created for the active documents.' )
-		else:
-			st.caption( f'Chunks: {len( df_chunking )}' )
-			st.data_editor( df_chunking, disabled=True, hide_index=True, use_container_width=True,
-				height=520, key=f'{key_prefix}_df_chunking', )
-	
-	with embedding_tab:
-		df_embedding = st.session_state.get( 'df_embedding' )
-		if not derived_current or not isinstance( df_embedding, DataFrame ) or df_embedding.empty:
-			st.info( 'No embeddings generated for the active documents.' )
-		else:
-			provider = st.session_state.get( 'embedding_provider', '' )
-			model = st.session_state.get( 'embedding_model_path', '' ) \
-				if provider == 'Local GGUF' else st.session_state.get( 'embedding_model', '' )
-			st.caption( f'Provider: {provider} | Model: {model}' )
-			store_provider = st.session_state.get( 'vector_store_provider', '' )
-			store_name = st.session_state.get( 'vector_store_name', '' )
-			if store_provider and store_name:
-				st.caption( f'Vector Store: {store_provider} | Target: {store_name}' )
-			st.data_editor( df_embedding, disabled=True, hide_index=True,
-				use_container_width=True, height=520, key=f'{key_prefix}_df_embedding', )
+
+		source_signature = document_signature( documents ) if documents else ''
+		active_key_prefix = st.session_state.get( 'processing_active_key_prefix', '' )
+		selected_operations: List[ str ] = [ ]
+		if active_key_prefix:
+			for group_name, group_options in TEXT_PROCESSING_GROUPS:
+				for operation_name, label in group_options:
+					if st.session_state.get(
+							f'{active_key_prefix}_text_processing_{operation_name}', False ):
+						selected_operations.append( operation_name )
+		current_processing_signature = ''
+		if source_signature:
+			current_processing_signature = sha256( json.dumps( {
+					'source_signature': source_signature,
+					'operations': selected_operations, }, sort_keys=True ).encode( 'utf-8' ) ).hexdigest( )
+		processed_documents = st.session_state.get( 'processed_documents' ) or [ ]
+		processed_current = (
+				bool( documents ) and active_loader ==
+				st.session_state.get( 'processing_active_source', '' ) and
+				st.session_state.get( 'text_processing_applied', False ) and
+				st.session_state.get( 'processing_source_signature', '' ) == source_signature and
+				st.session_state.get( 'text_processing_signature', '' ) ==
+				current_processing_signature and bool( processed_documents ) and
+				st.session_state.get( 'processed_source_signature', '' ) ==
+				document_signature( processed_documents ) )
+		processing_signature = st.session_state.get( 'text_processing_signature', '' )
+		chunk_config_current = (
+				bool( active_key_prefix ) and
+				st.session_state.get( 'chunk_size_used', 0 ) ==
+				st.session_state.get( f'{active_key_prefix}_chunk_size' ) and
+				st.session_state.get( 'chunk_overlap_used', 0 ) ==
+				st.session_state.get( f'{active_key_prefix}_chunk_overlap' ) )
+		derived_current = (
+				processed_current and chunk_config_current and
+				st.session_state.get( 'chunk_source_signature', '' ) == processing_signature )
+		embedding_config_current = (
+				bool( active_key_prefix ) and
+				st.session_state.get( 'embedding_provider', '' ) ==
+				st.session_state.get( f'{active_key_prefix}_embedding_provider', '' ) and
+				st.session_state.get( 'embedding_model', '' ) ==
+				st.session_state.get( f'{active_key_prefix}_embedding_model', '' ) and
+				st.session_state.get( 'embedding_model_path', '' ) ==
+				st.session_state.get( f'{active_key_prefix}_embedding_model_path', '' ) )
+		embedding_current = derived_current and embedding_config_current
+		document_tab, processed_tab, chunk_tab, embedding_tab = st.tabs(
+			[ 'Document', 'Processed', 'Chunks', 'Embeddings' ] )
+
+		with document_tab:
+			if not documents:
+				st.info( 'No documents loaded.' )
+			else:
+				st.caption( f"Active Loader: {active_loader}" )
+				st.write( f'Documents: {len( documents )}' )
+				for index, document in enumerate( documents[ :5 ] ):
+					with st.expander( f'Document {index + 1}', expanded=True ):
+						st.json( document.metadata )
+						st.text_area( 'Content', document.page_content[ : ], height=450,
+							key=f'{key_prefix}_preview_doc_{index}', )
+
+		with processed_tab:
+			if not processed_current:
+				st.info( 'Apply text processing to the active documents to view processed text.' )
+			else:
+				operations = st.session_state.get( 'text_processing_options', [ ] )
+				operation_label = ', '.join( operations ) if operations else 'No transformations'
+				st.caption( f'Applied: {operation_label}' )
+				st.write( f'Documents: {len( processed_documents )}' )
+				for index, document in enumerate( processed_documents[ :5 ] ):
+					with st.expander( f'Processed Document {index + 1}', expanded=True ):
+						st.json( document.metadata )
+						st.text_area( 'Processed Content', document.page_content[ : ], height=450,
+							key=f'{key_prefix}_processed_preview_doc_{index}', )
+
+		with chunk_tab:
+			df_chunking = st.session_state.get( 'df_chunking' )
+			if not derived_current or not isinstance( df_chunking, DataFrame ) or df_chunking.empty:
+				st.info( 'No chunks created for the current processed documents.' )
+			else:
+				st.caption( f'Chunks: {len( df_chunking )}' )
+				st.data_editor( df_chunking, disabled=True, hide_index=True,
+					use_container_width=True, height=520, key=f'{key_prefix}_df_chunking', )
+
+		with embedding_tab:
+			df_embedding = st.session_state.get( 'df_embedding' )
+			if not embedding_current or not isinstance( df_embedding, DataFrame ) or df_embedding.empty:
+				st.info( 'No embeddings generated for the current processed documents.' )
+			else:
+				provider = st.session_state.get( 'embedding_provider', '' )
+				model = st.session_state.get( 'embedding_model_path', '' ) \
+					if provider == 'Local GGUF' else st.session_state.get( 'embedding_model', '' )
+				st.caption( f'Provider: {provider} | Model: {model}' )
+				store_provider = st.session_state.get( 'vector_store_provider', '' )
+				store_name = st.session_state.get( 'vector_store_name', '' )
+				if store_provider and store_name:
+					st.caption( f'Vector Store: {store_provider} | Target: {store_name}' )
+				st.data_editor( df_embedding, disabled=True, hide_index=True,
+					use_container_width=True, height=520, key=f'{key_prefix}_df_embedding', )
+	except Error:
+		raise
+	except Exception as e:
+		exception = Error( e )
+		exception.module = 'app'
+		exception.cause = 'DocumentProcessing'
+		exception.method = 'render_document_processing_tabs( key_prefix ) -> None'
+		Logger( ).write( exception )
+		raise exception
 
 def render_loading_tabs( ) -> None:
 	"""Render the shared document-processing tabs in Loading mode."""
@@ -1427,8 +1723,10 @@ def render_source_processing_controls( source_name: str, key_prefix: str ) -> No
 	"""Render processing inputs and actions beside one loader or API source."""
 	throw_if( 'source_name', source_name )
 	throw_if( 'key_prefix', key_prefix )
-	render_document_processing_inputs( loader_name=source_name, key_prefix=key_prefix )
-	render_document_processing_actions( loader_name=source_name, key_prefix=key_prefix )
+	action_context = render_document_processing_inputs( loader_name=source_name,
+		key_prefix=key_prefix )
+	render_document_processing_actions( loader_name=source_name, key_prefix=key_prefix,
+		action_context=action_context )
 
 _streamlit_data_editor = st.data_editor
 

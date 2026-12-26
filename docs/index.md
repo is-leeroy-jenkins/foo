@@ -103,13 +103,15 @@ and displays the active mode selector in the sidebar under **🕹️ Mode**.
 streamlit run app.py
 ```
 
-### Load a Document
+### Load and Process a Document
 
-1. Open **Loading** mode.
-2. Expand a loader such as **PDF Loader**, **Excel Loader**, **Web Loader**, or **GitHub Loader**.
-3. Select or enter the source.
-4. Click **Load**.
-5. Review the document preview panel and corpus metrics.
+1. Open **Loading** mode and expand a loader such as **PDF Loader**, **Excel Loader**, **Web Loader**, or **GitHub Loader**.
+2. Select or enter the source and click **Load**.
+3. Review the original in **Document**. Optionally select TextParser operations and click **Apply Processing**.
+4. Review processed copies in **Processed**, then click **Chunk** to split and word-tokenize the text.
+5. Configure an embedding model and click **Embed**; configure a vector store and click **Store** if needed.
+
+The action buttons appear beneath their respective controls. Chunking and embedding use the processed text when processing has been applied.
 
 ### Scrape a Web Page
 

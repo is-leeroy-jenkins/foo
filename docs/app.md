@@ -485,7 +485,7 @@ Examples include:
 | Search display       | `render_google_results`                                                                                                                  |
 | Styling              | `style_subheaders`, `set_blue_divider`                                                                                                   |
 | Image handling       | `encode_image`                                                                                                                           |
-| Text processing      | `normalize_text`, `chunk_text`, `sanitize_markdown`, `normalize`                                                                         |
+| Text processing      | `apply_text_processing`, `render_document_processing_inputs`, `render_document_processing_actions`                                     |
 | Similarity           | `cosine_similarity`                                                                                                                      |
 | UI metrics           | `metric_with_tooltip`                                                                                                                    |
 | Database operations  | `initialize_database`, `create_connection`, `list_tables`, `read_table`, `render_table`                                                  |
@@ -528,23 +528,20 @@ Good result rendering should:
 
 ## 🧾 Text Processing
 
-`app.py` includes text helper functions for normalization, chunking, tokenization-related display,
-and Markdown sanitization.
+The shared document-processing controls are rendered by `render_document_processing_inputs` and
+executed by `render_document_processing_actions`. They are used by loading and scraping workflows
+that produce LangChain `Document` objects.
 
-These utilities support workflows where loaded, scraped, fetched, or generated text needs to be
-processed before display, storage, or downstream generation.
+The processing controls expose selected TextParser operations from `processors.py`, grouped as
+extraction cleanup, markup, normalization, and content reduction. Clicking **Apply Processing**
+creates processed `Document` copies and preserves the loaded documents and their metadata. The
+right-side **Document** and **Processed** tabs show the original and processed text separately.
 
-Common text-processing tasks include:
-
-* Normalizing whitespace.
-* Splitting text into chunks.
-* Counting tokens.
-* Creating vocabulary summaries.
-* Cleaning Markdown.
-* Preparing text for display.
-* Comparing text similarity.
-
-If text-processing behavior becomes central and reusable, consider moving it to a dedicated module.
+Chunking consumes the processed copies when processing has been applied; otherwise it uses the
+loaded documents. Chunks are word-tokenized, and the embedding action uses the chunk text. The
+processing, chunking, embedding, and storage actions are placed beneath their corresponding
+controls. Processing outputs and signatures are scoped to the active source so source changes do
+not reuse stale derived results.
 
 ## 📊 Visualization
 

@@ -463,40 +463,35 @@ For large documents, preview a small portion first.
 
 ## 🧠 Text Processing After Loading
 
-Once content is loaded, Foo can apply text-processing workflows.
+After a loader returns documents, the shared processing controls appear in that source's expander. They are also used by document workflows that expose the same controls, including scraping.
 
-Common post-load operations include:
+Select any combination of the available TextParser operations and click **Apply Processing**. The controls group operations into extraction cleanup, markup, normalization, and content reduction. The application applies selected operations in its defined order. The original loaded documents remain available in the **Document** tab; processed copies appear in **Processed**.
 
-* Text preview.
-* Text normalization.
-* Chunking.
-* Tokenization.
-* Vocabulary inspection.
-* Token count review.
-* Similarity comparison.
-* Summarization.
-* Semantic indexing.
-* Markdown export.
-
-A common flow is:
+The processing button sits beneath the text-processing checkboxes. The **Chunk**, **Embed**, and **Store** buttons each sit beneath their respective controls. The downstream sequence is:
 
 ```text
 Loaded documents
         |
-        v
-Extract page_content
+        +--> Document tab (original text)
         |
         v
-Normalize text
+Optional TextParser operations
+        |
+        +--> Processed tab (processed copies)
         |
         v
-Chunk text
+Chunk processed text and word-tokenize each chunk
         |
         v
-Store chunks or pass to generation
+Generate embeddings from chunk text
+        |
+        v
+Store embeddings
 ```
 
-Chunking is useful when content is too large for a single downstream operation.
+Click **Chunk** to split the current processed document copies. If no processing has been applied, the loaded text is used. The chunk table includes each chunk's text and token metadata. Click **Embed** to generate vectors from those chunk texts, then **Store** to write the vectors to the selected vector store.
+
+Processing and derived outputs are kept separately for each source. Changing the source text or selected processing options invalidates stale processing and downstream results; changing chunk settings invalidates chunk and embedding results.
 
 ## 🧩 Relationship to Fetching
 
