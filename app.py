@@ -1785,7 +1785,8 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 					store = PineconeStore( )
 					vector_store = store.connect( index_name=store_name, namespace=namespace,
 						api_key=cfg.PINECONE_API_KEY, embedder=embedder )
-					store.add_embeddings( documents=list( chunked_documents ), embeddings=embeddings )
+					stored_ids = store.add_embeddings( documents=list( chunked_documents ),
+						embeddings=embeddings )
 				st.session_state[ 'vector_store' ] = vector_store
 				st.session_state[ 'vector_store_provider' ] = store_provider
 				st.session_state[ 'vector_store_name' ] = store_name
