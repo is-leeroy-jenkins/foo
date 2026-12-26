@@ -3281,6 +3281,7 @@ if mode == 'Loading':
 			
 			# ------- ArXiv Loader Settings
 			with st.expander( label='ArXiv Loader', icon='🧠', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.ARXIV )
 				arxiv_query = st.text_input( 'Query',
 					placeholder='e.g., transformer OR llm', key='arxiv_query', )
 				
@@ -3331,6 +3332,7 @@ if mode == 'Loading':
 							
 			# ---- Wikipedia Loader Settings
 			with st.expander( label='Wikipedia Loader', icon='📚', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.WIKIPEDIA )
 				wiki_query = st.text_input( 'Query',
 					placeholder='e.g., Natural language processing', key='wiki_query', )
 				
@@ -3388,6 +3390,7 @@ if mode == 'Loading':
 						
 			# ----- GitHub Loader Settings
 			with st.expander( label='GitHub Loader', icon='🐙', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.GITHUB )
 				gh_url = st.text_input( 'GitHub API URL', placeholder='https://api.github.com',
 					value='https://api.github.com', key='gh_url', help='GitHub REST API base URL.',)
 				
@@ -3448,6 +3451,7 @@ if mode == 'Loading':
 						
 			# -------- Outlook Loader Settings
 			with st.expander( label='Outlook Loader', icon='📨', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.OUTLOOK )
 				outlook_file = st.file_uploader( 'Upload Outlook Message',
 					type=[ 'msg' ], key='outlook_upload', )
 				
@@ -3637,6 +3641,7 @@ if mode == 'Loading':
 						
 			# ----- Email Loader Settings
 			with st.expander( label='E-mail Loader', icon='📧', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.OUTLOOK )
 				email_file = st.file_uploader( 'Upload Email File',
 					type=[ 'eml' ], key='email_upload', )
 				

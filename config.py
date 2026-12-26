@@ -816,6 +816,18 @@ Microsoft 365—used to build company intranets, store files, and share informat
 https://reference.langchain.com/python/langchain-community/document_loaders/sharepoint/SharePointLoader
 '''
 
+GITHUB = r'''A cloud-based developer platform—owned by Microsoft—where people store, track, review,
+and collaborate on code using Git.
+
+https://reference.langchain.com/python/langchain-community/document_loaders/github/GithubFileLoader
+'''
+
+OUTLOOK = r'''For straightforward loading of exported Outlook .msg files via the extract-msg library.
+Best when working with both .msg and .eml formats or when you need to extract text from email attachments.
+
+https://reference.langchain.com/python/langchain-community/document_loaders/email/OutlookMessageLoader
+'''
+
 # ------- AI DEFINITIONS --------------------------
 
 GROK_AI = r'''Grok is a generative artificial intelligence chatbot developed by xAI, an AI company.
