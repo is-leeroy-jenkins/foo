@@ -51,7 +51,6 @@ import altair
 import inspect
 from astroquery.simbad import Simbad
 import base64
-
 from bs4 import BeautifulSoup
 import crawl4ai
 import config as cfg
@@ -932,8 +931,7 @@ EMBEDDING_MODELS: Dict[ str, List[ str ] ] = {
 
 VECTOR_STORES = [ 'Chroma', 'Pinecone' ]
 
-TEXT_PROCESSING_GROUPS = (
-		('Extraction Cleanup', (
+TEXT_PROCESSING_GROUPS = ( ('Extraction Cleanup', (
 				('remove_errors', 'Remove extraction errors'),
 				('remove_encodings', 'Normalize encodings'),
 				('remove_fragments', 'Remove extraction fragments'),
@@ -951,8 +949,8 @@ TEXT_PROCESSING_GROUPS = (
 				('remove_punctuation', 'Remove non-terminal punctuation'),
 				('remove_symbols', 'Remove configured symbols'),
 				('remove_numbers', 'Remove digits'),
-				('remove_numerals', 'Remove Roman numerals'), )),
-)
+				('remove_numerals', 'Remove Roman numerals'), )),)
+
 PROCESSING_SOURCE_KEY_PREFIXES: Dict[ str, str ] = { 'NLTKLoader': 'loader_corpora_loader',
 		'TextLoader': 'txt', 'CsvLoader': 'csv', 'XmlLoader': 'loader_xml_loader',
 		'WordLoader': 'word', 'PdfLoader': 'pdf', 'PowerPointLoader': 'pptx',
@@ -1118,7 +1116,7 @@ def create_chunk_dataframe( chunks: List[ Document ] ) -> DataFrame:
 				'Source': metadata.get( 'source', '' ),
 				'Characters': len( chunk.page_content or '' ),
 				'Token Count': metadata.get( 'token_count', 0 ),
-				'Tokens': metadata.get( 'tokens', [ ] ), 'Chunk Text': chunk.page_content or '', } )
+				'Tokens': metadata.get( 'tokens', [ ] ), 'Chunk Text': chunk.page_content or '', })
 	return pd.DataFrame( rows )
 
 def create_embedding_dataframe( chunks: List[ Document ], vectors: List[ List[ float ] ],
