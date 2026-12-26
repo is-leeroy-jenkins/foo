@@ -1068,6 +1068,7 @@ def ensure_document_processing_state( ) -> None:
 			st.session_state[ key ] = value
 	st.session_state.setdefault( 'source_processing_states', { } )
 	st.session_state.setdefault( 'processing_active_source', '' )
+	st.session_state.setdefault( 'stored_vector_items', { } )
 
 def activate_processing_source( source_name: str ) -> None:
 	"""Save and restore derived processing state independently for each source."""
@@ -1661,6 +1662,8 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 		chunk_clicked = action_context[ 'chunk_clicked' ]
 		embed_clicked = action_context[ 'embed_clicked' ]
 		store_clicked = action_context[ 'store_clicked' ]
+		delete_clicked = action_context[ 'delete_clicked' ]
+		stored_record = action_context[ 'stored_record' ]
 
 		if chunk_clicked and processing_current and active_documents:
 			try:
@@ -1770,7 +1773,7 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 					store = ChromaStore( )
 					vector_store = store.connect( collection_name=store_name,
 						persist_directory=str( CHROMA_DIRECTORY ), embedder=embedder )
-					store.add_embeddings( documents=list( chunked_documents ), embeddings=embeddings )
+					stored_ids = store.add_embeddings( documents=list( chunked_documents ), embeddings=embeddings )
 					namespace = ''
 				else:
 					store_name = str( st.session_state[ f'{key_prefix}_pinecone_index' ] )
@@ -1783,8 +1786,58 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 				st.session_state[ 'vector_store_provider' ] = store_provider
 				st.session_state[ 'vector_store_name' ] = store_name
 				st.session_state[ 'vector_store_namespace' ] = namespace
+				stored_items = st.session_state[ 'stored_vector_items' ]
+				stored_items[ loader_name ] = {
+						'ids': stored_ids,
+						'store_provider': store_provider,
+						'store_name': store_name,
+						'namespace': namespace,
+						'embedding_provider': provider,
+						'embedding_model': model,
+						'embedding_model_path': model_path, }
 				st.session_state[ 'document_processing_status' ] = (
-					f'Stored {len( chunked_documents )} chunk(s) in {store_provider}: {store_name}.' )
+					f'Stored {len( stored_ids )} item(s) in {store_provider}: {store_name}.' )
+				st.rerun( )
+			except Error as e:
+				st.error( e.message or str( e ) )
+			except Exception as e:
+				exception = Error( e )
+				exception.module = 'app'
+				exception.cause = 'DocumentProcessing'
+				exception.method = (
+					'render_document_processing_actions( loader_name, key_prefix, action_context )')
+				Logger( ).write( exception )
+				st.error( exception.message or str( exception ) )
+		if delete_clicked and stored_record:
+			try:
+				factory = EmbeddingFactory( )
+				delete_embedder = factory.create(
+					provider=stored_record[ 'embedding_provider' ],
+					model=stored_record[ 'embedding_model' ],
+					model_path=stored_record[ 'embedding_model_path' ], )
+				stored_provider = stored_record[ 'store_provider' ]
+				stored_name = stored_record[ 'store_name' ]
+				stored_namespace = stored_record[ 'namespace' ]
+				stored_ids = stored_record[ 'ids' ]
+				if stored_provider == 'Chroma':
+					store = ChromaStore( )
+					store.connect( collection_name=stored_name,
+						persist_directory=str( CHROMA_DIRECTORY ), embedder=delete_embedder )
+				else:
+					store = PineconeStore( )
+					store.connect( index_name=stored_name, namespace=stored_namespace,
+						api_key=cfg.PINECONE_API_KEY, embedder=delete_embedder )
+				store.delete( ids=stored_ids )
+				st.session_state[ 'stored_vector_items' ].pop( loader_name, None )
+				if (st.session_state.get( 'vector_store_provider', '' ) == stored_provider and
+						st.session_state.get( 'vector_store_name', '' ) == stored_name and
+						st.session_state.get( 'vector_store_namespace', '' ) == stored_namespace):
+					st.session_state[ 'vector_store' ] = None
+					st.session_state[ 'vector_store_provider' ] = ''
+					st.session_state[ 'vector_store_name' ] = ''
+					st.session_state[ 'vector_store_namespace' ] = ''
+				st.session_state[ 'document_processing_status' ] = (
+					f'Deleted {len( stored_ids )} stored item(s) from {stored_provider}: {stored_name}.' )
 				st.rerun( )
 			except Error as e:
 				st.error( e.message or str( e ) )
