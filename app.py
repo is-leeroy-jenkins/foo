@@ -1352,7 +1352,7 @@ def apply_pending_document_processing_resets( loader_name: str, key_prefix: str 
 		raise exception
 
 def render_document_processing_inputs( loader_name: str, key_prefix: str, source_active: bool ) -> Dict[ str, Any ]:
-	"""Render the processing, chunking, and embedding stage expanders.
+	"""Render the processing, chunking, embedding, and storage expanders.
 
 	Purpose:
 		Renders one set of stage controls for the active source. Each stage has its own action,
