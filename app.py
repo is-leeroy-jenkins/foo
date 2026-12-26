@@ -1262,36 +1262,27 @@ def apply_text_processing(documents: List[ Document ],
 		Logger( ).write( exception )
 		raise exception
 
-def render_document_processing_inputs( loader_name: str, key_prefix: str, source_active: bool ) -> Dict[ str, Any ]:
-	"""Render the processing, chunking, and embedding stage expanders.
+def apply_pending_document_processing_resets( loader_name: str, key_prefix: str ) -> None:
+	"""Apply deferred stage resets before their widgets are rendered.
 
 	Purpose:
-		Renders one set of stage controls for the active source. Each stage has its own action,
-		clear, and export controls, while preserving source-specific session state.
+		Reset stage widgets and downstream outputs before the output tabs and stage controls
+		are created for the current Streamlit run.
 
 	Args:
-		loader_name (str): Loader or provider name associated with the active documents.
+		loader_name (str): Loader or provider name associated with the documents.
 		key_prefix (str): Unique Streamlit key prefix assigned to the source.
 
 	Returns:
-		Dict[str, Any]: Current source, processing, chunk, embedding, and action state.
+		None: This function updates Streamlit session state.
 
 	Raises:
-		Error: Wraps unexpected control or session-state failures.
+		Error: Wraps and logs reset failures.
 	"""
 	try:
 		throw_if( 'loader_name', loader_name )
 		throw_if( 'key_prefix', key_prefix )
-		if not isinstance( source_active, bool ):
-			raise TypeError( 'source_active must be a boolean.' )
 		ensure_document_processing_state( )
-		documents = st.session_state.get( 'documents' ) or [ ]
-		active_documents = (source_active and st.session_state.get( 'active_loader' ) == loader_name and
-			bool( documents ))
-		if active_documents:
-			activate_processing_source( loader_name )
-			st.session_state[ 'processing_active_key_prefix' ] = key_prefix
-
 		processing_reset_key = f'{key_prefix}_processing_reset_request'
 		chunk_reset_key = f'{key_prefix}_chunk_reset_request'
 		embedding_reset_key = f'{key_prefix}_embedding_reset_request'
@@ -1303,7 +1294,6 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 		store_key = f'{key_prefix}_vector_store_provider'
 		index_key = f'{key_prefix}_pinecone_index'
 		namespace_key = f'{key_prefix}_pinecone_namespace'
-
 		if st.session_state.get( processing_reset_key, False ):
 			for group_name, group_options in TEXT_PROCESSING_GROUPS:
 				for operation_name, label in group_options:
@@ -1349,6 +1339,60 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 					'vector_store_namespace': '', }.items( ):
 				st.session_state[ key ] = value
 			st.session_state[ embedding_reset_key ] = False
+
+	except Error:
+		raise
+	except Exception as e:
+		exception = Error( e )
+		exception.module = 'app'
+		exception.cause = 'DocumentProcessing'
+		exception.method = (
+			'apply_pending_document_processing_resets( loader_name, key_prefix ) -> None')
+		Logger( ).write( exception )
+		raise exception
+
+def render_document_processing_inputs( loader_name: str, key_prefix: str, source_active: bool ) -> Dict[ str, Any ]:
+	"""Render the processing, chunking, and embedding stage expanders.
+
+	Purpose:
+		Renders one set of stage controls for the active source. Each stage has its own action,
+		clear, and export controls, while preserving source-specific session state.
+
+	Args:
+		loader_name (str): Loader or provider name associated with the active documents.
+		key_prefix (str): Unique Streamlit key prefix assigned to the source.
+
+	Returns:
+		Dict[str, Any]: Current source, processing, chunk, embedding, and action state.
+
+	Raises:
+		Error: Wraps unexpected control or session-state failures.
+	"""
+	try:
+		throw_if( 'loader_name', loader_name )
+		throw_if( 'key_prefix', key_prefix )
+		if not isinstance( source_active, bool ):
+			raise TypeError( 'source_active must be a boolean.' )
+		ensure_document_processing_state( )
+		documents = st.session_state.get( 'documents' ) or [ ]
+		active_documents = (source_active and st.session_state.get( 'active_loader' ) == loader_name and
+			bool( documents ))
+		if active_documents:
+			activate_processing_source( loader_name )
+			st.session_state[ 'processing_active_key_prefix' ] = key_prefix
+
+		processing_reset_key = f'{key_prefix}_processing_reset_request'
+		chunk_reset_key = f'{key_prefix}_chunk_reset_request'
+		embedding_reset_key = f'{key_prefix}_embedding_reset_request'
+		size_key = f'{key_prefix}_chunk_size'
+		overlap_key = f'{key_prefix}_chunk_overlap'
+		provider_key = f'{key_prefix}_embedding_provider'
+		model_key = f'{key_prefix}_embedding_model'
+		path_key = f'{key_prefix}_embedding_model_path'
+		store_key = f'{key_prefix}_vector_store_provider'
+		index_key = f'{key_prefix}_pinecone_index'
+		namespace_key = f'{key_prefix}_pinecone_namespace'
+
 
 		defaults = { size_key: DEFAULT_CHUNK_SIZE, overlap_key: DEFAULT_CHUNK_OVERLAP,
 				provider_key: DEFAULT_EMBEDDING_PROVIDER, model_key: DEFAULT_EMBEDDING_MODEL,
@@ -1398,8 +1442,10 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str, source
 					st.session_state[ 'text_processing_signature' ] = processing_signature
 					st.session_state[ 'text_processing_options' ] = list( selected_operations )
 					st.session_state[ 'text_processing_applied' ] = True
-					st.success( f'Applied {len( selected_operations )} text processing operation(s) to '
+					st.session_state[ 'document_processing_status' ] = (
+						f'Applied {len( selected_operations )} text processing operation(s) to '
 						f'{len( processed_documents )} document(s).' )
+					st.rerun( )
 				except Error as e:
 					st.error( e.message or str( e ) )
 				except Exception as e:
@@ -1800,11 +1846,14 @@ def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 		if not processing_key_prefix:
 			processing_key_prefix = 'document_processing'
 		processing_loader = active_loader or 'Document Processing'
-		render_source_processing_controls( processing_loader, processing_key_prefix,
-			source_active=bool( documents ) )
+		source_active = bool( documents )
+		if source_active:
+			activate_processing_source( processing_loader )
+			st.session_state[ 'processing_active_key_prefix' ] = processing_key_prefix
+		apply_pending_document_processing_resets( processing_loader, processing_key_prefix )
 
 		source_signature = document_signature( documents ) if documents else ''
-		active_key_prefix = st.session_state.get( 'processing_active_key_prefix', '' )
+		active_key_prefix = processing_key_prefix if source_active else ''
 		selected_operations: List[ str ] = [ ]
 		if active_key_prefix:
 			for group_name, group_options in TEXT_PROCESSING_GROUPS:
@@ -1813,6 +1862,10 @@ def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 							f'{active_key_prefix}_text_processing_{operation_name}', False ):
 						selected_operations.append( operation_name )
 		current_processing_signature = ''
+		processing_status = st.session_state.pop( 'document_processing_status', '' )
+		if processing_status:
+			st.success( processing_status )
+
 		if source_signature:
 			current_processing_signature = sha256( json.dumps( {
 					'source_signature': source_signature,
@@ -1899,6 +1952,9 @@ def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 					st.caption( f'Vector Store: {store_provider} | Target: {store_name}' )
 				st.data_editor( df_embedding, disabled=True, hide_index=True,
 					use_container_width=True, height=520, key=f'{key_prefix}_df_embedding', )
+
+		render_source_processing_controls( processing_loader, processing_key_prefix,
+			source_active=source_active )
 	except Error:
 		raise
 	except Exception as e:
