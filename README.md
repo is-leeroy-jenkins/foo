@@ -87,7 +87,7 @@ ___
 | Generative AI               | Use ChatGPT, Grok, Claude, Gemini, and Mistral through a shared prompt and parameter interface.                                                                                        |
 | SQLite management           | Import Excel workbooks, browse tables, perform CRUD operations, filter, aggregate, visualize, alter schema, and run read-only SQL.                                                     |
 | Text analytics              | Compute token counts, vocabulary, type-token ratio, hapax ratio, stopword ratio, lexical density, top tokens, and optional readability metrics.                                        |
-| Document processing         | Recursively split loaded or retrieved documents, word-tokenize each chunk, generate embeddings, and store vectors without replacing source-specific result displays.                  |
+| Document processing         | Optionally clean loaded or retrieved text with `TextParser`, review processed copies, chunk and word-tokenize them, generate embeddings, and store vectors.                          |
 | Vector retrieval            | Connect to Chroma or Pinecone for non-destructive writes, filtered similarity search, scored retrieval, deletion, counts, health checks, and LangChain retrievers.                     |
 
 ## 🕹️ Application Modes
@@ -195,9 +195,9 @@ streamlit run app.py
 2. Expand a loader such as **PDF Loader**, **Excel Loader**, **Web Loader**, or **GitHub Loader**.
 3. Select or enter the source.
 4. Click **Load**.
-5. Configure recursive chunking, embedding, and vector storage in the same source expander.
-6. Review the **Document**, **Chunks**, and **Embeddings** tabs. Chunking occurs first, followed by
-   word tokenization of every resulting chunk; embeddings use the original chunk text.
+5. Select any desired text-cleanup checkboxes and click **Apply Processing**. The **Processed** tab shows a copy; **Document** retains the loaded source.
+6. Configure chunking and click **Chunk**, then configure embedding and click **Embed**. Each action button appears beneath its controls.
+7. Review **Document**, **Processed**, **Chunks**, and **Embeddings**. Chunks and embeddings use the processed text when processing has been applied.
 
 ### Scrape a Web Page
 
