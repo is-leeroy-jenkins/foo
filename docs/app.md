@@ -486,10 +486,10 @@ Examples include:
 
 | Utility Area         | Representative Functions                                                                                                                 |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Provider invocation  | `_filter_kwargs_for_callable`, `_invoke_provider`                                                                                        |
-| Result rendering     | `_render_output`, `_render_result_metadata`, `_render_summary_kv`, `_render_rows_table`                                                  |
-| Preview rendering    | `_render_xml_preview`, `_render_html_preview`, `_render_fallback_raw`                                                                    |
-| Model selection      | `_model_selector`                                                                                                                        |
+| Provider invocation  | `filter_kwargs_for_callable`, `invoke_provider`                                                                                        |
+| Result rendering     | `render_output`, `render_result_metadata`, `render_summary_kv`, `render_rows_table`                                                  |
+| Preview rendering    | `render_xml_preview`, `render_html_preview`, `render_fallback_raw`                                                                    |
+| Model selection      | `model_selector`                                                                                                                        |
 | Search display       | `render_google_results`                                                                                                                  |
 | Styling              | `style_subheaders`, `set_blue_divider`                                                                                                   |
 | Image handling       | `encode_image`                                                                                                                           |
@@ -499,7 +499,7 @@ Examples include:
 | Database operations  | `initialize_database`, `create_connection`, `list_tables`, `read_table`, `render_table`                                                  |
 | Dataframe operations | `apply_filters`, `create_aggregation`, `create_visualization`, `convert_dataframe`                                                       |
 | SQLite maintenance   | `create_custom_table`, `is_safe_query`, `create_identifier`, `get_indexes`, `add_column`, `rename_column`, `drop_column`, `rename_table` |
-| Loader state         | `_promote_loader_documents`, `_clear_loader_documents`                                                                                   |
+| Loader state         | `promote_loader_documents`, `clear_loader_documents`                                                                                   |
 
 These functions support the Streamlit page. If a helper grows into reusable business logic, consider
 moving it into an appropriate module.
