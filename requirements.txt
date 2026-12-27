@@ -56,7 +56,7 @@ grokipedia-api
 crawl4ai
 playwright
 pyarrow<26
-streamlit
+streamlit>=1.66.0
 streamlit-extras
 streamlit-pdf
 openai
