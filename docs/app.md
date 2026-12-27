@@ -422,8 +422,9 @@ geography, year, predicates, fields, limits, and filters visible to the user whe
 
 Generation mode connects the UI to provider wrappers in `generators.py`.
 
-The left column provides provider-specific model and generation settings. The right column provides
-a provider selector, persistent conversation display, a message composer, and a Clear control.
+The left column owns provider selection and configuration. Select ChatGPT, Grok, Claude, Gemini,
+or Mistral there; the matching provider controls expand for configuration. The right column follows
+that selection and provides the conversation display, message composer, and a Clear control.
 Messages sent from the right column use the selected provider's current settings from the left.
 Conversation context is included with each subsequent provider request, and existing left-column
 Submit actions are also added to that provider's conversation.
