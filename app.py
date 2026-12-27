@@ -511,18 +511,48 @@ def _render_fallback_raw( result: Any ) -> None:
 		else:
 			st.text_area( 'Output', value=str( result ), height=320 )
 
+def set_generation_chat_provider( provider: str ) -> None:
+	"""Set the provider selected by a Generation model control.
+
+	Purpose:
+		Keep the right-side Generation chat aligned with the provider whose model is selected.
+
+	Args:
+		provider (str): Provider identified by the model control.
+
+	Returns:
+		None: Updates Generation provider state.
+
+	Raises:
+		Error: Wraps and logs invalid arguments or session-state failures.
+	"""
+	try:
+		throw_if( 'provider', provider )
+		st.session_state[ 'generation_chat_provider' ] = provider
+	except Exception as e:
+		exception = Error( e )
+		exception.module = 'app'
+		exception.cause = 'Generation'
+		exception.method = 'set_generation_chat_provider( provider: str ) -> None'
+		Logger( ).write( exception )
+		raise exception
+
 def _model_selector( key_prefix: str, label: str,
-		options: list[ str ], default_model: str ) -> str:
+		options: list[ str ], default_model: str, provider: str ) -> str:
 	base_options = options[ : ]
 	if "Custom..." not in base_options:
 		base_options.append( "Custom..." )
 	
 	idx_default = base_options.index( default_model ) if default_model in base_options else 0
 	
-	selected = st.selectbox( label=label, options=base_options, index=idx_default, key=f"{key_prefix}_model_select", )
+	selected = st.selectbox( label=label, options=base_options, index=idx_default,
+		key=f'{key_prefix}_model_select', on_change=set_generation_chat_provider,
+		args=(provider,) )
 	
 	if selected == "Custom...":
-		return st.text_input( "Custom Model", value=default_model, key=f"{key_prefix}_model_custom", )
+		return st.text_input( 'Custom Model', value=default_model,
+			key=f'{key_prefix}_model_custom', on_change=set_generation_chat_provider,
+			args=(provider,) )
 	
 	return selected
 
@@ -15424,8 +15454,7 @@ elif mode == 'Generation':
 	# ------------------------------------------------------------------
 	left, right = st.columns( [ 0.4, 0.6 ], gap='xxsmall', border=True )
 	with left:
-		generation_chat_provider = st.selectbox( 'Provider', [ 'ChatGPT', 'Grok', 'Claude',
-			'Gemini', 'Mistral' ], key='generation_chat_provider' )
+		generation_chat_provider = st.session_state[ 'generation_chat_provider' ]
 		
 		# ---- GPT Controls
 		with st.expander( label='ChatGPT', expanded=generation_chat_provider == 'ChatGPT' ):
@@ -15534,7 +15563,7 @@ elif mode == 'Generation':
 				
 				chat_model = _model_selector( key_prefix='chat', label='Model',
 					options=_chat_models, default_model=(
-						'gpt-5-mini' if 'gpt-5-mini' in _chat_models else _chat_models[ 0 ]), )
+						'gpt-5-mini' if 'gpt-5-mini' in _chat_models else _chat_models[ 0 ]), provider='ChatGPT', )
 			
 			with p_row1[ 1 ]:
 				chat_temperature = st.slider( 'Temperature', min_value=0.0, max_value=2.0,
@@ -15609,6 +15638,7 @@ elif mode == 'Generation':
 			# Submit Button
 			# -----------------------------
 			if chat_submit:
+				st.session_state[ 'generation_chat_provider' ] = 'ChatGPT'
 				try:
 					if not str( chat_prompt or '' ).strip( ):
 						raise ValueError( 'Prompt cannot be empty.' )
@@ -15762,7 +15792,7 @@ elif mode == 'Generation':
 				_grok_models = cfg.GROK_MODELS
 				groq_model = _model_selector( key_prefix='groq', label='Model',
 					options=_grok_models, default_model=(
-						'grok-4.3' if 'grok-4.3' in _grok_models else _grok_models[ 0 ]), )
+						'grok-4.3' if 'grok-4.3' in _grok_models else _grok_models[ 0 ]), provider='Grok', )
 			
 			with p_row1[ 1 ]:
 				groq_temperature = st.slider( 'Temperature', min_value=0.0, max_value=2.0,
@@ -15846,6 +15876,7 @@ elif mode == 'Generation':
 			# Submit Button
 			# -----------------------------
 			if groq_submit:
+				st.session_state[ 'generation_chat_provider' ] = 'Grok'
 				try:
 					if not str( groq_prompt or '' ).strip( ):
 						raise ValueError( 'Prompt cannot be empty.' )
@@ -16036,7 +16067,7 @@ elif mode == 'Generation':
 				claude_model = _model_selector( key_prefix='claude', label='Model',
 					options=_claude_models, default_model=(
 						'claude-sonnet-4-6' if 'claude-sonnet-4-6' in _claude_models else
-						_claude_models[ 0 ]), )
+						_claude_models[ 0 ]), provider='Claude', )
 			
 			with model_row[ 1 ]:
 				claude_max_tokens = st.number_input( 'Max Tokens', min_value=1, max_value=65536,
@@ -16134,6 +16165,7 @@ elif mode == 'Generation':
 			# Submit Button
 			# -----------------------------
 			if claude_submit:
+				st.session_state[ 'generation_chat_provider' ] = 'Claude'
 				try:
 					throw_if( 'claude_prompt', claude_prompt )
 					if claude_thinking and claude_thinking_budget >= claude_max_tokens:
@@ -16275,7 +16307,7 @@ elif mode == 'Generation':
 			with p_row1[ 0 ]:
 				_gemini_models = cfg.GEMINI_MODELS
 				gemini_model = _model_selector( key_prefix='gemini', label='Model',
-					options=_gemini_models,  default_model='gemini-2.5-flash' )
+					options=_gemini_models,  default_model='gemini-2.5-flash', provider='Gemini' )
 			
 			with p_row1[ 1 ]:
 				gemini_temperature = st.slider( 'Temperature', min_value=0.0, max_value=2.0,
@@ -16376,6 +16408,7 @@ elif mode == 'Generation':
 			
 			# ------ Submit Button
 			if gemini_submit:
+				st.session_state[ 'generation_chat_provider' ] = 'Gemini'
 				try:
 					if not str( gemini_prompt or '' ).strip( ):
 						raise ValueError( 'Prompt cannot be empty.' )
@@ -16468,7 +16501,7 @@ elif mode == 'Generation':
 				mistral_model = _model_selector( key_prefix='mistral', label='Model',
 					options=_mistral_models, default_model=(
 						'mistral-large-latest' if 'mistral-large-latest' in _mistral_models else
-						_mistral_models[ 0 ]), )
+						_mistral_models[ 0 ]), provider='Mistral', )
 			
 			with p_row1[ 1 ]:
 				mistral_temperature = st.slider( 'Temperature', min_value=0.0, max_value=2.0,
@@ -16509,6 +16542,7 @@ elif mode == 'Generation':
 				st.button( 'Clear', key='mistral_clear_chat', on_click=_clear_mistral_state )
 			
 			if mistral_submit:
+				st.session_state[ 'generation_chat_provider' ] = 'Mistral'
 				try:
 					if not str( mistral_prompt or '' ).strip( ):
 						raise ValueError( 'Prompt cannot be empty.' )
@@ -16541,17 +16575,11 @@ elif mode == 'Generation':
 
 	with right:
 		st.markdown( '##### Chat' )
+		generation_chat_provider = st.session_state[ 'generation_chat_provider' ]
 		generation_chat_history = st.session_state[ 'generation_chat_history' ].setdefault(
 			generation_chat_provider, [ ] )
 
-		chat_controls = st.columns( [ 0.8, 0.2 ] )
-		with chat_controls[ 0 ]:
-			st.caption( f'Chatting with {generation_chat_provider}. Configure this provider in the left panel.' )
-		with chat_controls[ 1 ]:
-			if st.button( 'Clear', key='generation_chat_clear', use_container_width=True ):
-				st.session_state[ 'generation_chat_history' ][ generation_chat_provider ] = [ ]
-				_clear_generation_result( generation_chat_provider )
-				st.rerun( )
+		st.caption( f'Chatting with {generation_chat_provider}. Configure this provider in the left panel.' )
 
 		if generation_chat_history:
 			for message in generation_chat_history:
@@ -16658,6 +16686,11 @@ elif mode == 'Generation':
 				st.rerun( )
 			except Exception as exc:
 				st.error( str( exc ) )
+
+		if st.button( 'Clear', key='generation_chat_clear' ):
+			st.session_state[ 'generation_chat_history' ][ generation_chat_provider ] = [ ]
+			_clear_generation_result( generation_chat_provider )
+			st.rerun( )
 
 # ======================================================================================
 # FOOTER — SECTION
