@@ -1911,7 +1911,8 @@ def render_loading_tabs( ) -> None:
 	"""Render the shared document-processing tabs in Loading mode."""
 	render_document_processing_tabs( key_prefix='loading' )
 
-def render_source_processing_controls( source_name: str, key_prefix: str, source_active: bool ) -> None:
+def render_source_processing_controls( source_name: str, key_prefix: str,
+		source_active: bool ) -> None:
 	"""Render the shared processing stage controls for the selected source.
 
 	Purpose:
@@ -6659,7 +6660,6 @@ elif mode == 'Retrieval':
 		
 		# -------- Jupyter Notebook Fetcher Results
 		if active_source == 'Jupyter Notebook':
-			
 			if jupyter_submit:
 				if not notebook_file:
 					st.info( 'Upload a notebook file.' )
@@ -6727,7 +6727,6 @@ elif mode == 'Retrieval':
 		
 		# -------- Google Cloud FIle Fetcher Results
 		if active_source == 'Google Cloud File':
-			
 			if google_cloud_file_submit:
 				if not project_name or not project_name.strip( ):
 					st.info( 'Enter a Project Name.' )
@@ -6790,7 +6789,6 @@ elif mode == 'Retrieval':
 		
 		# -------- AWS S3 File Fetcher Results
 		if active_source == 'AWS S3 File':
-			
 			if aws_file_submit:
 				if not bucket or not bucket.strip( ):
 					st.info( 'Enter a Bucket.' )
@@ -6851,7 +6849,6 @@ elif mode == 'Retrieval':
 		
 		# -------- OneDrive Fetcher Results
 		if active_source == 'OneDrive':
-			
 			if onedrive_submit:
 				if not drive_id or not drive_id.strip( ):
 					st.info( 'Enter a Drive ID.' )
@@ -6922,7 +6919,6 @@ elif mode == 'Retrieval':
 		
 		# -------- Google STT Fetcher Results
 		if active_source == 'Google Speech-to-Text':
-			
 			if google_speech_submit:
 				if not project_id or not project_id.strip( ):
 					st.info( 'Enter a Project ID.' )
@@ -7004,7 +7000,6 @@ elif mode == 'Retrieval':
 		
 		# -------- AWS S3 Bucket Fetcher Results
 		if active_source == 'AWS S3 Bucket':
-			
 			if aws_bucket_submit:
 				if not bucket_name or not bucket_name.strip( ):
 					st.info( 'Enter a Bucket.' )
@@ -7671,7 +7666,6 @@ elif mode == 'Geospatial':
 		with st.expander( label='USGS Earthquakes', icon='🌎', expanded=False ):
 			st.caption( 'Description', text_alignment='right', help=cfg.USGS_EARTHQUAKES )
 
-
 			def clear_usgsearthquakes_state( ) -> None:
 				st.session_state[ 'usgsearthquakes_clear_request' ] = True
 			
@@ -8067,7 +8061,6 @@ elif mode == 'Geospatial':
 				
 		# ------ USGS Science Base Settings
 		with st.expander( label='USGS Science Base', icon='🔬', expanded=False ):
-			
 			
 			def clear_usgssb_state( ) -> None:
 				st.session_state[ 'usgssb_clear_request' ] = True
@@ -9851,9 +9844,6 @@ elif mode == 'Environmental':
 		# -------- Purple Air Settings
 		with st.expander( label='Purple Air', icon='🟣', expanded=False ):
 			
-			
-			
-			
 			def clear_purpleair_state( ) -> None:
 				'''
 					Purpose:
@@ -10180,7 +10170,6 @@ elif mode == 'Environmental':
 		# -------- NASA FIRMS Settings
 		with st.expander( label='NASA FIRMS', icon='🔥', expanded=False ):
 			
-			
 			def clear_firms_state( ) -> None:
 				st.session_state[ 'firms_clear_request' ] = True
 			
@@ -10302,8 +10291,6 @@ elif mode == 'Environmental':
 				
 		# -------- USGS Water Data Settings
 		with st.expander( label='USGS Water Data', icon='💧', expanded=False ):
-
-
 
 			def clear_usgswaterdata_state( ) -> None:
 				st.session_state[ 'usgswaterdata_clear_request' ] = True
@@ -13545,7 +13532,6 @@ elif mode == 'Demographic':
 		# ---- CDC SOCRATA Settings
 		with st.expander( label='CDC Socrata', icon='🩺', expanded=False ):
 			
-			
 			def clear_socrata_state( ) -> None:
 				st.session_state[ 'socrata_clear_request' ] = True
 			
@@ -14181,7 +14167,6 @@ elif mode == 'Demographic':
 				
 		# ---- CDC WONDER Settings
 		with st.expander( label='CDC Wonder', icon='🧬', expanded=False ):
-			
 			
 			def clear_wonder_state( ) -> None:
 				st.session_state[ 'wonder_clear_request' ] = True
