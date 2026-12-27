@@ -57,7 +57,7 @@ crawl4ai
 playwright
 pyarrow<26
 streamlit>=1.66.0
-streamlit-extras
+streamlit-extras>=1.6
 streamlit-pdf
 openai
 gensim
