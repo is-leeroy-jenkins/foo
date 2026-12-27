@@ -542,7 +542,7 @@ the original and processed text separately.
 
 Chunking consumes the processed copies when processing has been applied; otherwise it uses the
 loaded documents. Chunk size and overlap are measured with the selected embedding model's
-tokenizer. OpenAI, Hugging Face, Mistral AI, and Local GGUF use their corresponding tokenizer;
+tokenizer. OpenAI, Hugging Face, Mistral Embed, and Local GGUF use their corresponding tokenizer;
 Google Generative AI uses its count-tokens endpoint. Chunk metadata records that same model-token
 count, while the existing word-token view remains available separately. A provider, model, local
 model path, chunk-size, or overlap change makes previous chunks and embeddings stale.
