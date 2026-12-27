@@ -1945,7 +1945,7 @@ def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 					with st.expander( f'Document {index + 1}', expanded=True ):
 						st.json( document.metadata )
 						st.text_area( 'Content', document.page_content[ : ], height=450,
-							key=f'{key_prefix}_preview_doc_{index}', )
+							key=f'{key_prefix}_preview_doc_{index}_{source_signature[ :12 ]}', )
 
 		with processed_tab:
 			if not processed_current:
@@ -1959,7 +1959,8 @@ def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 					with st.expander( f'Processed Document {index + 1}', expanded=True ):
 						st.json( document.metadata )
 						st.text_area( 'Processed Content', document.page_content[ : ], height=450,
-							key=f'{key_prefix}_processed_preview_doc_{index}', )
+							key=f'{key_prefix}_processed_preview_doc_{index}_'
+							f'{st.session_state[ "processed_source_signature" ][ :12 ]}', )
 
 		with chunk_tab:
 			df_chunking = st.session_state.get( 'df_chunking' )
@@ -4699,14 +4700,18 @@ elif mode == 'Scraping':
 					plain_text = page.get( 'plain_text', '' )
 					if isinstance( plain_text, str ) and plain_text.strip( ):
 						st.subheader( 'Basic Text' )
-						st.text_area( label='', value=_truncate_text( plain_text, limit=12000 ),
-							height=280, key=f'webscrape_plain_text_{idx}' )
+						plain_text_preview = _truncate_text( plain_text, limit=12000 )
+						plain_text_signature = sha256( plain_text_preview.encode( 'utf-8' ) ).hexdigest( )
+						st.text_area( label='', value=plain_text_preview,
+							height=280, key=f'webscrape_plain_text_{idx}_{plain_text_signature[ :12 ]}' )
 					
 					raw_html = page.get( 'raw_html', '' )
 					if isinstance( raw_html, str ) and raw_html.strip( ):
 						st.subheader( 'Raw HTML' )
-						st.text_area( label='', value=_truncate_text( raw_html, limit=12000 ),
-							height=240, key=f'webscrape_raw_html_{idx}' )
+						raw_html_preview = _truncate_text( raw_html, limit=12000 )
+						raw_html_signature = sha256( raw_html_preview.encode( 'utf-8' ) ).hexdigest( )
+						st.text_area( label='', value=raw_html_preview,
+							height=240, key=f'webscrape_raw_html_{idx}_{raw_html_signature[ :12 ]}' )
 					
 					discovered_links = page.get( 'links_discovered', [ ] ) or [ ]
 					if discovered_links:
@@ -4806,18 +4811,23 @@ elif mode == 'Retrieval':
 					else:
 						from fetchers import ArXiv
 						
-						fetcher = ArXiv( max_documents=int( arxiv_max_docs ),
+						max_documents = int( arxiv_max_docs )
+						fetcher = ArXiv( max_documents=max_documents,
 							full_documents=bool( arxiv_full_documents ),
 							include_metadata=bool( arxiv_include_metadata ) )
-						
+
 						results: list[ Document ] = [ ]
 						for q in queries:
-							docs = fetcher.fetch( q, max_documents=int( arxiv_max_docs ),
+							remaining_documents = max_documents - len( results )
+							if remaining_documents <= 0:
+								break
+
+							docs = fetcher.fetch( q, max_documents=max_documents,
 								full_documents=bool( arxiv_full_documents ),
 								include_metadata=bool( arxiv_include_metadata ) )
-							
+
 							if isinstance( docs, list ):
-								results.extend( docs )
+								results.extend( docs[ :remaining_documents ] )
 						
 						st.session_state[ 'arxiv_results' ] = results
 						st.session_state[ 'retrieval_active_source' ] = 'ArXiv'
@@ -4993,19 +5003,24 @@ elif mode == 'Retrieval':
 					else:
 						from fetchers import Wikipedia
 						
+						max_documents = int( wiki_max_docs )
 						fetcher = Wikipedia( language=wiki_language or 'en',
-							max_documents=int( wiki_max_docs ),
+							max_documents=max_documents,
 							include_metadata=bool( wiki_include_metadata ) )
 						
 						results: list[ Document ] = [ ]
 						
 						for q in queries:
+							remaining_documents = max_documents - len( results )
+							if remaining_documents <= 0:
+								break
+
 							docs = fetcher.fetch( q, language=wiki_language or 'en',
-								max_documents=int( wiki_max_docs ),
+								max_documents=max_documents,
 								include_metadata=bool( wiki_include_metadata ) )
 							
 							if isinstance( docs, list ):
-								results.extend( docs )
+								results.extend( docs[ :remaining_documents ] )
 						
 						st.session_state[ 'wikipedia_results' ] = results
 						st.session_state[ 'retrieval_active_source' ] = 'Wikipedia'
@@ -13196,8 +13211,10 @@ elif mode == 'Astronomical':
 				
 				if result.get( 'html_preview', '' ):
 					st.markdown( '#### HTML Preview' )
-					st.text_area( '', value=result.get( 'html_preview', '' ), height=220,
-						key='starmap_html_preview' )
+					html_preview = str( result.get( 'html_preview', '' ) )
+					html_preview_signature = sha256( html_preview.encode( 'utf-8' ) ).hexdigest( )
+					st.text_area( '', value=html_preview, height=220,
+						key=f'starmap_html_preview_{html_preview_signature[ :12 ]}' )
 		
 		# -------- SIMBAD Results
 		if active_source == 'SIMBAD':
