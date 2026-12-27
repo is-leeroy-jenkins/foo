@@ -3530,7 +3530,7 @@ class SatelliteCenter( Fetcher ):
 			raise exception
 	
 	def fetch( self, mode: str='observatories', query: str='', start_time: str='',
-			end_time: str = '', coordinate_systems: str='gse',
+			end_time: str='', coordinate_systems: str='gse',
 			resolution_factor: int=1, time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Dispatch an SSC retrieval operation.
 
@@ -4678,7 +4678,7 @@ class NearbyObjects( Fetcher ):
 			raise exception
 	
 	def fetch_nhats_summary( self, dv: float=6.0, dur: int=360, stay: int=8,
-			launch: str = '2020-2045', h: float=26.0, occ: int=7,
+			launch: str='2020-2045', h: float=26.0, occ: int=7,
 			time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Retrieve human-accessible target summaries.
 
@@ -4730,7 +4730,7 @@ class NearbyObjects( Fetcher ):
 			raise exception
 	
 	def fetch_nhats_object( self, designation: str, dv: float=6.0, dur: int=360,
-			stay: int = 8, launch: str='2020-2045', time: int=20 ) -> Dict[ str, Any ] | None:
+			stay: int=8, launch: str='2020-2045', time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Retrieve accessibility data for a designated object.
 
 		Purpose:
@@ -6527,7 +6527,7 @@ class StarMap( Fetcher ):
 			raise exception
 	
 	def fetch_coordinate_link( self, ra: float, dec: float, zoom: int=5,
-			box_color: str = 'yellow', show_box: bool=True, show_grid: bool=True,
+			box_color: str='yellow', show_box: bool=True, show_grid: bool=True,
 			show_lines: bool=True, show_boundaries: bool=True,
 			time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Retrieve an interactive coordinate map page.
@@ -6898,7 +6898,7 @@ class GovData( Fetcher ):
 			raise exception
 	
 	def fetch_search( self, query: str, page_size: int=10, offset_mark: str='*',
-			sort_field: str = 'score', sort_order: str='DESC',
+			sort_field: str='score', sort_order: str='DESC',
 			time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Search GovInfo publications.
 
@@ -7046,7 +7046,7 @@ class GovData( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def fetch( self, mode: str='search', query: str='', page_size: int=10, offset_mark: str = '*',
+	def fetch( self, mode: str='search', query: str='', page_size: int=10, offset_mark: str='*',
 			sort_field: str='score', sort_order: str='DESC', package_id: str='',
 			collection: str='', start_date: str='', time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Dispatch a GovInfo retrieval operation.
@@ -7413,7 +7413,7 @@ class StarChart( Fetcher ):
 	def fetch_static_chart( self, ra: float, dec: float, zoom: int=5,
 			image_source: str='DSS2', show_grid: bool=True, show_lines: bool=True,
 			show_boundaries: bool=True, show_const_names: bool=False, width: int=900,
-			height: int=450, magnitude: float = 7.5 ) -> Dict[ str, Any ] | None:
+			height: int=450, magnitude: float=7.5 ) -> Dict[ str, Any ] | None:
 		"""Construct a static chart image URL.
 
 		Purpose:
@@ -7480,7 +7480,7 @@ class StarChart( Fetcher ):
 			dec: float=0.0, zoom: int=5, image_source: str='DSS2', box_color: str='yellow',
 			show_box: bool = True, show_grid: bool=True, show_lines: bool=True,
 			show_boundaries: bool=True, show_const_names: bool=False, width: int=900,
-			height: int=450, magnitude: float = 7.5,
+			height: int=450, magnitude: float=7.5,
 			time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Dispatch a Sky-Map chart operation.
 
@@ -10452,8 +10452,8 @@ class Socrata( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def fetch_rows( self, domain: str, dataset_id: str, select: str = '', where: str = '',
-			order: str = '', group: str = '', limit: int = 25, offset: int = 0, time: int = 20 ) \
+	def fetch_rows( self, domain: str, dataset_id: str, select: str='', where: str='',
+			order: str='', group: str='', limit: int=25, offset: int=0, time: int=20 ) \
 			-> \
 	Dict[ str, Any ] | None:
 		"""Retrieve dataset rows.
@@ -10523,9 +10523,9 @@ class Socrata( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def fetch( self, mode: str = 'rows', domain: str = 'data.cdc.gov', dataset_id: str = '',
-			select: str = '', where: str = '', order: str = '', group: str = '', limit: int = 25,
-			offset: int = 0, time: int = 20 ) -> \
+	def fetch( self, mode: str='rows', domain: str='data.cdc.gov', dataset_id: str='',
+			select: str='', where: str='', order: str='', group: str='', limit: int=25,
+			offset: int=0, time: int=20 ) -> \
 	Dict[ str, Any ] | None:
 		"""Dispatch a dataset retrieval operation.
 
@@ -13429,7 +13429,7 @@ class USGSWaterData( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def fetch_time_series_metadata( self, monitoring_location_id: str='', parameter_code: str = '',
+	def fetch_time_series_metadata( self, monitoring_location_id: str='', parameter_code: str='',
 			limit: int=25, time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Retrieve time-series metadata.
 
@@ -13569,7 +13569,7 @@ class USGSWaterData( Fetcher ):
 			raise exception
 	
 	def fetch( self, mode: str='monitoring-locations', monitoring_location_id: str='',
-			state_code: str='', county_code: str='', site_type: str='', parameter_code: str = '',
+			state_code: str='', county_code: str='', site_type: str='', parameter_code: str='',
 			limit: int=25, time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Dispatch a USGS Water Data retrieval operation.
 
@@ -14230,7 +14230,7 @@ class USGSTheNationalMap( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'USGSTheNationalMap'
-			exception.method = "fetch_products( self, dataset: str='', q: str='', bbox: str='', prod_formats: str = '', max_items: int=25, offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_products( self, dataset: str='', q: str='', bbox: str='', prod_formats: str='', max_items: int=25, offset: int=0, time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -16635,7 +16635,7 @@ class EoNet( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'EoNet'
-			exception.method = "fetch_events( self, source: str='', category: str='', status: str='open', limit: int = 25, days: int=30, start_date: str='', end_date: str='', bbox: str='', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_events( self, source: str='', category: str='', status: str='open', limit: int=25, days: int=30, start_date: str='', end_date: str='', bbox: str='', time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -16680,8 +16680,8 @@ class EoNet( Fetcher ):
 			Logger( ).write( exception )
 			raise exception
 	
-	def fetch( self, mode: str='events', source: str='', category: str='', status: str = 'open',
-			limit: int=25, days: int=30, start_date: str='', end_date: str='', bbox: str = '',
+	def fetch( self, mode: str='events', source: str='', category: str='', status: str='open',
+			limit: int=25, days: int=30, start_date: str='', end_date: str='', bbox: str='',
 			time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Dispatch an EONET retrieval operation.
 
@@ -16735,7 +16735,7 @@ class EoNet( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'EoNet'
-			exception.method = "fetch( self, mode: str='events', source: str='', category: str='', status: str = 'open', limit: int=25, days: int=30, start_date: str='', end_date: str='', bbox: str = '', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, mode: str='events', source: str='', category: str='', status: str='open', limit: int=25, days: int=30, start_date: str='', end_date: str='', bbox: str='', time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -17227,7 +17227,7 @@ class EnviroFacts( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'EnviroFacts'
-			exception.method = "fetch( self, table_name: str='TRI_FACILITY', state_code: str='', facility_name: str = '', limit: int=25, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, table_name: str='TRI_FACILITY', state_code: str='', facility_name: str='', limit: int=25, time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -17916,7 +17916,7 @@ class TidesAndCurrents( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'TidesAndCurrents'
-			exception.method = "fetch_water_level( self, station_id: str, begin_date: str, end_date: str, datum: str = 'MLLW', units: str='metric', time_zone: str='gmt', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_water_level( self, station_id: str, begin_date: str, end_date: str, datum: str='MLLW', units: str='metric', time_zone: str='gmt', time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -17981,7 +17981,7 @@ class TidesAndCurrents( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'TidesAndCurrents'
-			exception.method = "fetch_tide_predictions( self, station_id: str, begin_date: str, end_date: str, datum: str = 'MLLW', units: str='metric', time_zone: str='gmt', interval: str='hilo', time: int = 20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch_tide_predictions( self, station_id: str, begin_date: str, end_date: str, datum: str='MLLW', units: str='metric', time_zone: str='gmt', interval: str='hilo', time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -18042,7 +18042,7 @@ class TidesAndCurrents( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'TidesAndCurrents'
-			exception.method = "fetch( self, mode: str='water-level', station_id: str='', begin_date: str='', end_date: str='', datum: str='MLLW', units: str='metric', time_zone: str = 'gmt', interval: str='hilo', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, mode: str='water-level', station_id: str='', begin_date: str='', end_date: str='', datum: str='MLLW', units: str='metric', time_zone: str='gmt', interval: str='hilo', time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -20582,7 +20582,7 @@ class OpenAQ( Fetcher ):
 			raise exception
 	
 	def fetch( self, mode: str='locations', location_id: int=None, parameter_id: int=None,
-			country_id: int=None, coordinates: str='', radius: int=25000, providers_id: str = '',
+			country_id: int=None, coordinates: str='', radius: int=25000, providers_id: str='',
 			parameters_id: str='', limit: int=25, page: int=1,
 			time: int=20 ) -> Dict[ str, Any ] | None:
 		"""Dispatch an OpenAQ retrieval operation.
@@ -20653,7 +20653,7 @@ class OpenAQ( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'OpenAQ'
-			exception.method = "fetch( self, mode: str='locations', location_id: int=None, parameter_id: int=None, country_id: int=None, coordinates: str='', radius: int=25000, providers_id: str = '', parameters_id: str='', limit: int=25, page: int=1, time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, mode: str='locations', location_id: int=None, parameter_id: int=None, country_id: int=None, coordinates: str='', radius: int=25000, providers_id: str='', parameters_id: str='', limit: int=25, page: int=1, time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	
@@ -21282,7 +21282,7 @@ class Firms( Fetcher ):
 			exception = Error( e )
 			exception.module = 'fetchers'
 			exception.cause = 'Firms'
-			exception.method = "fetch( self, mode: str='area', source: str='VIIRS_SNPP_NRT', area_coordinates: str = 'world', day_range: int=1, date: str='', sensor: str='ALL', time: int=20 ) -> Dict[ str, Any ] | None"
+			exception.method = "fetch( self, mode: str='area', source: str='VIIRS_SNPP_NRT', area_coordinates: str='world', day_range: int=1, date: str='', sensor: str='ALL', time: int=20 ) -> Dict[ str, Any ] | None"
 			Logger( ).write( exception )
 			raise exception
 	

@@ -3712,6 +3712,7 @@ if mode == 'Loading':
 						
 			# ---- PubMed Loader Settings
 			with st.expander( label='Pub Med Loader', icon='🧬', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.PUBMED )
 				pubmed_query = st.text_input( 'PubMed Query', value='',
 					key='pubmed_query', placeholder='e.g. transformer models biomedical NLP', )
 				
@@ -3770,6 +3771,7 @@ if mode == 'Loading':
 						
 			# --- Open City Loader Settings
 			with st.expander( label='Open City Loader', icon='🏙️', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.SOCRATA )
 				open_city_id = st.text_input( 'City Domain', value='', key='open_city_id',
 					placeholder='e.g. data.sfgov.org',
 					help='City domain identifier for the Socrata-backed portal.',
@@ -5204,7 +5206,7 @@ elif mode == 'Retrieval':
 				
 		# -------- Gov Info Settings
 		with st.expander( label='Gov Info', icon='🏛️', expanded=False ):
-			st.caption( 'Description', text_alignment='right', help=cfgGOV_INFO )
+			st.caption( 'Description', text_alignment='right', help=cfg.GOV_INFO )
 			if 'govinfo_results' not in st.session_state:
 				st.session_state[ 'govinfo_results' ] = { }
 			
@@ -6352,8 +6354,7 @@ elif mode == 'Retrieval':
 		if jupyter_clear:
 			st.session_state[ 'jupyter_notebook_results' ] = { }
 			remaining = _clear_loader_documents( 'Jupyter Notebook' )
-			st.info(
-				f'Jupyter Notebook Loader state cleared. Remaining documents: {remaining}.')
+			st.info( f'Jupyter Notebook Loader state cleared. Remaining documents: {remaining}.')
 
 		if google_cloud_file_clear:
 			st.session_state[ 'google_cloud_file_results' ] = { }
@@ -7347,7 +7348,6 @@ elif mode == 'Geospatial':
 			
 			if googlegeocoding_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Geocoding'
-
 		
 		# ------ Google Maps Settings
 		with st.expander( label='Google Maps', icon='🗺️', expanded=False ):
@@ -7486,8 +7486,7 @@ elif mode == 'Geospatial':
 			
 			if googlemaps_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Google Maps'
-		
-		
+				
 		# ------ Google Weather Settings
 		with st.expander( label='Google Weather', icon='🌤️', expanded=False ):
 			GOOGLEWEATHER_MODES = [ 'current', 'hourly_forecast', 'daily_forecast',
@@ -7598,8 +7597,7 @@ elif mode == 'Geospatial':
 			
 			if gw_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Google Weather'
-		
-		
+			
 		# ------ Open Weather Settings
 		with st.expander( label='Open Weather', icon='🌦️', expanded=False ):
 			if 'openweather_results' not in st.session_state:
@@ -7666,8 +7664,7 @@ elif mode == 'Geospatial':
 			
 			if openweather_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Open Weather'
-		
-		
+				
 		# ------ Historical Weather Settings
 		with st.expander( label='Historical Weather', icon='📈', expanded=False ):
 			if 'historicalweather_results' not in st.session_state:
@@ -7723,8 +7720,7 @@ elif mode == 'Geospatial':
 			
 			if historicalweather_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Historical Weather'
-		
-		
+				
 		# ------ USGS Earthquakes Settings
 		with st.expander( label='USGS Earthquakes', icon='🌎', expanded=False ):
 			USGSEARTHQUAKES_MODES = [ 'feed', 'search' ]
@@ -7908,8 +7904,7 @@ elif mode == 'Geospatial':
 			
 			if usgseq_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'USGS Earthquakes'
-		
-		
+				
 		# ------ NASA Earth Observatory Settings
 		with st.expander( label='NASA Earth Observatory', icon='🛰️', expanded=False ):
 			if 'earthobservatory_results' not in st.session_state:
@@ -8002,8 +7997,7 @@ elif mode == 'Geospatial':
 			
 			if earth_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'NASA Earth Observatory'
-		
-		
+				
 		# ------ The National Map Settings
 		with st.expander( label='The National Map', icon='🗺️', expanded=False ):
 			USGSTNM_MODES = [ 'products', 'datasets' ]
@@ -8136,8 +8130,7 @@ elif mode == 'Geospatial':
 			
 			if usgstnm_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'The National Map'
-		
-		
+				
 		# ------ USGS Science Base Settings
 		with st.expander( label='USGS Science Base', icon='🔬', expanded=False ):
 			USGSSB_MODES = [ 'items', 'item' ]
@@ -8239,8 +8232,7 @@ elif mode == 'Geospatial':
 			
 			if usgssb_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'USGS Science Base'
-		
-		
+				
 		# ------ Open Sky Settings
 		with st.expander( label='Open Sky', icon='✈️', expanded=False ):
 			def _clear_opensky_state( ) -> None:
@@ -9379,9 +9371,7 @@ elif mode == 'Environmental':
 			
 			if airnow_submit:
 				st.session_state[ 'environmental_active_source' ] = 'Air Now'
-		
-
-		
+				
 		# -------- NOAA Climate Data Settings
 		with st.expander( label='NOAA Climate Data', icon='🌡️', expanded=False ):
 			CLIMATEDATA_MODES = [ 'datasets', 'data' ]
@@ -9507,9 +9497,7 @@ elif mode == 'Environmental':
 			
 			if climatedata_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NOAA Climate Data'
-		
-
-		
+				
 		# -------- NASA EONET Settings
 		with st.expander( label='NASA EONET', icon='🌎', expanded=False ):
 			EONET_MODES = [ 'events', 'categories' ]
@@ -9666,8 +9654,7 @@ elif mode == 'Environmental':
 			
 			if eonet_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NASA EONET'
-		
-			
+				
 		# -------- EPA Envirofacts Settings
 		with st.expander( label='EPA Envirofacts', icon='♻️', expanded=False ):
 			ENVIROFACTS_TABLES = [ 'TRI_FACILITY', 'TRI_RELEASE', 'EF_W_EMISSIONS_SOURCE_GHG' ]
@@ -9746,8 +9733,7 @@ elif mode == 'Environmental':
 			
 			if envirofacts_submit:
 				st.session_state[ 'environmental_active_source' ] = 'EPA Envirofacts'
-		
-		
+				
 		# --------Expander NOAA Tides & Currents Settings
 		with st.expander( label='NOAA Tides & Currents', icon='🌊', expanded=False ):
 			TIDESANDCURRENTS_MODES = [ 'station', 'water-level', 'tide-predictions' ]
@@ -9871,8 +9857,7 @@ elif mode == 'Environmental':
 			
 			if tac_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NOAA Tides & Currents'
-		
-		
+				
 		# -------- EPA UV Index Settings
 		with st.expander( label='EPA UV Index', icon='☀️', expanded=False ):
 			UVINDEX_MODES = [ 'daily-zip', 'daily-city-state', 'hourly-zip', 'hourly-city-state' ]
@@ -9954,9 +9939,7 @@ elif mode == 'Environmental':
 			
 			if uvindex_submit:
 				st.session_state[ 'environmental_active_source' ] = 'EPA UV Index'
-		
-
-		
+				
 		# -------- Purple Air Settings
 		with st.expander( label='Purple Air', icon='🟣', expanded=False ):
 			PURPLEAIR_MODES = [ 'sensors', 'sensor' ]
@@ -10153,8 +10136,7 @@ elif mode == 'Environmental':
 			
 			if purpleair_submit:
 				st.session_state[ 'environmental_active_source' ] = 'Purple Air'
-		
-		
+				
 		# -------- Open Air Quality
 		with st.expander( label='Open Air Quality', icon='🌬️', expanded=False ):
 			OPENAQ_MODES = [ 'countries', 'providers', 'parameters', 'locations', 'latest',
@@ -10298,8 +10280,7 @@ elif mode == 'Environmental':
 			
 			if openaq_submit:
 				st.session_state[ 'environmental_active_source' ] = 'Open Air Quality'
-		
-		
+				
 		# -------- NASA FIRMS Settings
 		with st.expander( label='NASA FIRMS', icon='🔥', expanded=False ):
 			FIRMS_MODES = [ 'area', 'data-availability' ]
@@ -10427,8 +10408,7 @@ elif mode == 'Environmental':
 			
 			if firms_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NASA FIRMS'
-		
-		
+				
 		# -------- USGS Water Data Settings
 		with st.expander( label='USGS Water Data', icon='💧', expanded=False ):
 			USGSWATERDATA_MODES = [ 'monitoring-locations', 'time-series-metadata',
@@ -10555,9 +10535,7 @@ elif mode == 'Environmental':
 			
 			if usgswd_submit:
 				st.session_state[ 'environmental_active_source' ] = 'USGS Water Data'
-	
-
-	
+		
 	with right:
 		active_source = st.session_state.get( 'environmental_active_source', '' )
 		if active_source:
@@ -11177,7 +11155,6 @@ elif mode == 'Environmental':
 			if purpleair_submit:
 				try:
 					selected_fields = ','.join( purpleair_fields or default_fields )
-					
 					if purpleair_mode == 'sensor' and not str( purpleair_sensor_index ).strip( ):
 						raise ValueError( 'Sensor Index is required for sensor mode.' )
 					
@@ -11731,7 +11708,6 @@ elif mode == 'Astronomical':
 			
 			if naval_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'US Naval Observatory'
-
 		
 		# -------- Satellite Center Settings
 		with st.expander( label='Satellite Center', icon='🛰️', expanded=False ):
@@ -11845,9 +11821,7 @@ elif mode == 'Astronomical':
 			
 			if satellite_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'Satellite Center'
-		
-
-		
+				
 		# -------- Astro Catalog Settings
 		with st.expander( label='Astro Catalog', icon='✨', expanded=False ):
 			if 'astrocatalog_results' not in st.session_state:
@@ -11944,9 +11918,7 @@ elif mode == 'Astronomical':
 			
 			if astro_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'Astro Catalog'
-		
-
-		
+				
 		# -------- Astro Query Settings
 		with st.expander( label='Astro Query', icon='🔭', expanded=False ):
 			if 'astroquery_results' not in st.session_state:
@@ -12030,9 +12002,7 @@ elif mode == 'Astronomical':
 			
 			if astroquery_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'Astro Query'
-		
-
-		
+				
 		# -------- Star Map Settings
 		with st.expander( label='Star Map', icon='⭐', expanded=False ):
 			if 'starmap_results' not in st.session_state:
@@ -12150,9 +12120,7 @@ elif mode == 'Astronomical':
 			
 			if starmap_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'Star Map'
-		
-
-		
+				
 		# -------- Simbad Settings
 		with st.expander( label='SIMBAD', icon='🌌', expanded=False ):
 			if 'simbad_results' not in st.session_state:
@@ -12240,9 +12208,7 @@ elif mode == 'Astronomical':
 			
 			if simbad_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'SIMBAD'
-		
-
-		
+				
 		# -------- Space Weather Settings
 		with st.expander( label='Space Weather', icon='☄️', expanded=False ):
 			if 'spaceweather_results' not in st.session_state:
@@ -12362,9 +12328,7 @@ elif mode == 'Astronomical':
 			
 			if spaceweather_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'Space Weather'
-		
-
-		
+				
 		# -------- Astro Catalog Settings
 		with st.expander( label='Star Chart', icon='🪐', expanded=False ):
 			if 'starchart_results' not in st.session_state:
@@ -12520,9 +12484,7 @@ elif mode == 'Astronomical':
 			
 			if starchart_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'Star Chart'
-		
-
-		
+				
 		# -------- Near Earth Object Settings
 		with st.expander( label='Near Earth Objects', icon='☄️', expanded=False ):
 			if 'nearbyobjects_results' not in st.session_state:
@@ -12720,9 +12682,7 @@ elif mode == 'Astronomical':
 			
 			if nearby_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'Near Earth Objects'
-	
-
-	
+		
 	with right:
 		active_source = st.session_state.get( 'astronomical_active_source', '' )
 		result_keys: Dict[ str, str ] = { 'US Naval Observatory': 'navalobservatory_results',
@@ -13701,9 +13661,7 @@ elif mode == 'Demographic':
 			
 			if census_submit:
 				st.session_state[ 'demographic_active_source' ] = 'u_s_census_bureau'
-		
-
-		
+				
 		# ---- CDC SOCRATA Settings
 		with st.expander( label='CDC Socrata', icon='🩺', expanded=False ):
 			SOCRATA_MODES = [ 'rows', 'metadata' ]
@@ -13843,9 +13801,7 @@ elif mode == 'Demographic':
 			
 			if socrata_submit:
 				st.session_state[ 'demographic_active_source' ] = 'cdc_socrata'
-		
-
-		
+				
 		# ---- US Health Data Settings
 		with st.expander( label='U.S. Health', icon='🏥', expanded=False ):
 			HEALTHDATA_MODES = [ 'rows', 'metadata' ]
@@ -13988,9 +13944,7 @@ elif mode == 'Demographic':
 			
 			if healthdata_submit:
 				st.session_state[ 'demographic_active_source' ] = 'u_s_health'
-		
-
-		
+				
 		# ---- WHO Global Health Settings
 		with st.expander( label='WHO Global', icon='🌍', expanded=False ):
 			WHO_MODES = [ 'indicator_registry', 'athena' ]
@@ -14105,9 +14059,7 @@ elif mode == 'Demographic':
 			
 			if who_submit:
 				st.session_state[ 'demographic_active_source' ] = 'who_global'
-		
-
-		
+				
 		# ---- United Nations Data Settings
 		with st.expander( label='United Nations', icon='🇺🇳', expanded=False ):
 			UN_MODES = [ 'datasets', 'sdmx_query' ]
@@ -14212,9 +14164,7 @@ elif mode == 'Demographic':
 			
 			if un_submit:
 				st.session_state[ 'demographic_active_source' ] = 'united_nations'
-		
-
-		
+				
 		# ---- World Population Settings
 		with st.expander( label='World Population', icon='👥', expanded=False ):
 			WORLDPOP_MODES = [ 'catalog', 'search', 'raster_metadata' ]
@@ -14365,9 +14315,7 @@ elif mode == 'Demographic':
 			
 			if worldpop_submit:
 				st.session_state[ 'demographic_active_source' ] = 'world_population'
-		
-
-		
+				
 		# ---- CDC WONDER Settings
 		with st.expander( label='CDC Wonder', icon='🧬', expanded=False ):
 			WONDER_MODES = [ 'metadata_template', 'query_xml' ]
@@ -14488,9 +14436,7 @@ elif mode == 'Demographic':
 			
 			if wonder_submit:
 				st.session_state[ 'demographic_active_source' ] = 'cdc_wonder'
-		
-
-		
+				
 		# ---- Pub Med Settings
 		with st.expander( label='Pub Med Search', icon='🏥', expanded=False ):
 			def _clear_pubmed_state( ) -> None:
@@ -14549,9 +14495,7 @@ elif mode == 'Demographic':
 			
 			if pubmed_submit:
 				st.session_state[ 'demographic_active_source' ] = 'pub_med_search'
-		
-
-		
+				
 		# ---- Open City Settings
 		with st.expander( label='Open City Data', icon='🏙️', expanded=False ):
 			OPEN_CITY_DOMAINS = [ 'data.sfgov.org', 'data.cityofnewyork.us',
@@ -14675,9 +14619,7 @@ elif mode == 'Demographic':
 			
 			if open_city_submit:
 				st.session_state[ 'demographic_active_source' ] = 'open_city_data'
-	
-
-	
+		
 	with right:
 		if pubmed_clear:
 			remaining = _clear_loader_documents( 'pub_med_search' )
