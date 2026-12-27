@@ -1446,14 +1446,15 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 			chunk_max = max( 5000, st.session_state[ size_key ] )
 			chunk_c1, chunk_c2 = st.columns( 2, border=True )
 			with chunk_c1:
-				chunk_size = st.slider( 'Chunk Size (embedding tokens)', min_value=1, max_value=chunk_max, step=1,
-					key=size_key, on_change='ignore', )
+				chunk_size = st.slider( 'Chunk Size (embedding tokens)', min_value=1,
+					max_value=chunk_max, step=1, key=size_key, on_change='ignore', )
 			with chunk_c2:
 				max_overlap = chunk_size - 1
 				if st.session_state[ overlap_key ] > max_overlap:
 					st.session_state[ overlap_key ] = max_overlap
-				st.slider( 'Chunk Overlap (embedding tokens)', min_value=0, max_value=max( 1, max_overlap ), step=1,
-					key=overlap_key, disabled=chunk_size == 1, on_change='ignore', )
+				st.slider( 'Chunk Overlap (embedding tokens)', min_value=0,
+					max_value=max( 1, max_overlap ), step=1, key=overlap_key,
+					disabled=chunk_size == 1, on_change='ignore', )
 			current_overlap = st.session_state[ overlap_key ]
 			chunked_documents = st.session_state.get( 'chunked_documents' ) or [ ]
 			chunk_actions = st.columns( 2 )
