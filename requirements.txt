@@ -65,6 +65,8 @@ python-docx
 scikit-learn
 spacy
 sentence-transformers
+transformers
+mistral-common
 textblob
 tiktoken
 chromadb
