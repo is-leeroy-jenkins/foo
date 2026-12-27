@@ -87,7 +87,7 @@ ___
 | Generative AI               | Use ChatGPT, Grok, Claude, Gemini, and Mistral through a shared prompt and parameter interface.                                                                                        |
 | SQLite management           | Import Excel workbooks, browse tables, perform CRUD operations, filter, aggregate, visualize, alter schema, and run read-only SQL.                                                     |
 | Text analytics              | Compute token counts, vocabulary, type-token ratio, hapax ratio, stopword ratio, lexical density, top tokens, and optional readability metrics.                                        |
-| Document processing         | Optionally clean loaded or retrieved text with `TextParser`, review processed copies, chunk and word-tokenize them, generate embeddings, and store vectors.                          |
+| Document processing         | Optionally apply meaning-preserving `TextParser` cleanup, review processed copies, chunk by embedding-model tokens, generate embeddings, and store vectors.                          |
 | Vector retrieval            | Connect to Chroma or Pinecone for non-destructive writes, filtered similarity search, scored retrieval, deletion, counts, health checks, and LangChain retrievers.                     |
 
 ## 🕹️ Application Modes
@@ -195,8 +195,8 @@ streamlit run app.py
 2. Expand a loader such as **PDF Loader**, **Excel Loader**, **Web Loader**, or **GitHub Loader**.
 3. Select or enter the source.
 4. Click **Load**.
-5. In the **Processing** expander, select TextParser operations and click **Apply Processing**. The **Processed** tab shows the result; **Document** retains the original. Checkbox changes stay staged until an action is selected. Apply, Clear, and Save share one row in the expander.
-6. In **Chunking**, set size and overlap, then click **Chunk** to apply those settings. Download chunk and embedding tables from their data editor toolbar.
+5. In the **Processing** expander, select meaning-preserving cleanup operations and click **Apply Processing**. The **Processed** tab shows the result; **Document** retains the original. Checkbox changes stay staged until an action is selected. Apply, Clear, and Save share one row in the expander.
+6. In **Chunking**, set size and overlap in embedding-model tokens, then click **Chunk** to apply those settings. Download chunk and embedding tables from their data editor toolbar.
 7. In **Embedding**, choose a provider and model, then click **Embed**. In **Storage**, choose a store and target, then click **Store**. **Delete Stored Batch** removes the most recently stored batch for that source.
 8. The stage expanders appear below the output tabs. Processing, Chunking, and Embedding each have a Clear action; processed text can be saved as a text file.
 
