@@ -16571,14 +16571,13 @@ elif mode == 'Generation':
 	# ------------------------------------------------------------------
 	# RIGHT COLUMN — GENERATION CHAT
 	# ------------------------------------------------------------------
-
 	with right:
 		st.markdown( '##### Chat' )
 		generation_chat_provider = st.session_state[ 'generation_chat_provider' ]
 		generation_chat_history = st.session_state[ 'generation_chat_history' ].setdefault(
 			generation_chat_provider, [ ] )
 
-		st.caption( f'Chatting with {generation_chat_provider}. Configure this provider in the left panel.' )
+		st.caption( f'Chatting with {generation_chat_provider}. Configure this provider.' )
 
 		if generation_chat_history:
 			for message in generation_chat_history:
