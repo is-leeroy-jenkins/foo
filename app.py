@@ -4564,12 +4564,12 @@ elif mode == 'Scraping':
 				continue
 			
 			visited.add( current_url )
-			
-			page_result = _scrape_single_page( url=current_url, include_title=include_title, include_basic_text=include_basic_text, include_raw_html=include_raw_html, selected_methods=selected_methods )
+			page_result = _scrape_single_page( url=current_url, include_title=include_title,
+				include_basic_text=include_basic_text, include_raw_html=include_raw_html,
+				selected_methods=selected_methods )
 			
 			page_result[ 'depth' ] = depth
 			results.append( page_result )
-			
 			if not recursive:
 				continue
 			
