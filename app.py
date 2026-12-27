@@ -15473,9 +15473,11 @@ elif mode == 'Generation':
 	# ------------------------------------------------------------------
 	left, right = st.columns( [ 0.4, 0.6 ], gap='xxsmall', border=True )
 	with left:
+		generation_chat_provider = st.selectbox( 'Provider', [ 'ChatGPT', 'Grok', 'Claude',
+			'Gemini', 'Mistral' ], key='generation_chat_provider' )
 		
 		# ---- GPT Controls
-		with st.expander( label='ChatGPT', expanded=True ):
+		with st.expander( label='ChatGPT', expanded=generation_chat_provider == 'ChatGPT' ):
 			CHAT_REASONING_EFFORTS = [ 'minimal', 'low', 'medium', 'high' ]
 			
 			def _clear_chat_state( ) -> None:
@@ -15698,7 +15700,7 @@ elif mode == 'Generation':
 					st.error( str( exc ) )
 		
 		# ---- Groq Controls
-		with st.expander( label='Grok', expanded=False ):
+		with st.expander( label='Grok', expanded=generation_chat_provider == 'Grok' ):
 			GROK_REASONING_EFFORTS = [ 'none', 'low', 'medium', 'high' ]
 			
 			def _clear_grok_state( ) -> None:
@@ -15940,7 +15942,7 @@ elif mode == 'Generation':
 					st.error( str( exc ) )
 		
 		# ---- Claude Controls
-		with st.expander( label='Claude', expanded=False ):
+		with st.expander( label='Claude', expanded=generation_chat_provider == 'Claude' ):
 			def _clear_claude_state( ) -> None:
 				'''
 					Purpose:
@@ -16213,7 +16215,7 @@ elif mode == 'Generation':
 					st.error( exception.message or str( exception ) )
 
 		# ---- Gemini Controls
-		with st.expander( label='Gemini', expanded=False ):
+		with st.expander( label='Gemini', expanded=generation_chat_provider == 'Gemini' ):
 			GEMINI_THINKING_LEVELS = [ 'minimal', 'low', 'medium', 'high' ]
 			
 			def _clear_gemini_state( ) -> None:
@@ -16473,7 +16475,7 @@ elif mode == 'Generation':
 					st.error( str( exc ) )
 		
 		# ---- Mistral Controls
-		with st.expander( label='Mistral', expanded=False ):
+		with st.expander( label='Mistral', expanded=generation_chat_provider == 'Mistral' ):
 			def _clear_mistral_state( ) -> None:
 				st.session_state[ 'mistral_clear_request' ] = True
 				_clear_generation_result( 'Mistral' )
@@ -16588,14 +16590,12 @@ elif mode == 'Generation':
 
 	with right:
 		st.markdown( '##### Chat' )
-		generation_chat_provider = st.selectbox( 'Provider', [ 'ChatGPT', 'Grok', 'Claude',
-			'Gemini', 'Mistral' ], key='generation_chat_provider' )
 		generation_chat_history = st.session_state[ 'generation_chat_history' ].setdefault(
 			generation_chat_provider, [ ] )
 
 		chat_controls = st.columns( [ 0.8, 0.2 ] )
 		with chat_controls[ 0 ]:
-			st.caption( f'Using {generation_chat_provider} settings from the left column.' )
+			st.caption( f'Chatting with {generation_chat_provider}. Configure this provider in the left panel.' )
 		with chat_controls[ 1 ]:
 			if st.button( 'Clear', key='generation_chat_clear', use_container_width=True ):
 				st.session_state[ 'generation_chat_history' ][ generation_chat_provider ] = [ ]
