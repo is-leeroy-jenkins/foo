@@ -39,7 +39,7 @@
 '''
 from __future__ import annotations
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 import config as cfg
 from boogr import Error, Logger
 from langchain_core.embeddings import Embeddings
@@ -222,6 +222,7 @@ class EmbeddingTokenCounter( ):
     tokenizer: Any
     client: Any
     token_counts: Dict[str, int]
+    text: Optional[str]
 
     def __init__( self, provider: str, model: str, model_path: str = '' ) -> None:
         """Initialize the selected model's token counter.
