@@ -43,6 +43,7 @@
   '''
 import os
 from pathlib import Path
+from typing import Any, Dict, List
 
 # -------------- APP-LEVEL UTILITIES -------------
 
@@ -288,6 +289,272 @@ CHUNKABLE_LOADERS = {
 		'JsonLoader': [ 'chars' ],
 		'PowerPointLoader': [ 'chars' ],
 }
+
+# ---------------- DOCUMENT PROCESSING CONSTANTS ----------------
+DEFAULT_CHUNK_SIZE = 200
+DEFAULT_CHUNK_OVERLAP = 40
+DEFAULT_EMBEDDING_PROVIDER = 'Hugging Face'
+DEFAULT_EMBEDDING_MODEL = 'sentence-transformers/all-MiniLM-L6-v2'
+CHROMA_DIRECTORY = Path( 'stores' ) / 'chroma'
+
+EMBEDDING_MODELS: Dict[ str, List[ str ] ] = {
+		'OpenAI': [ 'text-embedding-3-small', 'text-embedding-3-large' ],
+		'Google Generative AI': [ 'gemini-embedding-2-preview' ], 'Mistral AI': [
+				'mistral-embed' ],
+		'Hugging Face': [ 'sentence-transformers/all-MiniLM-L6-v2',
+				'sentence-transformers/all-mpnet-base-v2', ], }
+
+VECTOR_STORES = [ 'Chroma', 'Pinecone' ]
+
+TEXT_PROCESSING_GROUPS = ( ('Extraction Cleanup', (
+				('remove_errors', 'Remove extraction errors'),
+				('remove_encodings', 'Normalize encodings'),
+				('remove_fragments', 'Remove extraction fragments'),
+				('reduce_repeats', 'Reduce dot leaders and repeated punctuation'), )),
+		('Markup', (
+				('remove_html', 'Remove HTML markup'),
+				('remove_xml', 'Remove XML markup'),
+				('remove_markdown', 'Remove Markdown syntax'), )),
+		('Normalization', (
+				('collapse_whitespace', 'Collapse whitespace'), )),)
+
+PROCESSING_SOURCE_KEY_PREFIXES: Dict[ str, str ] = { 'NLTKLoader': 'loader_corpora_loader',
+		'TextLoader': 'txt', 'CsvLoader': 'csv', 'XmlLoader': 'loader_xml_loader',
+		'WordLoader': 'word', 'PdfLoader': 'pdf', 'PowerPointLoader': 'pptx',
+		'JupyterNotebookLoader': 'loader_jupyter_notebook_loader', 'ExcelLoader': 'excel',
+		'MarkdownLoader': 'md', 'HtmlLoader': 'html', 'JsonLoader': 'json',
+		'ArXivLoader': 'loader_arxiv_loader', 'WikiLoader': 'loader_wikipedia_loader',
+		'GithubLoader': 'loader_github_loader', 'OutlookLoader': 'loader_outlook_loader',
+		'WebLoader': 'loader_web_loader', 'WebCrawler': 'loader_web_crawler',
+		'EmailLoader': 'loader_e_mail_loader', 'PubMedSearchLoader': 'loader_pub_med_loader',
+		'OpenCityLoader': 'loader_open_city_loader', 'OneDriveDocLoader': 'loader_onedrive_loader',
+		'GoogleCloudFileLoader': 'loader_google_cloud_file_loader',
+		'AwsFileLoader': 'loader_aws_file_loader',
+		'GoogleBucketLoader': 'loader_google_bucket_loader',
+		'AwsBucketLoader': 'loader_aws_bucket_loader', 'SpfxLoader': 'loader_sharepoint_loader',
+		'Web Scraper': 'web_scraper', 'ArXiv': 'retrieval_arxiv',
+		'Google Drive': 'retrieval_google_drive', 'Wikipedia': 'retrieval_wikipedia',
+		'Google Search': 'retrieval_google_search', 'Open Science': 'retrieval_open_science',
+		'Gov Info': 'retrieval_gov_info', 'US Congress': 'retrieval_us_congress',
+		'Internet Archive': 'retrieval_internet_archive', 'Grokipedia': 'retrieval_grokipedia',
+		'Jupyter Notebook': 'retrieval_jupyter_notebook',
+		'Google Cloud File': 'retrieval_google_cloud_file', 'AWS S3 File': 'retrieval_aws_s3_file',
+		'OneDrive': 'retrieval_onedrive',
+		'Google Speech-to-Text': 'retrieval_google_speech_to_text',
+		'AWS S3 Bucket': 'retrieval_aws_s3_bucket',
+		'Google Cloud Bucket': 'retrieval_google_cloud_bucket', 'Geocoding': 'api_geocoding',
+		'Google Maps': 'api_google_maps', 'Google Weather': 'api_google_weather',
+		'Open Weather': 'api_open_weather', 'Historical Weather': 'api_historical_weather',
+		'USGS Earthquakes': 'api_usgs_earthquakes',
+		'NASA Earth Observatory': 'api_nasa_earth_observatory',
+		'The National Map': 'api_the_national_map', 'USGS Science Base': 'api_usgs_science_base',
+		'Open Sky': 'api_open_sky', 'Air Now': 'api_air_now',
+		'NOAA Climate Data': 'api_noaa_climate_data', 'NASA EONET': 'api_nasa_eonet',
+		'EPA Envirofacts': 'api_epa_envirofacts',
+		'NOAA Tides & Currents': 'api_noaa_tides_currents', 'EPA UV Index': 'api_epa_uv_index',
+		'Purple Air': 'api_purple_air', 'Open Air Quality': 'api_open_air_quality',
+		'NASA FIRMS': 'api_nasa_firms', 'USGS Water Data': 'api_usgs_water_data',
+		'US Naval Observatory': 'api_us_naval_observatory',
+		'Satellite Center': 'api_satellite_center', 'Astro Catalog': 'api_astro_catalog',
+		'Astro Query': 'api_astro_query', 'Star Map': 'api_star_map', 'SIMBAD': 'api_simbad',
+		'Space Weather': 'api_space_weather', 'Star Chart': 'api_star_chart',
+		'Near Earth Objects': 'api_near_earth_objects',
+		'u_s_census_bureau': 'api_u_s_census_bureau', 'cdc_socrata': 'api_cdc_socrata',
+		'u_s_health': 'api_u_s_health', 'who_global': 'api_who_global',
+		'united_nations': 'api_united_nations', 'world_population': 'api_world_population',
+		'cdc_wonder': 'api_cdc_wonder', 'pub_med_search': 'api_pub_med_search',
+		'open_city_data': 'api_open_city_data', }
+
+DOCUMENT_PROCESSING_STATE: Dict[ str, Any ] = { 'chunked_documents': None, 'chunks': None,
+		'tokens': None, 'vocabulary': None, 'token_counts': None, 'chunk_modes': None,
+		'df_chunks': None, 'df_frequency': None, 'lines': None, 'chunk_source_signature': '',
+		'chunk_size_used': 0, 'chunk_overlap_used': 0, 'chunk_embedding_provider': '',
+		'chunk_embedding_model': '', 'chunk_embedding_model_path': '', 'processed_documents': None,
+		'processing_source_signature': '', 'processing_active_key_prefix': '',
+		'processed_source_signature': '', 'text_processing_signature': '',
+		'text_processing_options': [ ], 'text_processing_applied': False, 'df_chunking': None,
+		'embedder': None, 'embeddings': None, 'embedding_provider': '', 'embedding_model': '',
+		'embedding_model_path': '', 'embedding_documents': None, 'df_embedding': None,
+		'vector_store': None, 'vector_store_provider': '', 'vector_store_name': '',
+		'vector_store_namespace': '', }
+
+
+# ---------------- APPLICATION CONSTANTS ----------------
+REGISTRY_LABELS: dict[ str, str ] = { 'scrape_headings': 'Headings',
+		'scrape_paragraphs': 'Paragraphs', 'scrape_lists': 'Lists',
+		'scrape_tables': 'Tables', 'scrape_articles': 'Articles',
+		'scrape_sections': 'Sections', 'scrape_divisions': 'Divisions',
+		'scrape_blockquotes': 'Blockquotes', 'scrape_hyperlinks': 'Hyperlinks',
+		'scrape_images': 'Images', }
+
+GOOGLEMAPS_MODES = [ 'geocode_location', 'geocode_coordinates', 'validate_address',
+		'request_directions' ]
+
+GOOGLEMAPS_TRAVEL_MODES = [ 'driving', 'walking', 'bicycling', 'transit' ]
+
+GOOGLEWEATHER_MODES = [ 'current', 'hourly_forecast', 'daily_forecast',
+		'hourly_history', 'alerts' ]
+
+GOOGLEWEATHER_UNITS = [ 'METRIC', 'IMPERIAL' ]
+
+USGSEARTHQUAKES_MODES = [ 'feed', 'search' ]
+
+USGSEARTHQUAKES_FEEDS = [ 'all_hour.geojson', 'all_day.geojson', 'all_week.geojson',
+		'all_month.geojson', 'significant_hour.geojson', 'significant_day.geojson',
+		'significant_week.geojson', 'significant_month.geojson', '4.5_hour.geojson',
+		'4.5_day.geojson', '4.5_week.geojson', '4.5_month.geojson', '2.5_hour.geojson',
+		'2.5_day.geojson', '2.5_week.geojson', '2.5_month.geojson', '1.0_hour.geojson',
+		'1.0_day.geojson', '1.0_week.geojson', '1.0_month.geojson' ]
+
+USGSEARTHQUAKES_ORDER_BY = [ 'time', 'time-asc', 'magnitude', 'magnitude-asc' ]
+
+USGSEARTHQUAKES_EVENT_TYPES = [ 'earthquake', 'quarry blast', 'explosion', 'ice quake',
+		'landslide', 'mining explosion', 'other event', 'rock burst',
+		'volcanic eruption' ]
+
+USGSTNM_MODES = [ 'products', 'datasets' ]
+
+USGSTNM_PRODUCT_FORMATS = [ 'GeoTIFF', 'IMG', 'LAS', 'LAZ', 'GeoPackage', 'GeoJSON',
+		'Shapefile', 'FileGDB', 'PDF', 'KMZ', 'TXT', 'CSV', 'JPEG', 'PNG', 'XML',
+		'ZIP' ]
+
+USGSSB_MODES = [ 'items', 'item' ]
+
+USGSSB_FIELD_OPTIONS = [ 'id', 'title', 'summary', 'body', 'itemType', 'dateCreated',
+		'dateUpdated', 'lastUpdated', 'contacts', 'tags', 'facets', 'spatial', 'files',
+		'webLinks', 'link', 'parentId', 'hasChildren', 'permissions' ]
+
+CLIMATEDATA_MODES = [ 'datasets', 'data' ]
+
+CLIMATEDATA_DATASETS = [ 'daily-summaries', 'global-summary-of-the-day',
+		'global-hourly', 'local-climatological-data', 'normals-daily',
+		'normals-monthly', 'normals-annualseasonal' ]
+
+EONET_MODES = [ 'events', 'categories' ]
+
+EONET_STATUSES = [ 'open', 'closed', 'all' ]
+
+ENVIROFACTS_TABLES = [ 'TRI_FACILITY', 'TRI_RELEASE', 'EF_W_EMISSIONS_SOURCE_GHG' ]
+
+ENVIROFACTS_STATE_CODES = [ '', 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC',
+		'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA',
+		'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND',
+		'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA',
+		'WV', 'WI', 'WY', 'AS', 'GU', 'MP', 'PR', 'VI' ]
+
+TIDESANDCURRENTS_MODES = [ 'station', 'water-level', 'tide-predictions' ]
+
+TIDESANDCURRENTS_DATUMS = [ 'MLLW', 'MHHW', 'MHW', 'MTL', 'MSL', 'MLW', 'NAVD', 'STND' ]
+
+TIDESANDCURRENTS_UNITS = [ 'metric', 'english' ]
+
+TIDESANDCURRENTS_TIME_ZONES = [ 'gmt', 'lst', 'lst_ldt' ]
+
+TIDESANDCURRENTS_INTERVALS = [ 'hilo', 'h', '1', '5', '6', '10', '15', '30', '60' ]
+
+UVINDEX_MODES = [ 'daily-zip', 'daily-city-state', 'hourly-zip', 'hourly-city-state' ]
+
+UVINDEX_STATE_CODES = [ 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL',
+		'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI',
+		'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH',
+		'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV',
+		'WI', 'WY', 'AS', 'GU', 'MP', 'PR', 'VI' ]
+
+PURPLEAIR_MODES = [ 'sensors', 'sensor' ]
+
+PURPLEAIR_FIELD_OPTIONS = [ 'name', 'pm2.5', 'temperature', 'humidity', 'latitude',
+		'longitude', 'last_seen', 'location_type', 'model', 'hardware', 'pm2.5_cf_1_a',
+		'pm2.5_cf_1_b', 'pressure', 'firmware_version', 'rssi' ]
+
+PURPLEAIR_SENSOR_LIST_DEFAULT_FIELDS = [ 'name', 'pm2.5', 'temperature', 'humidity',
+		'latitude', 'longitude', 'last_seen', 'location_type' ]
+
+PURPLEAIR_SENSOR_DETAIL_DEFAULT_FIELDS = [ 'name', 'model', 'hardware', 'pm2.5_cf_1_a',
+		'pm2.5_cf_1_b', 'temperature', 'humidity', 'pressure', 'latitude', 'longitude',
+		'last_seen', 'firmware_version', 'rssi' ]
+
+PURPLEAIR_LOCATION_TYPES = { 'Outdoor': 0, 'Indoor': 1 }
+
+OPENAQ_MODES = [ 'countries', 'providers', 'parameters', 'locations', 'latest',
+		'parameter_latest' ]
+
+FIRMS_MODES = [ 'area', 'data-availability' ]
+
+FIRMS_SOURCES = [ 'LANDSAT_NRT', 'MODIS_NRT', 'MODIS_SP', 'VIIRS_NOAA20_NRT',
+		'VIIRS_NOAA20_SP', 'VIIRS_NOAA21_NRT', 'VIIRS_SNPP_NRT', 'VIIRS_SNPP_SP' ]
+
+FIRMS_SENSORS = [ 'ALL', 'LANDSAT_NRT', 'MODIS_NRT', 'MODIS_SP', 'VIIRS_NOAA20_NRT',
+		'VIIRS_NOAA20_SP', 'VIIRS_NOAA21_NRT', 'VIIRS_SNPP_NRT', 'VIIRS_SNPP_SP' ]
+
+USGSWATERDATA_MODES = [ 'monitoring-locations', 'time-series-metadata',
+		'latest-continuous', 'latest-daily' ]
+
+USGSWATERDATA_STATE_CODES = [ '', 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC',
+		'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA',
+		'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND',
+		'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA',
+		'WV', 'WI', 'WY', 'AS', 'GU', 'MP', 'PR', 'VI' ]
+
+USGSWATERDATA_SITE_TYPES = [ '', 'AG', 'AT', 'ES', 'FA', 'FA-CI', 'FA-CS', 'FA-DV',
+		'FA-FON', 'FA-GC', 'FA-HP', 'FA-LF', 'FA-OIL', 'FA-QC', 'FA-SEW', 'FA-SPS',
+		'FA-TEP', 'FA-WDS', 'FA-WIW', 'GL', 'GW', 'GW-CR', 'GW-EX', 'GW-HZ', 'GW-IW',
+		'GW-MW', 'GW-TH', 'LK', 'OC', 'OC-CO', 'SB', 'SP', 'ST', 'ST-CA', 'ST-DCH',
+		'ST-TS', 'WE' ]
+
+CENSUS_MODES = [ 'variables', 'data' ]
+
+SOCRATA_MODES = [ 'rows', 'metadata' ]
+
+SOCRATA_CDC_DOMAINS = [ 'data.cdc.gov', 'chronicdata.cdc.gov' ]
+
+HEALTHDATA_MODES = [ 'rows', 'metadata' ]
+
+HEALTHDATA_DOMAINS = [ 'healthdata.gov' ]
+
+WHO_MODES = [ 'indicator_registry', 'athena' ]
+
+WHO_QUERY_PRESETS = [ 'Indicator', 'Dimension', 'DIMENSION/COUNTRY/DimensionValues',
+		'DIMENSION/REGION', 'WHOSIS_000001', 'Custom...' ]
+
+WHO_FORMATS = [ 'json', 'xml', 'csv', 'csv&profile=text', 'csv&profile=verbose' ]
+
+UN_MODES = [ 'datasets', 'sdmx_query' ]
+
+UN_QUERY_PRESETS = [ 'dataflow', 'datastructure', 'codelist', 'conceptscheme',
+		'dataflow/all/all/latest', 'datastructure/all/all/latest',
+		'codelist/all/all/latest', 'conceptscheme/all/all/latest', 'Custom...' ]
+
+WORLDPOP_MODES = [ 'catalog', 'search', 'raster_metadata' ]
+
+WORLDPOP_ASSET_PRESETS = [ 'data/pop', 'data/pop/wpgp', 'data/pop/wpgp?iso3=GHA',
+		'data/pop/wpgp?iso3=AUS', 'data/pop/wpgp?iso3=USA', 'data/pop/wpgp?iso3=GBR',
+		'data/pop/wpgp?iso3=NGA', 'data/pop/wpgp?iso3=KEN', 'data/pop/wpgp?iso3=IND',
+		'data/pop/wpgp?iso3=BRA', 'Custom...' ]
+
+WONDER_MODES = [ 'metadata_template', 'query_xml' ]
+
+WONDER_DATASETS = [ 'D76', 'D140', 'D176', 'D158', 'D159', 'D160', 'D161', 'D162',
+		'D163', 'D164', 'D165', 'D166', 'D167', 'D168', 'D169', 'D170', 'D171', 'D172',
+		'D173', 'D174', 'D175', 'Other' ]
+
+OPEN_CITY_DOMAINS = [ 'data.sfgov.org', 'data.cityofnewyork.us',
+		'data.cityofchicago.org', 'data.lacity.org', 'data.seattle.gov',
+		'data.austintexas.gov', 'data.cincinnati-oh.gov', 'data.baltimorecity.gov',
+		'data.cityofboston.gov', 'data.nashville.gov', 'Other' ]
+
+CHAT_REASONING_EFFORTS = [ 'minimal', 'low', 'medium', 'high' ]
+
+GROK_REASONING_EFFORTS = [ 'none', 'low', 'medium', 'high' ]
+
+GEMINI_THINKING_LEVELS = [ 'minimal', 'low', 'medium', 'high' ]
+
+try:
+	import textstat
+
+	TEXTSTAT_AVAILABLE = True
+except ImportError:
+	TEXTSTAT_AVAILABLE = False
+
 
 REQUIRED_CORPORA = [
 		'brown',
