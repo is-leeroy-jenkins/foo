@@ -297,7 +297,7 @@ class EmbeddingTokenCounter( ):
                 from mistral_common.tokens.tokenizers.mistral import MistralTokenizer
 
                 if self.tokenizer is None:
-                    self.tokenizer = MistralTokenizer.v3().instruct_tokenizer.tokenizer
+                    self.tokenizer = MistralTokenizer.v1().instruct_tokenizer.tokenizer
                 token_count = len( self.tokenizer.encode( self.text ) )
             elif self.provider == 'Local GGUF':
                 if self.client is None:
