@@ -36,7 +36,7 @@ nltk
 textstat
 arxiv
 wikipedia
-
+mistral-common
 docx2txt
 PyMuPDF
 openpyxl

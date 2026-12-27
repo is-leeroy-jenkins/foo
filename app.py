@@ -4281,6 +4281,7 @@ if mode == 'Loading':
 						
 			# ---- SharePoint Loader Settings
 			with st.expander( label='SharePoint Loader', icon='🟩', expanded=False ):
+				st.caption( 'Description', text_alignment='right', help=cfg.SHAREPOINT_LOADER )
 				spfx_library_id = st.text_input( 'Library ID', value='',
 					key='spfx_library_id', placeholder='SharePoint document library identifier', )
 				
@@ -4714,7 +4715,7 @@ elif mode == 'Retrieval':
 		
 		# -------- ArXiv Settings
 		with st.expander( label='ArXiv', icon='📘', expanded=False ):
-			st.badge( label='Information', help=cfg.ARXIV )
+			st.caption( 'Description', text_alignment='right', help=cfg.ARXIV )
 			if 'arxiv_results' not in st.session_state:
 				st.session_state[ 'arxiv_results' ] = [ ]
 			
@@ -4793,12 +4794,10 @@ elif mode == 'Retrieval':
 				except Exception as exc:
 					st.error( 'ArXiv request failed.' )
 					st.exception( exc )
-		
-
-		
+				
 		# -------- Google Drive Settings
 		with st.expander( label='Google Drive', icon='🛡️', expanded=False ):
-			st.badge( label='Information', help=cfg.GOOGLE_DRIVE )
+			st.caption( 'Description', text_alignment='right', help=cfg.GOOGLE_DRIVE )
 			if 'googledrive_results' not in st.session_state:
 				st.session_state[ 'googledrive_results' ] = [ ]
 			
@@ -4896,11 +4895,10 @@ elif mode == 'Retrieval':
 				except Exception as exc:
 					st.error( 'Google Drive request failed.' )
 					st.exception( exc )
-		
-		
+				
 		# -------- Wikipedia Settings
 		with st.expander( label='Wikipedia', icon='📖', expanded=False ):
-			st.badge( label='Information', help=cfg.WIKIPEDIA )
+			st.caption( 'Description', text_alignment='right', help=cfg.WIKIPEDIA )
 			if 'wikipedia_results' not in st.session_state:
 				st.session_state[ 'wikipedia_results' ] = [ ]
 			
@@ -4983,11 +4981,10 @@ elif mode == 'Retrieval':
 			
 			with st.expander( label='Information', expanded=False ):
 				st.help( Wikipedia )
-		
-		
+				
 		# -------- Google Search Settings
 		with st.expander( label='Google Search', icon='🔍', expanded=False ):
-			st.badge( label='Information', help=cfg.GOOGLE_CSE )
+			st.caption( 'Description', text_alignment='right', help=cfg.GOOGLE_CSE )
 			if 'googlesearch_results' not in st.session_state:
 				st.session_state[ 'googlesearch_results' ] = { }
 			
@@ -5152,11 +5149,10 @@ elif mode == 'Retrieval':
 			with b2:
 				st.button( 'Clear', key='googlesearch_clear', on_click=_clear_googlesearch_state,
 					width='stretch' )
-		
-		
+				
 		# -------- Open Science Settings
 		with st.expander( label='Open Science', icon='🧪', expanded=False ):
-			st.badge( label='Information', help=cfg.NASA_OPEN_SCIENCE )
+			st.caption( 'Description', text_alignment='right', help=cfg.NASA_OPEN_SCIENCE )
 			if 'openscience_results' not in st.session_state:
 				st.session_state[ 'openscience_results' ] = { }
 			
@@ -5205,11 +5201,10 @@ elif mode == 'Retrieval':
 			with b2:
 				st.button( 'Clear', key='openscience_clear',
 					on_click=_clear_openscience_state, width='stretch' )
-		
-		
+				
 		# -------- Gov Info Settings
 		with st.expander( label='Gov Info', icon='🏛️', expanded=False ):
-			st.badge( label='Information', help=cfg.GOV_INFO )
+			st.caption( 'Description', text_alignment='right', help=cfgGOV_INFO )
 			if 'govinfo_results' not in st.session_state:
 				st.session_state[ 'govinfo_results' ] = { }
 			
@@ -5415,11 +5410,10 @@ elif mode == 'Retrieval':
 				
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
-		
-		
+				
 		# -------- Congress Settings
 		with st.expander( label='US Congress', icon='⚖️', expanded=False ):
-			st.badge( label='Information', help=cfg.CONGRESS )
+			st.caption( 'Description', text_alignment='right', help=cfg.CONGRESS )
 			if 'congress_results' not in st.session_state:
 				st.session_state[ 'congress_results' ] = { }
 			
@@ -5646,11 +5640,10 @@ elif mode == 'Retrieval':
 				
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
-
 		
 		# -------- Internet Archive Settings
 		with st.expander( label='Internet Archive', icon='🌐', expanded=False ):
-			st.badge( label='Information', help=cfg.INTERNET_ARCHIVE )
+			st.caption( 'Description', text_alignment='right', help=cfg.INTERNET_ARCHIVE )
 			if 'internetarchive_results' not in st.session_state:
 				st.session_state[ 'internetarchive_results' ] = { }
 			
@@ -5826,11 +5819,10 @@ elif mode == 'Retrieval':
 				
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
-
 		
 		# -------- Grokipedia Settings
 		with st.expander( label='Grokipedia', icon='🧠', expanded=False ):
-			st.badge( label='Information', help=cfg.GROKIPEDIA )
+			st.caption( 'Description', text_alignment='right', help=cfg.GROKIPEDIA )
 			if 'grokipedia_results' not in st.session_state:
 				st.session_state[ 'grokipedia_results' ] = { }
 			
@@ -6049,12 +6041,10 @@ elif mode == 'Retrieval':
 						st.json( data )
 					elif data:
 						st.text_area( 'Output', value=str( data ), height=320 )
-		
-
-		
+				
 		# -------- Jupyter Notebook Settings
 		with st.expander( label='Jupyter Notebook', icon='🪐', expanded=False ):
-			st.badge( label='Information', help=cfg.JUPYTER_NOTEBOOK )
+			st.caption( 'Description', text_alignment='right', help=cfg.JUPYTER_NOTEBOOK )
 			if 'jupyter_notebook_results' not in st.session_state:
 				st.session_state[ 'jupyter_notebook_results' ] = { }
 			
@@ -6095,11 +6085,10 @@ elif mode == 'Retrieval':
 				else:
 					st.button( 'Save', key='jupyter_notebook_save_disabled', disabled=True,
 						use_container_width=True, width='stretch' )
-
 		
 		# -------- Google Cloud File Settings
 		with st.expander( label='Google Cloud File', icon='☁️', expanded=False ):
-			st.badge( label='Information', help=cfg.GOOGLE_FILE )
+			st.caption( 'Description', text_alignment='right', help=cfg.GOOGLE_FILE )
 			if 'google_cloud_file_results' not in st.session_state:
 				st.session_state[ 'google_cloud_file_results' ] = { }
 			
@@ -6130,11 +6119,10 @@ elif mode == 'Retrieval':
 				else:
 					st.button( 'Save', key='google_cloud_file_save_disabled', disabled=True,
 						use_container_width=True, width='stretch' )
-		
-		
+				
 		# -------- AWS S3 File Settings
 		with st.expander( label='AWS S3 File', icon='📗', expanded=False ):
-			st.badge( label='Information', help=cfg.AWS_FILE )
+			st.caption( 'Description', text_alignment='right', help=cfg.AWS_FILE )
 			if 'aws_file_results' not in st.session_state:
 				st.session_state[ 'aws_file_results' ] = { }
 			
@@ -6168,11 +6156,10 @@ elif mode == 'Retrieval':
 				else:
 					st.button( 'Save', key='aws_file_save_disabled', disabled=True,
 						use_container_width=True, width='stretch' )
-		
-		
+				
 		# -------- OneDrive Settings
 		with st.expander( label='OneDrive', icon='💻', expanded=False ):
-			st.badge( label='Information', help=cfg.ONEDRIVE )
+			st.caption( 'Description', text_alignment='right', help=cfg.ONEDRIVE )
 			if 'onedrive_results' not in st.session_state:
 				st.session_state[ 'onedrive_results' ] = { }
 			
@@ -6208,12 +6195,10 @@ elif mode == 'Retrieval':
 				else:
 					st.button( 'Save', key='onedrive_save_disabled', disabled=True,
 						use_container_width=True, width='stretch' )
-		
-
-		
+				
 		# -------- Google Speech-to-Text Settings
 		with st.expander( label='Google Speech-to-Text', icon='🗣️', expanded=False ):
-			st.badge( label='Information', help=cfg.GOOGLE_STT )
+			st.caption( 'Description', text_alignment='right', help=cfg.GOOGLE_STT )
 			if 'google_speech_to_text_results' not in st.session_state:
 				st.session_state[ 'google_speech_to_text_results' ] = { }
 			
@@ -6249,11 +6234,10 @@ elif mode == 'Retrieval':
 				else:
 					st.button( 'Save', key='google_speech_to_text_save_disabled',
 						disabled=True, use_container_width=True, width='stretch' )
-		
-		
+				
 		# -------- AWS S3 Bucket Settings
 		with st.expander( label='AWS S3 Bucket', icon='🗂️', expanded=False ):
-			st.badge( label='Information', help=cfg.AWS_BUCKET )
+			st.caption( 'Description', text_alignment='right', help=cfg.AWS_BUCKET )
 			if 'aws_bucket_results' not in st.session_state:
 				st.session_state[ 'aws_bucket_results' ] = { }
 			
@@ -6288,11 +6272,10 @@ elif mode == 'Retrieval':
 				else:
 					st.button( 'Save', key='aws_bucket_save_disabled',
 						disabled=True, use_container_width=True, width='stretch' )
-		
-		
+				
 		# -------- Google Cloud Bucket Settings
 		with st.expander( label='Google Cloud Bucket', icon='🧊', expanded=False ):
-			st.badge( label='Information', help=cfg.GOOGLE_BUCKET )
+			st.caption( 'Description', text_alignment='right', help=cfg.GOOGLE_BUCKET )
 			if 'google_bucket_results' not in st.session_state:
 				st.session_state[ 'google_bucket_results' ] = { }
 			

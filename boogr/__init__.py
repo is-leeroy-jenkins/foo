@@ -197,7 +197,7 @@ def redact_credentials( text: str, recognize_fields: bool=True ) -> str:
 			cfg.MISTRAL_API_KEY, cfg.NASA_API_KEY, cfg.NASA_EARTHDATA_TOKEN, cfg.NEWS_API_KEY,
 			cfg.THENEWS_API_KEY, cfg.WEATHERAPI_API_KEY, cfg.XAI_API_KEY, cfg.O365_CLIENT_SECRET,
 			cfg.OPENAQ_API_KEY, cfg.OPENSKY_API_CREDENTIALS, cfg.OPENSKY_API_CLIENT_SECRET,
-			cfg.SOCRATA_API_KEY, cfg.HEALTHDATA_API_KEY, cfg.USGS_WATERDATA_API_KEY,
+			cfg.SOCRATA_API_KEY, cfg.HEALTHDATA_API_KEY, cfg.USGS_API_KEY,
 			cfg.FIRMS_MAP_KEY, cfg.PURPLEAIR_API_KEY, cfg.SKY_MAP_TOKEN)
 	values = { representation for secret in secrets if secret for representation in
 			(secret, quote( secret, safe='' ), quote_plus( secret )) }
