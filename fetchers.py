@@ -63,6 +63,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Pattern, List, Tuple
 import numpy as np
 import requests
+import wikipedia
 from astropy import units as u
 from astropy.coordinates import SkyCoord
 from astropy.table import Table
@@ -1634,6 +1635,7 @@ class Wikipedia( Fetcher ):
 	    lang (str): Effective language code for the current search.
 	    load_max_docs (int): Effective document limit for the current search.
 	    load_all_available_meta (bool): Effective all-metadata flag.
+	    user_agent (Optional[str]): Descriptive User-Agent sent to Wikimedia.
 	"""
 	fetcher: Optional[ WikipediaRetriever ]
 	documents: Optional[ List[ Document ] ]
@@ -1644,6 +1646,7 @@ class Wikipedia( Fetcher ):
 	lang: Optional[ str ]
 	load_max_docs: Optional[ int ]
 	load_all_available_meta: Optional[ bool ]
+	user_agent: Optional[ str ]
 	
 	def __init__( self, language: str='en', max_documents: int=5,
 			include_metadata: bool=False ) -> None:
@@ -1670,6 +1673,8 @@ class Wikipedia( Fetcher ):
 		self.lang = self.language
 		self.load_max_docs = self.max_documents
 		self.load_all_available_meta = self.include_metadata
+		self.user_agent = (f'{cfg.APP_TITLE}/0.1.1 '
+			f'(https://github.com/is-leeroy-jenkins/foo; terryeppler@gmail.com) Wikipedia client')
 	
 	def fetch( self, question: str, language: str | None=None, max_documents: int | None=None,
 			include_metadata: bool | None=None ) -> List[ Document ] | None:
@@ -1709,16 +1714,21 @@ class Wikipedia( Fetcher ):
 			else:
 				self.load_all_available_meta = include_metadata
 			
+			wikipedia.set_user_agent( self.user_agent )
 			self.fetcher = WikipediaRetriever( lang=self.lang, load_max_docs=self.load_max_docs,
 				load_all_available_meta=self.load_all_available_meta )
 			
 			self.documents = self.fetcher.invoke( input=self.query )
 			return self.documents
 		except Exception as exc:
+			if isinstance( exc, requests.exceptions.JSONDecodeError ):
+				exc = ValueError( 'Wikipedia received a response that was not valid JSON. '
+					'Check Wikimedia availability and any network proxy or firewall response.' )
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'Wikipedia'
-			exception.method = 'fetch( self, **args ) -> List[ Document ] | None'
+			exception.method = 'fetch( self, question: str, language: Optional[str], '
+				'max_documents: Optional[int], include_metadata: Optional[bool] ) -> Optional[List[Document]]'
 			Logger( ).write( exception )
 			raise exception
 
