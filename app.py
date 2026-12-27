@@ -4993,12 +4993,16 @@ elif mode == 'Retrieval':
 					else:
 						from fetchers import Wikipedia
 						
-						fetcher = Wikipedia( language=wiki_language or 'en', max_documents=int( wiki_max_docs ), include_metadata=bool( wiki_include_metadata ) )
+						fetcher = Wikipedia( language=wiki_language or 'en',
+							max_documents=int( wiki_max_docs ),
+							include_metadata=bool( wiki_include_metadata ) )
 						
 						results: list[ Document ] = [ ]
 						
 						for q in queries:
-							docs = fetcher.fetch( q, language=wiki_language or 'en', max_documents=int( wiki_max_docs ), include_metadata=bool( wiki_include_metadata ) )
+							docs = fetcher.fetch( q, language=wiki_language or 'en',
+								max_documents=int( wiki_max_docs ),
+								include_metadata=bool( wiki_include_metadata ) )
 							
 							if isinstance( docs, list ):
 								results.extend( docs )
@@ -5010,9 +5014,6 @@ elif mode == 'Retrieval':
 				except Exception as exc:
 					st.error( 'Wikipedia request failed.' )
 					st.exception( exc )
-			
-			with st.expander( label='Information', expanded=False ):
-				st.help( Wikipedia )
 				
 		# -------- Google Search Settings
 		with st.expander( label='Google Search', icon='🔍', expanded=False ):
