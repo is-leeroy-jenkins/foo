@@ -15431,6 +15431,43 @@ elif mode == 'Generation':
 	if generation_source and st.session_state[ 'generation_documents' ]:
 		_promote_loader_documents( st.session_state[ 'generation_documents' ], generation_source )
 
+	def append_generation_chat_turn( provider: str, prompt: str, result: Any ) -> None:
+		"""Add a successful provider request and response to Generation chat history.
+
+		Purpose:
+			Keep provider-specific chat history available across Streamlit reruns.
+
+		Args:
+			provider (str): Generation provider name.
+			prompt (str): User message sent to the provider.
+			result (Any): Provider response returned by the existing wrapper.
+
+		Returns:
+			None: Updates Generation chat history in session state.
+
+		Raises:
+			Error: Wraps and logs invalid arguments or history updates.
+		"""
+		try:
+			throw_if( 'provider', provider )
+			throw_if( 'prompt', prompt )
+			if result is None or not str( result ).strip( ):
+				return
+			st.session_state[ 'generation_chat_history' ].setdefault( provider, [ ] )
+			st.session_state[ 'generation_chat_history' ][ provider ].append(
+				{ 'role': 'user', 'content': prompt } )
+			st.session_state[ 'generation_chat_history' ][ provider ].append(
+				{ 'role': 'assistant', 'content': str( result ) } )
+		except Exception as e:
+			exception = Error( e )
+			exception.module = 'app'
+			exception.cause = 'Generation'
+			exception.method = ('append_generation_chat_turn( provider: str, prompt: str, '
+				'result: Any ) -> None')
+			Logger( ).write( exception )
+			raise exception
+
+
 	# ------------------------------------------------------------------
 	# LEFT COLUMN — GENERATION CONTROLS
 	# ------------------------------------------------------------------
@@ -16548,41 +16585,6 @@ elif mode == 'Generation':
 	# ------------------------------------------------------------------
 	# RIGHT COLUMN — GENERATION CHAT
 	# ------------------------------------------------------------------
-	def append_generation_chat_turn( provider: str, prompt: str, result: Any ) -> None:
-		"""Add a successful provider request and response to Generation chat history.
-
-		Purpose:
-			Keep provider-specific chat history available across Streamlit reruns.
-
-		Args:
-			provider (str): Generation provider name.
-			prompt (str): User message sent to the provider.
-			result (Any): Provider response returned by the existing wrapper.
-
-		Returns:
-			None: Updates Generation chat history in session state.
-
-		Raises:
-			Error: Wraps and logs invalid arguments or history updates.
-		"""
-		try:
-			throw_if( 'provider', provider )
-			throw_if( 'prompt', prompt )
-			if result is None or not str( result ).strip( ):
-				return
-			st.session_state[ 'generation_chat_history' ].setdefault( provider, [ ] )
-			st.session_state[ 'generation_chat_history' ][ provider ].append(
-				{ 'role': 'user', 'content': prompt } )
-			st.session_state[ 'generation_chat_history' ][ provider ].append(
-				{ 'role': 'assistant', 'content': str( result ) } )
-		except Exception as e:
-			exception = Error( e )
-			exception.module = 'app'
-			exception.cause = 'Generation'
-			exception.method = ('append_generation_chat_turn( provider: str, prompt: str, '
-				'result: Any ) -> None')
-			Logger( ).write( exception )
-			raise exception
 
 	with right:
 		st.markdown( '##### Chat' )
