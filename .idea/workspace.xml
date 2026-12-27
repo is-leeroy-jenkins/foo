@@ -7,7 +7,6 @@
     <list default="true" id="649d1b1c-e24f-435b-9576-30e7d61c1f89" name="Changes" comment="updates">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app.py" beforeDir="false" afterPath="$PROJECT_DIR$/app.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/config.py" beforeDir="false" afterPath="$PROJECT_DIR$/config.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -264,23 +263,7 @@
       <workItem from="1798224638841" duration="10940000" />
       <workItem from="1798280893143" duration="17859000" />
       <workItem from="1798315446437" duration="5978000" />
-      <workItem from="1798374820290" duration="8783000" />
-    </task>
-    <task id="LOCAL-00227" summary="updates">
-      <option name="closed" value="true" />
-      <created>1795864135948</created>
-      <option name="number" value="00227" />
-      <option name="presentableId" value="LOCAL-00227" />
-      <option name="project" value="LOCAL" />
-      <updated>1795864135948</updated>
-    </task>
-    <task id="LOCAL-00228" summary="updates">
-      <option name="closed" value="true" />
-      <created>1795869631828</created>
-      <option name="number" value="00228" />
-      <option name="presentableId" value="LOCAL-00228" />
-      <option name="project" value="LOCAL" />
-      <updated>1795869631828</updated>
+      <workItem from="1798374820290" duration="9214000" />
     </task>
     <task id="LOCAL-00229" summary="updates">
       <option name="closed" value="true" />
@@ -658,7 +641,23 @@
       <option name="project" value="LOCAL" />
       <updated>1798382959836</updated>
     </task>
-    <option name="localTasksCounter" value="276" />
+    <task id="LOCAL-00276" summary="updates">
+      <option name="closed" value="true" />
+      <created>1798391975587</created>
+      <option name="number" value="00276" />
+      <option name="presentableId" value="LOCAL-00276" />
+      <option name="project" value="LOCAL" />
+      <updated>1798391975587</updated>
+    </task>
+    <task id="LOCAL-00277" summary="updates">
+      <option name="closed" value="true" />
+      <created>1798392212414</created>
+      <option name="number" value="00277" />
+      <option name="presentableId" value="LOCAL-00277" />
+      <option name="project" value="LOCAL" />
+      <updated>1798392212414</updated>
+    </task>
+    <option name="localTasksCounter" value="278" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">

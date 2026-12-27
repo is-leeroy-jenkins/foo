@@ -7152,7 +7152,6 @@ elif mode == 'Retrieval':
 		
 		# -------- Google Cloud Bucket Fetcher Results
 		if active_source == 'Google Cloud Bucket':
-			
 			if google_bucket_submit:
 				if not project_name or not project_name.strip( ):
 					st.info( 'Enter a Project Name.' )
