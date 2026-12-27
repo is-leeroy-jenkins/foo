@@ -44,7 +44,7 @@ from __future__ import annotations
 from hashlib import sha256
 import math
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from embedders import EmbeddingFactory
+from embedders import EmbeddingFactory, EmbeddingTokenCounter
 from stores.vector import ChromaStore, PineconeStore
 from boogr import Error, Logger
 import altair
@@ -916,8 +916,8 @@ def clear_if_active( loader_name: str ) -> None:
 # DOCUMENT CHUNKING / EMBEDDING / VECTOR STORAGE
 # =====================================================================
 
-DEFAULT_CHUNK_SIZE = 800
-DEFAULT_CHUNK_OVERLAP = 50
+DEFAULT_CHUNK_SIZE = 200
+DEFAULT_CHUNK_OVERLAP = 40
 DEFAULT_EMBEDDING_PROVIDER = 'Hugging Face'
 DEFAULT_EMBEDDING_MODEL = 'sentence-transformers/all-MiniLM-L6-v2'
 CHROMA_DIRECTORY = Path( 'stores' ) / 'chroma'
@@ -939,17 +939,9 @@ TEXT_PROCESSING_GROUPS = ( ('Extraction Cleanup', (
 		('Markup', (
 				('remove_html', 'Remove HTML markup'),
 				('remove_xml', 'Remove XML markup'),
-				('remove_markdown', 'Remove Markdown syntax'),
-				('remove_images', 'Remove image references'), )),
+				('remove_markdown', 'Remove Markdown syntax'), )),
 		('Normalization', (
-				('normalize_text', 'Convert to lowercase'),
-				('collapse_whitespace', 'Collapse whitespace'), )),
-		('Content Reduction', (
-				('remove_stopwords', 'Remove English stopwords'),
-				('remove_punctuation', 'Remove non-terminal punctuation'),
-				('remove_symbols', 'Remove configured symbols'),
-				('remove_numbers', 'Remove digits'),
-				('remove_numerals', 'Remove Roman numerals'), )),)
+				('collapse_whitespace', 'Collapse whitespace'), )),)
 
 PROCESSING_SOURCE_KEY_PREFIXES: Dict[ str, str ] = { 'NLTKLoader': 'loader_corpora_loader',
 		'TextLoader': 'txt', 'CsvLoader': 'csv', 'XmlLoader': 'loader_xml_loader',
@@ -1001,7 +993,8 @@ PROCESSING_SOURCE_KEY_PREFIXES: Dict[ str, str ] = { 'NLTKLoader': 'loader_corpo
 DOCUMENT_PROCESSING_STATE: Dict[ str, Any ] = { 'chunked_documents': None, 'chunks': None,
 		'tokens': None, 'vocabulary': None, 'token_counts': None, 'chunk_modes': None,
 		'df_chunks': None, 'df_frequency': None, 'lines': None, 'chunk_source_signature': '',
-		'chunk_size_used': 0, 'chunk_overlap_used': 0, 'processed_documents': None,
+		'chunk_size_used': 0, 'chunk_overlap_used': 0, 'chunk_embedding_provider': '',
+		'chunk_embedding_model': '', 'chunk_embedding_model_path': '', 'processed_documents': None,
 		'processing_source_signature': '', 'processing_active_key_prefix': '',
 		'processed_source_signature': '', 'text_processing_signature': '',
 		'text_processing_options': [ ], 'text_processing_applied': False, 'df_chunking': None,
@@ -1181,14 +1174,7 @@ def apply_text_processing(documents: List[ Document ],
 				'remove_html': parser.remove_html,
 				'remove_xml': parser.remove_xml,
 				'remove_markdown': parser.remove_markdown,
-				'remove_images': parser.remove_images,
-				'normalize_text': parser.normalize_text,
-				'collapse_whitespace': parser.collapse_whitespace,
-				'remove_stopwords': parser.remove_stopwords,
-				'remove_punctuation': parser.remove_punctuation,
-				'remove_symbols': parser.remove_symbols,
-				'remove_numbers': parser.remove_numbers,
-				'remove_numerals': parser.remove_numerals, }
+				'collapse_whitespace': parser.collapse_whitespace, }
 		selected = set( selected_operations )
 		unsupported = selected.difference( operations )
 		if unsupported:
@@ -1275,7 +1261,9 @@ def apply_pending_document_processing_resets( loader_name: str, key_prefix: str 
 					'chunked_documents': None, 'chunks': None, 'tokens': None, 'vocabulary': None,
 					'token_counts': None, 'chunk_modes': None, 'df_chunks': None, 'df_frequency': None,
 					'lines': None, 'chunk_source_signature': '', 'chunk_size_used': 0,
-					'chunk_overlap_used': 0, 'df_chunking': None, 'embedder': None,
+					'chunk_overlap_used': 0, 'chunk_embedding_provider': '',
+					'chunk_embedding_model': '', 'chunk_embedding_model_path': '',
+					'df_chunking': None, 'embedder': None,
 					'embeddings': None, 'embedding_provider': '', 'embedding_model': '',
 					'embedding_model_path': '', 'embedding_documents': None, 'df_embedding': None,
 					'vector_store': None, 'vector_store_provider': '', 'vector_store_name': '',
@@ -1458,19 +1446,16 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 			chunk_max = max( 5000, st.session_state[ size_key ] )
 			chunk_c1, chunk_c2 = st.columns( 2, border=True )
 			with chunk_c1:
-				chunk_size = st.slider( 'Chunk Size', min_value=1, max_value=chunk_max, step=1,
+				chunk_size = st.slider( 'Chunk Size (embedding tokens)', min_value=1, max_value=chunk_max, step=1,
 					key=size_key, on_change='ignore', )
 			with chunk_c2:
 				max_overlap = chunk_size - 1
 				if st.session_state[ overlap_key ] > max_overlap:
 					st.session_state[ overlap_key ] = max_overlap
-				st.slider( 'Chunk Overlap', min_value=0, max_value=max( 1, max_overlap ), step=1,
+				st.slider( 'Chunk Overlap (embedding tokens)', min_value=0, max_value=max( 1, max_overlap ), step=1,
 					key=overlap_key, disabled=chunk_size == 1, on_change='ignore', )
 			current_overlap = st.session_state[ overlap_key ]
 			chunked_documents = st.session_state.get( 'chunked_documents' ) or [ ]
-			chunk_config_current = (
-					st.session_state.get( 'chunk_size_used', 0 ) == chunk_size and
-					st.session_state.get( 'chunk_overlap_used', 0 ) == current_overlap )
 			chunk_actions = st.columns( 2 )
 			chunk_clicked = chunk_actions[ 0 ].button( 'Chunk',
 				key=f'{key_prefix}_chunk_documents', icon='✂️',
@@ -1501,6 +1486,12 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 						on_change='ignore', )
 			model = str( st.session_state.get( model_key, '' ) )
 			model_path = str( st.session_state.get( path_key, '' ) )
+			chunk_config_current = (
+					st.session_state.get( 'chunk_size_used', 0 ) == current_size and
+					st.session_state.get( 'chunk_overlap_used', 0 ) == current_overlap and
+					st.session_state.get( 'chunk_embedding_provider', '' ) == provider and
+					st.session_state.get( 'chunk_embedding_model', '' ) == model and
+					st.session_state.get( 'chunk_embedding_model_path', '' ) == model_path )
 			embeddings = st.session_state.get( 'embeddings' ) or [ ]
 			embedder = st.session_state.get( 'embedder' )
 			embedding_config_current = (
@@ -1517,7 +1508,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 			embedding_actions = st.columns( 2 )
 			embed_clicked = embedding_actions[ 0 ].button( 'Embed',
 				key=f'{key_prefix}_embed_documents', icon='🧬',
-				disabled=not processing_current or not bool( chunked_documents ),
+				disabled=not can_embed,
 				width='stretch' )
 			embed_clear_clicked = embedding_actions[ 1 ].button( 'Clear Embeddings',
 				key=f'{key_prefix}_clear_embeddings', disabled=not bool( embeddings ),
@@ -1627,13 +1618,16 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 					metadata.setdefault( 'document_id', index )
 					source_documents.append( Document( page_content=document.page_content,
 						metadata=metadata, ) )
+				token_counter = EmbeddingTokenCounter( provider=provider, model=model,
+					model_path=model_path )
 				splitter = RecursiveCharacterTextSplitter( chunk_size=current_size,
-					chunk_overlap=current_overlap, )
+					chunk_overlap=current_overlap, length_function=token_counter.count_tokens, )
 				chunks = splitter.split_documents( source_documents )
 				all_tokens: List[ str ] = [ ]
 				for chunk in chunks:
 					metadata = dict( chunk.metadata or { } )
 					tokens = word_tokenize( chunk.page_content or '' )
+					token_count = token_counter.count_tokens( chunk.page_content or '' )
 					identifier = sha256( (
 						f'{loader_name}|{current_signature}|{metadata.get( "document_id", "" )}|'
 						f'{chunk.page_content or ""}' ).encode( 'utf-8', errors='ignore' ) ).hexdigest( )
@@ -1641,7 +1635,7 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 					metadata[ 'chunk_size' ] = current_size
 					metadata[ 'chunk_overlap' ] = current_overlap
 					metadata[ 'tokens' ] = ' '.join( tokens )
-					metadata[ 'token_count' ] = len( tokens )
+					metadata[ 'token_count' ] = token_count
 					chunk.metadata = metadata
 					all_tokens.extend( tokens )
 				st.session_state[ 'chunked_documents' ] = chunks
@@ -1652,6 +1646,9 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 				st.session_state[ 'chunk_source_signature' ] = current_signature
 				st.session_state[ 'chunk_size_used' ] = current_size
 				st.session_state[ 'chunk_overlap_used' ] = current_overlap
+				st.session_state[ 'chunk_embedding_provider' ] = provider
+				st.session_state[ 'chunk_embedding_model' ] = model
+				st.session_state[ 'chunk_embedding_model_path' ] = model_path
 				st.session_state[ 'embedder' ] = None
 				st.session_state[ 'embeddings' ] = None
 				st.session_state[ 'embedding_provider' ] = ''
