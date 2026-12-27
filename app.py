@@ -7241,6 +7241,7 @@ elif mode == 'Geospatial':
 		
 		# ------ Geocoding Settings
 		with st.expander( label='Geocoding', icon='📍', expanded=False ):
+			st.caption( 'Description', text_alignment='right', help=cfg.GOOGLE_GEOCODING )
 			if 'googlegeocoding_results' not in st.session_state:
 				st.session_state[ 'googlegeocoding_results' ] = { }
 			
@@ -7351,6 +7352,7 @@ elif mode == 'Geospatial':
 		
 		# ------ Google Maps Settings
 		with st.expander( label='Google Maps', icon='🗺️', expanded=False ):
+			st.caption( 'Description', text_alignment='right', help=cfg.GOOGLE_MAPS )
 			GOOGLEMAPS_MODES = [ 'geocode_location', 'geocode_coordinates', 'validate_address',
 					'request_directions' ]
 			
@@ -7489,6 +7491,7 @@ elif mode == 'Geospatial':
 				
 		# ------ Google Weather Settings
 		with st.expander( label='Google Weather', icon='🌤️', expanded=False ):
+			st.caption( 'Description', text_alignment='right', help=cfg.GOOGLE_WEATHER )
 			GOOGLEWEATHER_MODES = [ 'current', 'hourly_forecast', 'daily_forecast',
 					'hourly_history', 'alerts' ]
 			
@@ -7600,6 +7603,7 @@ elif mode == 'Geospatial':
 			
 		# ------ Open Weather Settings
 		with st.expander( label='Open Weather', icon='🌦️', expanded=False ):
+			st.caption( 'Description', text_alignment='right', help=cfg.OPEN_WEATHER )
 			if 'openweather_results' not in st.session_state:
 				st.session_state[ 'openweather_results' ] = { }
 			
@@ -7667,6 +7671,7 @@ elif mode == 'Geospatial':
 				
 		# ------ Historical Weather Settings
 		with st.expander( label='Historical Weather', icon='📈', expanded=False ):
+			st.caption( 'Description', text_alignment='right', help=cfg.HISTORICAL_WEATHER )
 			if 'historicalweather_results' not in st.session_state:
 				st.session_state[ 'historicalweather_results' ] = { }
 			
@@ -7723,6 +7728,7 @@ elif mode == 'Geospatial':
 				
 		# ------ USGS Earthquakes Settings
 		with st.expander( label='USGS Earthquakes', icon='🌎', expanded=False ):
+			st.caption( 'Description', text_alignment='right', help=cfg.USGS_EARTHQUAKES )
 			USGSEARTHQUAKES_MODES = [ 'feed', 'search' ]
 			USGSEARTHQUAKES_FEEDS = [ 'all_hour.geojson', 'all_day.geojson', 'all_week.geojson',
 					'all_month.geojson', 'significant_hour.geojson', 'significant_day.geojson',
@@ -7907,6 +7913,7 @@ elif mode == 'Geospatial':
 				
 		# ------ NASA Earth Observatory Settings
 		with st.expander( label='NASA Earth Observatory', icon='🛰️', expanded=False ):
+			st.caption( 'Description', text_alignment='right', help=cfg.NASA_EARTH_OBSERVATORY )
 			if 'earthobservatory_results' not in st.session_state:
 				st.session_state[ 'earthobservatory_results' ] = { }
 			
@@ -8000,6 +8007,7 @@ elif mode == 'Geospatial':
 				
 		# ------ The National Map Settings
 		with st.expander( label='The National Map', icon='🗺️', expanded=False ):
+			st.caption( 'Description', text_alignment='right', help=cfg.USGS_NATIONAL_MAP )
 			USGSTNM_MODES = [ 'products', 'datasets' ]
 			USGSTNM_PRODUCT_FORMATS = [ 'GeoTIFF', 'IMG', 'LAS', 'LAZ', 'GeoPackage', 'GeoJSON',
 					'Shapefile', 'FileGDB', 'PDF', 'KMZ', 'TXT', 'CSV', 'JPEG', 'PNG', 'XML',
@@ -8235,6 +8243,7 @@ elif mode == 'Geospatial':
 				
 		# ------ Open Sky Settings
 		with st.expander( label='Open Sky', icon='✈️', expanded=False ):
+			st.caption( 'Description', text_alignment='right', help=cfg.OPEN_SKY )
 			def _clear_opensky_state( ) -> None:
 				st.session_state[ 'opensky_results' ] = { }
 				clear_if_active( 'Open Sky' )

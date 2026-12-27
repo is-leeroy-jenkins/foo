@@ -902,6 +902,13 @@ credentials and the request fields and image options documented by that provider
 https://api.astronomyapi.com/api/v2/studio/star-chart
 '''
 
+GOOGLE_MAPS = r'''A web mapping service and mobile app from Google that combines satellite imagery,
+Street View panoramas, live traffic, and AI-powered discovery to help you navigate and explore
+over 250 million places worldwide
+
+https://www.google.com/maps/
+'''
+
 # ------- AI DEFINITIONS --------------------------
 
 GROK_AI = r'''Grok is a generative artificial intelligence chatbot developed by xAI, an AI company.
