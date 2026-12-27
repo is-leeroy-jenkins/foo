@@ -1402,7 +1402,8 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 			if active_documents:
 				processing_signature = sha256( json.dumps( {
 						'source_signature': source_signature,
-						'operations': selected_operations, }, sort_keys=True ).encode( 'utf-8' ) ).hexdigest( )
+						'operations': selected_operations, }, sort_keys=True ).encode(
+					'utf-8' ) ).hexdigest( )
 
 
 			if active_documents and not selected_operations:
