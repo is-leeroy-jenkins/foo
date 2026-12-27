@@ -99,12 +99,6 @@ import sqlite3
 from sqlite3 import Connection
 from urllib.parse import urljoin, urlparse
 
-try:
-	import textstat
-	
-	TEXTSTAT_AVAILABLE = True
-except ImportError:
-	TEXTSTAT_AVAILABLE = False
 
 # =====================================================================
 # SESSION STATE DEFINITIONS
@@ -271,7 +265,7 @@ def filter_kwargs_for_callable( fn: Any, kwargs: dict[ str, Any ] ) -> dict[ str
 			raise TypeError( f'Unsupported provider arguments: {", ".join( sorted( unsupported ) )}' )
 	return kwargs
 
-def _invoke_provider( fetcher: Any, prompt: str, params: dict[ str, Any ] ) -> Any:
+def invoke_provider( fetcher: Any, prompt: str, params: dict[ str, Any ] ) -> Any:
 	"""Invoke a provider exactly once using its public text-generation contract.
 
 	Args:
@@ -298,11 +292,11 @@ def _invoke_provider( fetcher: Any, prompt: str, params: dict[ str, Any ] ) -> A
 		exception = Error( e )
 		exception.module = 'app'
 		exception.cause = 'Generation'
-		exception.method = '_invoke_provider( fetcher, prompt, params ) -> Any'
+		exception.method = 'invoke_provider( fetcher, prompt, params ) -> Any'
 		Logger( ).write( exception )
 		raise exception
 
-def _render_output( container: Any, result: Any ) -> None:
+def render_output( container: Any, result: Any ) -> None:
 	if result is None:
 		container.info( "No response returned." )
 		return
@@ -318,7 +312,7 @@ def _render_output( container: Any, result: Any ) -> None:
 	
 	container.text_area( "Response", value=str( result ), height=320 )
 
-def _render_result_metadata( result: Dict[ str, Any ] ) -> None:
+def render_result_metadata( result: Dict[ str, Any ] ) -> None:
 	'''
 		Purpose:
 		--------
@@ -343,7 +337,7 @@ def _render_result_metadata( result: Dict[ str, Any ] ) -> None:
 	st.markdown( '#### Request Metadata' )
 	st.json( meta )
 
-def _render_summary_kv( title: str, data: Dict[ str, Any ] ) -> None:
+def render_summary_kv( title: str, data: Dict[ str, Any ] ) -> None:
 	'''
 		Purpose:
 		--------
@@ -375,7 +369,7 @@ def _render_summary_kv( title: str, data: Dict[ str, Any ] ) -> None:
 		st.markdown( title )
 		st.data_editor( pd.DataFrame( rows ), use_container_width=True, hide_index=True )
 
-def _render_rows_table( title: str, rows: List[ Dict[ str, Any ] ] ) -> None:
+def render_rows_table( title: str, rows: List[ Dict[ str, Any ] ] ) -> None:
 	'''
 		Purpose:
 		--------
@@ -407,7 +401,7 @@ def _render_rows_table( title: str, rows: List[ Dict[ str, Any ] ] ) -> None:
 	st.markdown( title )
 	st.data_editor( df_rows, use_container_width=True, hide_index=True, height=320 )
 
-def _render_xml_preview( title: str, xml_text: str, max_chars: int = 12000 ) -> None:
+def render_xml_preview( title: str, xml_text: str, max_chars: int = 12000 ) -> None:
 	'''
 		Purpose:
 		--------
@@ -436,7 +430,7 @@ def _render_xml_preview( title: str, xml_text: str, max_chars: int = 12000 ) -> 
 	st.markdown( title )
 	st.code( str( xml_text )[ :int( max_chars ) ], language='xml' )
 
-def _render_html_preview( title: str, html_text: str, max_chars: int = 5000 ) -> None:
+def render_html_preview( title: str, html_text: str, max_chars: int = 5000 ) -> None:
 	'''
 		Purpose:
 		--------
@@ -489,7 +483,7 @@ def _render_html_preview( title: str, html_text: str, max_chars: int = 5000 ) ->
 	except Exception:
 		st.code( text[ :int( max_chars ) ], language='html' )
 
-def _render_fallback_raw( result: Any ) -> None:
+def render_fallback_raw( result: Any ) -> None:
 	'''
 		Purpose:
 		--------
@@ -537,7 +531,7 @@ def set_generation_chat_provider( provider: str ) -> None:
 		Logger( ).write( exception )
 		raise exception
 
-def _model_selector( key_prefix: str, label: str,
+def model_selector( key_prefix: str, label: str,
 		options: list[ str ], default_model: str, provider: str ) -> str:
 	base_options = options[ : ]
 	if "Custom..." not in base_options:
@@ -876,7 +870,7 @@ def promote_source_result( mode_name: str, source_name: str, result: Any ) -> Li
 	"""
 	documents = build_source_documents( mode_name=mode_name, source_name=source_name,
 		result=result )
-	_promote_loader_documents( documents, source_name )
+	promote_loader_documents( documents, source_name )
 	return documents
 
 def metric_with_tooltip( label: str, value: str, tooltip: str ):
@@ -946,93 +940,6 @@ def clear_if_active( loader_name: str ) -> None:
 # DOCUMENT CHUNKING / EMBEDDING / VECTOR STORAGE
 # =====================================================================
 
-DEFAULT_CHUNK_SIZE = 200
-DEFAULT_CHUNK_OVERLAP = 40
-DEFAULT_EMBEDDING_PROVIDER = 'Hugging Face'
-DEFAULT_EMBEDDING_MODEL = 'sentence-transformers/all-MiniLM-L6-v2'
-CHROMA_DIRECTORY = Path( 'stores' ) / 'chroma'
-
-EMBEDDING_MODELS: Dict[ str, List[ str ] ] = {
-		'OpenAI': [ 'text-embedding-3-small', 'text-embedding-3-large' ],
-		'Google Generative AI': [ 'gemini-embedding-2-preview' ], 'Mistral AI': [
-				'mistral-embed' ],
-		'Hugging Face': [ 'sentence-transformers/all-MiniLM-L6-v2',
-				'sentence-transformers/all-mpnet-base-v2', ], }
-
-VECTOR_STORES = [ 'Chroma', 'Pinecone' ]
-
-TEXT_PROCESSING_GROUPS = ( ('Extraction Cleanup', (
-				('remove_errors', 'Remove extraction errors'),
-				('remove_encodings', 'Normalize encodings'),
-				('remove_fragments', 'Remove extraction fragments'),
-				('reduce_repeats', 'Reduce dot leaders and repeated punctuation'), )),
-		('Markup', (
-				('remove_html', 'Remove HTML markup'),
-				('remove_xml', 'Remove XML markup'),
-				('remove_markdown', 'Remove Markdown syntax'), )),
-		('Normalization', (
-				('collapse_whitespace', 'Collapse whitespace'), )),)
-
-PROCESSING_SOURCE_KEY_PREFIXES: Dict[ str, str ] = { 'NLTKLoader': 'loader_corpora_loader',
-		'TextLoader': 'txt', 'CsvLoader': 'csv', 'XmlLoader': 'loader_xml_loader',
-		'WordLoader': 'word', 'PdfLoader': 'pdf', 'PowerPointLoader': 'pptx',
-		'JupyterNotebookLoader': 'loader_jupyter_notebook_loader', 'ExcelLoader': 'excel',
-		'MarkdownLoader': 'md', 'HtmlLoader': 'html', 'JsonLoader': 'json',
-		'ArXivLoader': 'loader_arxiv_loader', 'WikiLoader': 'loader_wikipedia_loader',
-		'GithubLoader': 'loader_github_loader', 'OutlookLoader': 'loader_outlook_loader',
-		'WebLoader': 'loader_web_loader', 'WebCrawler': 'loader_web_crawler',
-		'EmailLoader': 'loader_e_mail_loader', 'PubMedSearchLoader': 'loader_pub_med_loader',
-		'OpenCityLoader': 'loader_open_city_loader', 'OneDriveDocLoader': 'loader_onedrive_loader',
-		'GoogleCloudFileLoader': 'loader_google_cloud_file_loader',
-		'AwsFileLoader': 'loader_aws_file_loader',
-		'GoogleBucketLoader': 'loader_google_bucket_loader',
-		'AwsBucketLoader': 'loader_aws_bucket_loader', 'SpfxLoader': 'loader_sharepoint_loader',
-		'Web Scraper': 'web_scraper', 'ArXiv': 'retrieval_arxiv',
-		'Google Drive': 'retrieval_google_drive', 'Wikipedia': 'retrieval_wikipedia',
-		'Google Search': 'retrieval_google_search', 'Open Science': 'retrieval_open_science',
-		'Gov Info': 'retrieval_gov_info', 'US Congress': 'retrieval_us_congress',
-		'Internet Archive': 'retrieval_internet_archive', 'Grokipedia': 'retrieval_grokipedia',
-		'Jupyter Notebook': 'retrieval_jupyter_notebook',
-		'Google Cloud File': 'retrieval_google_cloud_file', 'AWS S3 File': 'retrieval_aws_s3_file',
-		'OneDrive': 'retrieval_onedrive',
-		'Google Speech-to-Text': 'retrieval_google_speech_to_text',
-		'AWS S3 Bucket': 'retrieval_aws_s3_bucket',
-		'Google Cloud Bucket': 'retrieval_google_cloud_bucket', 'Geocoding': 'api_geocoding',
-		'Google Maps': 'api_google_maps', 'Google Weather': 'api_google_weather',
-		'Open Weather': 'api_open_weather', 'Historical Weather': 'api_historical_weather',
-		'USGS Earthquakes': 'api_usgs_earthquakes',
-		'NASA Earth Observatory': 'api_nasa_earth_observatory',
-		'The National Map': 'api_the_national_map', 'USGS Science Base': 'api_usgs_science_base',
-		'Open Sky': 'api_open_sky', 'Air Now': 'api_air_now',
-		'NOAA Climate Data': 'api_noaa_climate_data', 'NASA EONET': 'api_nasa_eonet',
-		'EPA Envirofacts': 'api_epa_envirofacts',
-		'NOAA Tides & Currents': 'api_noaa_tides_currents', 'EPA UV Index': 'api_epa_uv_index',
-		'Purple Air': 'api_purple_air', 'Open Air Quality': 'api_open_air_quality',
-		'NASA FIRMS': 'api_nasa_firms', 'USGS Water Data': 'api_usgs_water_data',
-		'US Naval Observatory': 'api_us_naval_observatory',
-		'Satellite Center': 'api_satellite_center', 'Astro Catalog': 'api_astro_catalog',
-		'Astro Query': 'api_astro_query', 'Star Map': 'api_star_map', 'SIMBAD': 'api_simbad',
-		'Space Weather': 'api_space_weather', 'Star Chart': 'api_star_chart',
-		'Near Earth Objects': 'api_near_earth_objects',
-		'u_s_census_bureau': 'api_u_s_census_bureau', 'cdc_socrata': 'api_cdc_socrata',
-		'u_s_health': 'api_u_s_health', 'who_global': 'api_who_global',
-		'united_nations': 'api_united_nations', 'world_population': 'api_world_population',
-		'cdc_wonder': 'api_cdc_wonder', 'pub_med_search': 'api_pub_med_search',
-		'open_city_data': 'api_open_city_data', }
-
-DOCUMENT_PROCESSING_STATE: Dict[ str, Any ] = { 'chunked_documents': None, 'chunks': None,
-		'tokens': None, 'vocabulary': None, 'token_counts': None, 'chunk_modes': None,
-		'df_chunks': None, 'df_frequency': None, 'lines': None, 'chunk_source_signature': '',
-		'chunk_size_used': 0, 'chunk_overlap_used': 0, 'chunk_embedding_provider': '',
-		'chunk_embedding_model': '', 'chunk_embedding_model_path': '', 'processed_documents': None,
-		'processing_source_signature': '', 'processing_active_key_prefix': '',
-		'processed_source_signature': '', 'text_processing_signature': '',
-		'text_processing_options': [ ], 'text_processing_applied': False, 'df_chunking': None,
-		'embedder': None, 'embeddings': None, 'embedding_provider': '', 'embedding_model': '',
-		'embedding_model_path': '', 'embedding_documents': None, 'df_embedding': None,
-		'vector_store': None, 'vector_store_provider': '', 'vector_store_name': '',
-		'vector_store_namespace': '', }
-
 def ensure_document_processing_state( ) -> None:
 	"""Initialize document-processing session state.
 
@@ -1043,7 +950,7 @@ def ensure_document_processing_state( ) -> None:
 	Returns:
 		None: This function updates Streamlit session state.
 	"""
-	for key, value in DOCUMENT_PROCESSING_STATE.items( ):
+	for key, value in cfg.DOCUMENT_PROCESSING_STATE.items( ):
 		if key not in st.session_state:
 			st.session_state[ key ] = value
 	st.session_state.setdefault( 'source_processing_states', { } )
@@ -1060,9 +967,9 @@ def activate_processing_source( source_name: str ) -> None:
 	states = st.session_state[ 'source_processing_states' ]
 	if current:
 		states[ current ] = { key: st.session_state.get( key, value )
-			for key, value in DOCUMENT_PROCESSING_STATE.items( ) }
+			for key, value in cfg.DOCUMENT_PROCESSING_STATE.items( ) }
 	restored = states.get( source_name, { } )
-	for key, value in DOCUMENT_PROCESSING_STATE.items( ):
+	for key, value in cfg.DOCUMENT_PROCESSING_STATE.items( ):
 		st.session_state[ key ] = restored.get( key, value )
 	st.session_state[ 'processing_active_source' ] = source_name
 
@@ -1076,7 +983,7 @@ def clear_document_processing_outputs( ) -> None:
 		None: This function updates Streamlit session state.
 	"""
 	ensure_document_processing_state( )
-	for key, value in DOCUMENT_PROCESSING_STATE.items( ):
+	for key, value in cfg.DOCUMENT_PROCESSING_STATE.items( ):
 		st.session_state[ key ] = value
 
 def reset_document_processing_controls( key_prefix: str ) -> None:
@@ -1269,15 +1176,15 @@ def apply_pending_document_processing_resets( loader_name: str, key_prefix: str 
 		index_key = f'{key_prefix}_pinecone_index'
 		namespace_key = f'{key_prefix}_pinecone_namespace'
 		if st.session_state.get( processing_reset_key, False ):
-			for group_name, group_options in TEXT_PROCESSING_GROUPS:
+			for group_name, group_options in cfg.TEXT_PROCESSING_GROUPS:
 				for operation_name, label in group_options:
 					st.session_state[ f'{key_prefix}_text_processing_{operation_name}' ] = False
-			st.session_state[ size_key ] = DEFAULT_CHUNK_SIZE
-			st.session_state[ overlap_key ] = DEFAULT_CHUNK_OVERLAP
-			st.session_state[ provider_key ] = DEFAULT_EMBEDDING_PROVIDER
-			st.session_state[ model_key ] = DEFAULT_EMBEDDING_MODEL
+			st.session_state[ size_key ] = cfg.DEFAULT_CHUNK_SIZE
+			st.session_state[ overlap_key ] = cfg.DEFAULT_CHUNK_OVERLAP
+			st.session_state[ provider_key ] = cfg.DEFAULT_EMBEDDING_PROVIDER
+			st.session_state[ model_key ] = cfg.DEFAULT_EMBEDDING_MODEL
 			st.session_state[ path_key ] = ''
-			st.session_state[ store_key ] = VECTOR_STORES[ 0 ]
+			st.session_state[ store_key ] = cfg.VECTOR_STORES[ 0 ]
 			st.session_state[ index_key ] = ''
 			st.session_state[ namespace_key ] = ''
 			clear_document_processing_outputs( )
@@ -1285,8 +1192,8 @@ def apply_pending_document_processing_resets( loader_name: str, key_prefix: str 
 			st.session_state[ 'processing_active_key_prefix' ] = key_prefix
 			st.session_state[ processing_reset_key ] = False
 		elif st.session_state.get( chunk_reset_key, False ):
-			st.session_state[ size_key ] = DEFAULT_CHUNK_SIZE
-			st.session_state[ overlap_key ] = DEFAULT_CHUNK_OVERLAP
+			st.session_state[ size_key ] = cfg.DEFAULT_CHUNK_SIZE
+			st.session_state[ overlap_key ] = cfg.DEFAULT_CHUNK_OVERLAP
 			for key, value in {
 					'chunked_documents': None, 'chunks': None, 'tokens': None, 'vocabulary': None,
 					'token_counts': None, 'chunk_modes': None, 'df_chunks': None, 'df_frequency': None,
@@ -1301,10 +1208,10 @@ def apply_pending_document_processing_resets( loader_name: str, key_prefix: str 
 				st.session_state[ key ] = value
 			st.session_state[ chunk_reset_key ] = False
 		elif st.session_state.get( embedding_reset_key, False ):
-			st.session_state[ provider_key ] = DEFAULT_EMBEDDING_PROVIDER
-			st.session_state[ model_key ] = DEFAULT_EMBEDDING_MODEL
+			st.session_state[ provider_key ] = cfg.DEFAULT_EMBEDDING_PROVIDER
+			st.session_state[ model_key ] = cfg.DEFAULT_EMBEDDING_MODEL
 			st.session_state[ path_key ] = ''
-			st.session_state[ store_key ] = VECTOR_STORES[ 0 ]
+			st.session_state[ store_key ] = cfg.VECTOR_STORES[ 0 ]
 			st.session_state[ index_key ] = ''
 			st.session_state[ namespace_key ] = ''
 			for key, value in {
@@ -1372,9 +1279,9 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 		namespace_key = f'{key_prefix}_pinecone_namespace'
 
 
-		defaults = { size_key: DEFAULT_CHUNK_SIZE, overlap_key: DEFAULT_CHUNK_OVERLAP,
-				provider_key: DEFAULT_EMBEDDING_PROVIDER, model_key: DEFAULT_EMBEDDING_MODEL,
-				path_key: '', store_key: VECTOR_STORES[ 0 ], index_key: '', namespace_key: '', }
+		defaults = { size_key: cfg.DEFAULT_CHUNK_SIZE, overlap_key: cfg.DEFAULT_CHUNK_OVERLAP,
+				provider_key: cfg.DEFAULT_EMBEDDING_PROVIDER, model_key: cfg.DEFAULT_EMBEDDING_MODEL,
+				path_key: '', store_key: cfg.VECTOR_STORES[ 0 ], index_key: '', namespace_key: '', }
 		for key, value in defaults.items( ):
 			st.session_state.setdefault( key, value )
 
@@ -1388,7 +1295,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 		# ----- Processing ------
 		with st.expander( 'Processing', expanded=False ):
 			processing_c1, processing_c2 = st.columns( 2, border=True )
-			for group_index, (group_name, group_options) in enumerate( TEXT_PROCESSING_GROUPS ):
+			for group_index, (group_name, group_options) in enumerate( cfg.TEXT_PROCESSING_GROUPS ):
 				processing_column = processing_c1 if group_index % 2 == 0 else processing_c2
 				with processing_column:
 					st.markdown( f'###### {group_name}' )
@@ -1500,7 +1407,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 
 		# ----- Embedding ------
 		with st.expander( 'Embedding', expanded=False ):
-			provider_options = list( EMBEDDING_MODELS.keys( ) ) + [ 'Local GGUF' ]
+			provider_options = list( cfg.EMBEDDING_MODELS.keys( ) ) + [ 'Local GGUF' ]
 			model_c1, model_c2 = st.columns( 2, border=True )
 			with model_c1:
 				provider = st.selectbox( 'Embedding Provider', options=provider_options,
@@ -1510,7 +1417,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 					st.text_input( 'Local GGUF Model', key=path_key,
 						placeholder='Path to a local embedding GGUF model', on_change='ignore', )
 				else:
-					model_options = EMBEDDING_MODELS[ provider ]
+					model_options = cfg.EMBEDDING_MODELS[ provider ]
 					if st.session_state.get( model_key, '' ) not in model_options:
 						st.session_state[ model_key ] = model_options[ 0 ]
 					st.selectbox( 'Embedding Model', options=model_options, key=model_key,
@@ -1550,7 +1457,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 
 		# ----- Storage ------
 		with st.expander( 'Storage', expanded=False ):
-			store_provider = st.selectbox( 'Vector Store', options=VECTOR_STORES,
+			store_provider = st.selectbox( 'Vector Store', options=cfg.VECTOR_STORES,
 				key=store_key, on_change='ignore', )
 			if store_provider == 'Pinecone':
 				cone_c1, cone_c2 = st.columns( 2, border=True )
@@ -1561,7 +1468,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 					st.text_input( 'Pinecone Namespace', key=namespace_key,
 						placeholder='Optional namespace', on_change='ignore', )
 			else:
-				st.text_input( 'Chroma Directory', value=str( CHROMA_DIRECTORY ), disabled=True,
+				st.text_input( 'Chroma Directory', value=str( cfg.CHROMA_DIRECTORY ), disabled=True,
 					key=f'{key_prefix}_chroma_directory', )
 			stored_items = st.session_state.get( 'stored_vector_items', { } )
 			stored_record = stored_items.get( loader_name, { } )
@@ -1754,7 +1661,7 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 					store_name = f'foo_{loader_name.lower( ).replace( "loader", "" )}_documents'
 					store = ChromaStore( )
 					vector_store = store.connect( collection_name=store_name,
-						persist_directory=str( CHROMA_DIRECTORY ), embedder=embedder )
+						persist_directory=str( cfg.CHROMA_DIRECTORY ), embedder=embedder )
 					stored_ids = store.add_embeddings( documents=list( chunked_documents ), embeddings=embeddings )
 					namespace = ''
 				else:
@@ -1805,7 +1712,7 @@ def render_document_processing_actions( loader_name: str, key_prefix: str,
 				if stored_provider == 'Chroma':
 					store = ChromaStore( )
 					store.connect( collection_name=stored_name,
-						persist_directory=str( CHROMA_DIRECTORY ), embedder=delete_embedder )
+						persist_directory=str( cfg.CHROMA_DIRECTORY ), embedder=delete_embedder )
 				else:
 					store = PineconeStore( )
 					store.connect( index_name=stored_name, namespace=stored_namespace,
@@ -1873,7 +1780,7 @@ def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 		elif key_prefix == 'web_scraper' and active_loader != 'Web Scraper':
 			documents = [ ]
 
-		processing_key_prefix = PROCESSING_SOURCE_KEY_PREFIXES.get( active_loader )
+		processing_key_prefix = cfg.PROCESSING_SOURCE_KEY_PREFIXES.get( active_loader )
 		if key_prefix == 'generation' and active_loader:
 			processing_key_prefix = 'generation_processing'
 		if not processing_key_prefix:
@@ -1889,7 +1796,7 @@ def render_document_processing_tabs( key_prefix: str='loading' ) -> None:
 		active_key_prefix = processing_key_prefix if source_active else ''
 		selected_operations: List[ str ] = [ ]
 		if active_key_prefix:
-			for group_name, group_options in TEXT_PROCESSING_GROUPS:
+			for group_name, group_options in cfg.TEXT_PROCESSING_GROUPS:
 				for operation_name, label in group_options:
 					if st.session_state.get(
 							f'{active_key_prefix}_text_processing_{operation_name}', False ):
@@ -2065,7 +1972,7 @@ def set_sidebar_mode( source_key: str ) -> None:
 	if selected_mode:
 		st.session_state[ 'mode' ] = selected_mode
 
-def _promote_loader_documents( documents: List[ Document ] | None, active_loader: str ) -> int:
+def promote_loader_documents( documents: List[ Document ] | None, active_loader: str ) -> int:
 	"""Synchronize loaded documents with their processing source.
 
 	Purpose:
@@ -2113,11 +2020,11 @@ def _promote_loader_documents( documents: List[ Document ] | None, active_loader
 		exception = Error( e )
 		exception.module = 'app'
 		exception.cause = 'DocumentProcessing'
-		exception.method = '_promote_loader_documents( documents, active_loader ) -> int'
+		exception.method = 'promote_loader_documents( documents, active_loader ) -> int'
 		Logger( ).write( exception )
 		raise exception
 
-def _clear_loader_documents( loader_name: str ) -> int:
+def clear_loader_documents( loader_name: str ) -> int:
 	"""Clear source-owned documents and return the remaining document count.
 
 	Args:
@@ -2508,7 +2415,7 @@ if mode == 'Loading':
 										xml_documents = candidate.load( path )
 
 								if xml_documents:
-									_promote_loader_documents( xml_documents, 'XmlLoader' )
+									promote_loader_documents( xml_documents, 'XmlLoader' )
 									st.session_state.xml_loader = candidate
 									loader = candidate
 									st.session_state[ 'xml_documents' ] = xml_documents
@@ -2580,7 +2487,7 @@ if mode == 'Loading':
 								xml_documents = [ Document( page_content=xml_text, metadata={
 									'loader': 'XmlLoader', 'source': xml_file.name,
 									'load_mode': 'structured_xml', } ) ]
-								_promote_loader_documents( xml_documents, 'XmlLoader' )
+								promote_loader_documents( xml_documents, 'XmlLoader' )
 								st.session_state.xml_loader = candidate
 								loader = candidate
 								st.session_state[ 'xml_documents' ] = xml_documents
@@ -4404,17 +4311,17 @@ elif mode == 'Scraping':
 		clear_if_active( 'Web Scraper' )
 		st.session_state[ 'webscrape_clear_request' ] = False
 	
-	def _clear_webscrape_state( ) -> None:
+	def clear_webscrape_state( ) -> None:
 		st.session_state[ 'webscrape_clear_request' ] = True
 	
-	def _coerce_items( value: Any ) -> list[ str ]:
+	def coerce_items( value: Any ) -> list[ str ]:
 		if value is None:
 			return [ ]
 		if isinstance( value, list ):
 			return [ str( item ) for item in value if item is not None ]
 		return [ str( value ) ]
 	
-	def _extract_title_from_html( html: str ) -> str:
+	def extract_title_from_html( html: str ) -> str:
 		try:
 			if not isinstance( html, str ) or not html.strip( ):
 				return ''
@@ -4429,14 +4336,14 @@ elif mode == 'Scraping':
 		except Exception:
 			return ''
 	
-	def _truncate_text( text: str, limit: int = 12000 ) -> str:
+	def truncate_text( text: str, limit: int = 12000 ) -> str:
 		if not isinstance( text, str ):
 			return ''
 		if len( text ) <= limit:
 			return text
 		return text[ : limit ] + '\n\n... [truncated]'
 	
-	def _normalize_url( base_url: str, href: str ) -> str:
+	def normalize_url( base_url: str, href: str ) -> str:
 		try:
 			if not href or not isinstance( href, str ):
 				return ''
@@ -4455,7 +4362,7 @@ elif mode == 'Scraping':
 		except Exception:
 			return ''
 	
-	def _same_domain( left: str, right: str ) -> bool:
+	def same_domain( left: str, right: str ) -> bool:
 		try:
 			left_host = (urlparse( left ).netloc or '').lower( )
 			right_host = (urlparse( right ).netloc or '').lower( )
@@ -4463,7 +4370,7 @@ elif mode == 'Scraping':
 		except Exception:
 			return False
 	
-	def _extract_links_from_html( base_url: str, html: str ) -> list[ str ]:
+	def extract_links_from_html( base_url: str, html: str ) -> list[ str ]:
 		try:
 			if not isinstance( html, str ) or not html.strip( ):
 				return [ ]
@@ -4472,7 +4379,7 @@ elif mode == 'Scraping':
 			results: list[ str ] = [ ]
 			seen: set[ str ] = set( )
 			for tag in soup.find_all( 'a', href=True ):
-				candidate = _normalize_url( base_url, tag.get( 'href', '' ) )
+				candidate = normalize_url( base_url, tag.get( 'href', '' ) )
 				if candidate and candidate not in seen:
 					seen.add( candidate )
 					results.append( candidate )
@@ -4481,7 +4388,7 @@ elif mode == 'Scraping':
 		except Exception:
 			return [ ]
 	
-	def _scrape_single_page( url: str, include_title: bool, include_basic_text: bool,
+	def scrape_single_page( url: str, include_title: bool, include_basic_text: bool,
 			include_raw_html: bool, selected_methods: list[ str ] ) -> dict[ str, Any ]:
 		page_result: dict[ str, Any ] = { 'url': url, 'status_code': None, 'encoding': None,
 				'title': '', 'plain_text': '', 'raw_html': '', 'links_discovered': [ ], 'data': { },
@@ -4498,9 +4405,9 @@ elif mode == 'Scraping':
 			page_result[ 'status_code' ] = getattr( response, 'status_code', None )
 			page_result[ 'encoding' ] = getattr( response, 'encoding', None )
 			raw_html = getattr( response, 'text', '' ) or ''
-			page_result[ 'links_discovered' ] = _extract_links_from_html( url, raw_html )
+			page_result[ 'links_discovered' ] = extract_links_from_html( url, raw_html )
 			if include_title:
-				page_result[ 'title' ] = _extract_title_from_html( raw_html )
+				page_result[ 'title' ] = extract_title_from_html( raw_html )
 			
 			if include_basic_text:
 				try:
@@ -4515,7 +4422,7 @@ elif mode == 'Scraping':
 			page_result[ 'errors' ].append( f'Fetch: {str( exc )}' )
 			return page_result
 		
-		REGISTRY: dict[ str, tuple[ str, Callable ] ] = {
+		registry: dict[ str, tuple[ str, Callable ] ] = {
 				'scrape_headings': ('Headings', fetcher.scrape_headings),
 				'scrape_paragraphs': ('Paragraphs', fetcher.scrape_paragraphs),
 				'scrape_lists': ('Lists', fetcher.scrape_lists),
@@ -4528,20 +4435,20 @@ elif mode == 'Scraping':
 				'scrape_images': ('Images', fetcher.scrape_images), }
 		
 		for method_name in selected_methods:
-			if method_name not in REGISTRY:
+			if method_name not in registry:
 				continue
 			
-			label, method = REGISTRY[ method_name ]
+			label, method = registry[ method_name ]
 			try:
 				data = method( url )
-				page_result[ 'data' ][ label ] = _coerce_items( data )
+				page_result[ 'data' ][ label ] = coerce_items( data )
 			except Exception as exc:
 				page_result[ 'data' ][ label ] = [ ]
 				page_result[ 'errors' ].append( f'{label}: {str( exc )}' )
 		
 		return page_result
 	
-	def _crawl_pages( seed_url: str, include_title: bool, include_basic_text: bool,
+	def crawl_pages( seed_url: str, include_title: bool, include_basic_text: bool,
 			include_raw_html: bool, selected_methods: list[ str ], recursive: bool,
 			max_depth: int, max_pages: int,
 			same_domain_only: bool ) -> tuple[ list[ dict[ str, Any ] ], dict[ str, Any ] ]:
@@ -4551,7 +4458,7 @@ elif mode == 'Scraping':
 		queue: deque[ tuple[ str, int ] ] = deque( )
 		skipped_urls: list[ str ] = [ ]
 		
-		normalized_seed = _normalize_url( seed_url, seed_url )
+		normalized_seed = normalize_url( seed_url, seed_url )
 		if not normalized_seed:
 			raise ValueError( 'A valid absolute URL is required.' )
 		
@@ -4565,7 +4472,7 @@ elif mode == 'Scraping':
 				continue
 			
 			visited.add( current_url )
-			page_result = _scrape_single_page( url=current_url, include_title=include_title,
+			page_result = scrape_single_page( url=current_url, include_title=include_title,
 				include_basic_text=include_basic_text, include_raw_html=include_raw_html,
 				selected_methods=selected_methods )
 			
@@ -4585,7 +4492,7 @@ elif mode == 'Scraping':
 				if not next_url or next_url in visited or next_url in enqueued:
 					continue
 				
-				if same_domain_only and not _same_domain( normalized_seed, next_url ):
+				if same_domain_only and not same_domain( normalized_seed, next_url ):
 					skipped_urls.append( next_url )
 					continue
 				
@@ -4613,15 +4520,9 @@ elif mode == 'Scraping':
 		st.markdown( cfg.BLUE_DIVIDER, unsafe_allow_html=True )
 		st.markdown( '##### Structured Extraction' )
 		col1, col2 = st.columns( [ 0.5, 0.5 ] )
-		REGISTRY_LABELS: dict[ str, str ] = { 'scrape_headings': 'Headings',
-				'scrape_paragraphs': 'Paragraphs', 'scrape_lists': 'Lists',
-				'scrape_tables': 'Tables', 'scrape_articles': 'Articles',
-				'scrape_sections': 'Sections', 'scrape_divisions': 'Divisions',
-				'scrape_blockquotes': 'Blockquotes', 'scrape_hyperlinks': 'Hyperlinks',
-				'scrape_images': 'Images', }
 		
 		selected_methods: list[ str ] = [ ]
-		_registry_items: list[ tuple[ str, str ] ] = list( REGISTRY_LABELS.items( ) )
+		_registry_items: list[ tuple[ str, str ] ] = list( cfg.REGISTRY_LABELS.items( ) )
 		_col1_items: list[ tuple[ str, str ] ] = _registry_items[ :5 ]
 		_col2_items: list[ tuple[ str, str ] ] = _registry_items[ 5: ]
 		with col1:
@@ -4651,7 +4552,7 @@ elif mode == 'Scraping':
 			run_scraper = st.button( 'Run Scraper', key='webfetcher_run' )
 		
 		with b2:
-			st.button( 'Clear', key='webfetcher_clear', on_click=_clear_webscrape_state )
+			st.button( 'Clear', key='webfetcher_clear', on_click=clear_webscrape_state )
 	
 
 	with col_right:
@@ -4660,7 +4561,7 @@ elif mode == 'Scraping':
 				if not target_url or not target_url.strip( ):
 					raise ValueError( 'A target URL is required.' )
 				
-				results, summary = _crawl_pages( seed_url=target_url.strip( ),
+				results, summary = crawl_pages( seed_url=target_url.strip( ),
 					include_title=include_title, include_basic_text=include_basic_text,
 					include_raw_html=include_raw_html, selected_methods=selected_methods,
 					recursive=bool( enable_recursive ), max_depth=int( max_depth ),
@@ -4700,7 +4601,7 @@ elif mode == 'Scraping':
 					plain_text = page.get( 'plain_text', '' )
 					if isinstance( plain_text, str ) and plain_text.strip( ):
 						st.subheader( 'Basic Text' )
-						plain_text_preview = _truncate_text( plain_text, limit=12000 )
+						plain_text_preview = truncate_text( plain_text, limit=12000 )
 						plain_text_signature = sha256( plain_text_preview.encode( 'utf-8' ) ).hexdigest( )
 						st.text_area( label='', value=plain_text_preview,
 							height=280, key=f'webscrape_plain_text_{idx}_{plain_text_signature[ :12 ]}' )
@@ -4708,7 +4609,7 @@ elif mode == 'Scraping':
 					raw_html = page.get( 'raw_html', '' )
 					if isinstance( raw_html, str ) and raw_html.strip( ):
 						st.subheader( 'Raw HTML' )
-						raw_html_preview = _truncate_text( raw_html, limit=12000 )
+						raw_html_preview = truncate_text( raw_html, limit=12000 )
 						raw_html_signature = sha256( raw_html_preview.encode( 'utf-8' ) ).hexdigest( )
 						st.text_area( label='', value=raw_html_preview,
 							height=240, key=f'webscrape_raw_html_{idx}_{raw_html_signature[ :12 ]}' )
@@ -4768,7 +4669,7 @@ elif mode == 'Retrieval':
 				st.session_state[ 'arxiv_include_metadata' ] = False
 				st.session_state[ 'arxiv_clear_request' ] = False
 			
-			def _clear_arxiv_state( ) -> None:
+			def clear_arxiv_state( ) -> None:
 				st.session_state[ 'arxiv_clear_request' ] = True
 			
 			arxiv_input = st.text_area( 'Query', height=80, key='arxiv_input', placeholder=(
@@ -4798,7 +4699,7 @@ elif mode == 'Retrieval':
 				do_submit = st.button( 'Submit', key='arxiv_submit', width='stretch', icon='✔️', )
 			
 			with b2:
-				st.button( 'Clear', key='arxiv_clear', on_click=_clear_arxiv_state,
+				st.button( 'Clear', key='arxiv_clear', on_click=clear_arxiv_state,
 					width='stretch', icon='🧹', )
 			
 			if do_submit:
@@ -4857,7 +4758,7 @@ elif mode == 'Retrieval':
 				clear_if_active( 'Google Drive' )
 				st.session_state[ 'googledrive_clear_request' ] = False
 			
-			def _clear_googledrive_state( ) -> None:
+			def clear_googledrive_state( ) -> None:
 				st.session_state[ 'googledrive_clear_request' ] = True
 			
 			gd_query = st.text_area( 'Google Drive Query', height=90, key='googledrive_query',
@@ -4918,7 +4819,7 @@ elif mode == 'Retrieval':
 				gd_submit = st.button( 'Submit', key='googledrive_submit', width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='googledrive_clear', on_click=_clear_googledrive_state,
+				st.button( 'Clear', key='googledrive_clear', on_click=clear_googledrive_state,
 					width='stretch' )
 			
 			if gd_submit:
@@ -4956,7 +4857,7 @@ elif mode == 'Retrieval':
 				clear_if_active( 'Wikipedia' )
 				st.session_state[ 'wikipedia_clear_request' ] = False
 			
-			def _clear_wikipedia_state( ) -> None:
+			def clear_wikipedia_state( ) -> None:
 				st.session_state[ 'wikipedia_clear_request' ] = True
 			
 			wiki_query = st.text_area( 'Wikipedia Query', height=90, key='wikipedia_query', placeholder=(
@@ -4992,7 +4893,7 @@ elif mode == 'Retrieval':
 				wiki_submit = st.button( 'Submit', key='wikipedia_submit', width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='wikipedia_clear', on_click=_clear_wikipedia_state, width='stretch' )
+				st.button( 'Clear', key='wikipedia_clear', on_click=clear_wikipedia_state, width='stretch' )
 			
 			if wiki_submit:
 				try:
@@ -5064,7 +4965,7 @@ elif mode == 'Retrieval':
 				clear_if_active( 'Google Search' )
 				st.session_state[ 'googlesearch_clear_request' ] = False
 			
-			def _clear_googlesearch_state( ) -> None:
+			def clear_googlesearch_state( ) -> None:
 				st.session_state[ 'googlesearch_clear_request' ] = True
 			
 			google_query = st.text_area( 'Query', height=90, key='googlesearch_query', placeholder=(
@@ -5195,7 +5096,7 @@ elif mode == 'Retrieval':
 			with b1:
 				google_submit = st.button( 'Submit', key='googlesearch_submit', width='stretch' )
 			with b2:
-				st.button( 'Clear', key='googlesearch_clear', on_click=_clear_googlesearch_state,
+				st.button( 'Clear', key='googlesearch_clear', on_click=clear_googlesearch_state,
 					width='stretch' )
 				
 		# -------- Open Science Settings
@@ -5217,7 +5118,7 @@ elif mode == 'Retrieval':
 				clear_if_active( 'Open Science' )
 				st.session_state[ 'openscience_clear_request' ] = False
 			
-			def _clear_openscience_state( ) -> None:
+			def clear_openscience_state( ) -> None:
 				st.session_state[ 'openscience_clear_request' ] = True
 			
 			openscience_mode = st.selectbox( 'Mode', options=[ 'dataset', 'metadata', 'assays',
@@ -5248,7 +5149,7 @@ elif mode == 'Retrieval':
 				openscience_submit = st.button( 'Submit', key='openscience_submit', width='stretch')
 			with b2:
 				st.button( 'Clear', key='openscience_clear',
-					on_click=_clear_openscience_state, width='stretch' )
+					on_click=clear_openscience_state, width='stretch' )
 				
 		# -------- Gov Info Settings
 		with st.expander( label='Gov Info', icon='🏛️', expanded=False ):
@@ -5274,7 +5175,7 @@ elif mode == 'Retrieval':
 				clear_if_active( 'Gov Info' )
 				st.session_state[ 'govinfo_clear_request' ] = False
 			
-			def _clear_govinfo_state( ) -> None:
+			def clear_govinfo_state( ) -> None:
 				st.session_state[ 'govinfo_clear_request' ] = True
 			
 			govinfo_mode = st.selectbox( 'Mode',
@@ -5337,7 +5238,7 @@ elif mode == 'Retrieval':
 			
 			with b2:
 				govinfo_clear = st.button( 'Clear', key='govinfo_clear',
-					on_click=_clear_govinfo_state, use_container_width=True, width='stretch' )
+					on_click=clear_govinfo_state, use_container_width=True, width='stretch' )
 			
 			result = st.session_state.get( 'govinfo_results', { } )
 			if govinfo_submit:
@@ -5488,7 +5389,7 @@ elif mode == 'Retrieval':
 				clear_if_active( 'US Congress' )
 				st.session_state[ 'congress_clear_request' ] = False
 			
-			def _clear_congress_state( ) -> None:
+			def clear_congress_state( ) -> None:
 				st.session_state[ 'congress_clear_request' ] = True
 			
 			congress_mode = st.selectbox( 'Mode',
@@ -5583,7 +5484,7 @@ elif mode == 'Retrieval':
 			
 			with b2:
 				congress_clear = st.button( 'Clear', key='congress_clear',
-					on_click=_clear_congress_state, use_container_width=True, width='stretch' )
+					on_click=clear_congress_state, use_container_width=True, width='stretch' )
 			
 			if congress_submit:
 				try:
@@ -5710,7 +5611,7 @@ elif mode == 'Retrieval':
 				clear_if_active( 'Internet Archive' )
 				st.session_state[ 'internetarchive_clear_request' ] = False
 			
-			def _clear_internetarchive_state( ) -> None:
+			def clear_internetarchive_state( ) -> None:
 				st.session_state[ 'internetarchive_clear_request' ] = True
 			
 			ia_query = st.text_area( 'Query', value=st.session_state.get(
@@ -5762,7 +5663,7 @@ elif mode == 'Retrieval':
 			
 			with b2:
 				ia_clear = st.button( 'Clear', key='internetarchive_clear',
-					on_click=_clear_internetarchive_state, use_container_width=True, width='stretch' )
+					on_click=clear_internetarchive_state, use_container_width=True, width='stretch' )
 			
 			result = st.session_state.get( 'internetarchive_results', { } )
 			if ia_submit:
@@ -5892,10 +5793,10 @@ elif mode == 'Retrieval':
 				st.session_state[ 'grokipedia_auto_fetch_page' ] = False
 				st.session_state[ 'grokipedia_clear_request' ] = False
 			
-			def _clear_grokipedia_state( ) -> None:
+			def clear_grokipedia_state( ) -> None:
 				st.session_state[ 'grokipedia_clear_request' ] = True
 			
-			def _load_grokipedia_page( slug: str ) -> None:
+			def load_grokipedia_page( slug: str ) -> None:
 				st.session_state[ 'grokipedia_mode' ] = 'page'
 				st.session_state[ 'grokipedia_page' ] = str( slug ).strip( )
 				st.session_state[ 'grokipedia_include_content' ] = True
@@ -5936,7 +5837,7 @@ elif mode == 'Retrieval':
 			
 			with b2:
 				grokipedia_clear = st.button( 'Clear', key='grokipedia_clear',
-					on_click=_clear_grokipedia_state, use_container_width=True, width='stretch' )
+					on_click=clear_grokipedia_state, use_container_width=True, width='stretch' )
 			
 			should_fetch_grokipedia = False
 			if grokipedia_submit:
@@ -6034,7 +5935,7 @@ elif mode == 'Retrieval':
 										if st.button( 'Load Page',
 												key=f'grokipedia_load_page_{index}_{slug_value}',
 												use_container_width=True ):
-											_load_grokipedia_page( slug_value )
+											load_grokipedia_page( slug_value )
 											st.rerun( )
 								
 								with cb:
@@ -6399,39 +6300,39 @@ elif mode == 'Retrieval':
 	with right:
 		if jupyter_clear:
 			st.session_state[ 'jupyter_notebook_results' ] = { }
-			remaining = _clear_loader_documents( 'Jupyter Notebook' )
+			remaining = clear_loader_documents( 'Jupyter Notebook' )
 			st.info( f'Jupyter Notebook Loader state cleared. Remaining documents: {remaining}.')
 
 		if google_cloud_file_clear:
 			st.session_state[ 'google_cloud_file_results' ] = { }
-			remaining = _clear_loader_documents( 'Google Cloud File' )
+			remaining = clear_loader_documents( 'Google Cloud File' )
 			st.info( f'Google Cloud File Loader state cleared. Remaining documents: '
 			         f'{remaining}.' )
 
 		if aws_file_clear:
 			st.session_state[ 'aws_file_results' ] = { }
-			remaining = _clear_loader_documents( 'AWS S3 File' )
+			remaining = clear_loader_documents( 'AWS S3 File' )
 			st.info( f'AWS S3 File Loader state cleared. Remaining documents: {remaining}.' )
 
 		if onedrive_clear:
 			st.session_state[ 'onedrive_results' ] = { }
-			remaining = _clear_loader_documents( 'OneDrive' )
+			remaining = clear_loader_documents( 'OneDrive' )
 			st.info( f'OneDrive Loader state cleared. Remaining documents: {remaining}.' )
 
 		if google_speech_clear:
 			st.session_state[ 'google_speech_to_text_results' ] = { }
-			remaining = _clear_loader_documents( 'Google Speech-to-Text' )
+			remaining = clear_loader_documents( 'Google Speech-to-Text' )
 			st.info( f'Google Speech-to-Text Loader state cleared. Remaining documents: '
 			         f'{remaining}.' )
 
 		if aws_bucket_clear:
 			st.session_state[ 'aws_bucket_results' ] = { }
-			remaining = _clear_loader_documents( 'AWS S3 Bucket' )
+			remaining = clear_loader_documents( 'AWS S3 Bucket' )
 			st.info( f'AWS S3 Bucket Loader state cleared. Remaining documents: {remaining}.' )
 
 		if google_bucket_clear:
 			st.session_state[ 'google_bucket_results' ] = { }
-			remaining = _clear_loader_documents( 'Google Cloud Bucket' )
+			remaining = clear_loader_documents( 'Google Cloud Bucket' )
 			st.info( f'Google Bucket Loader state cleared. Remaining documents: {remaining}.' )
 
 		active_source = st.session_state.get( 'retrieval_active_source', '' )
@@ -6798,7 +6699,7 @@ elif mode == 'Retrieval':
 			result = st.session_state.get( 'jupyter_notebook_results', { } )
 			
 			if result:
-				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+				render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'IncludeOutputs': result.get( 'include_outputs', False ),
 						'MaxOutputLength': result.get( 'max_output_length', 0 ),
 						'RemoveNewline': result.get( 'remove_newline', False ),
@@ -6821,7 +6722,7 @@ elif mode == 'Retrieval':
 				else:
 					st.info( 'No notebook documents returned.' )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- Google Cloud FIle Fetcher Results
 		if active_source == 'Google Cloud File':
@@ -6865,7 +6766,7 @@ elif mode == 'Retrieval':
 			result = st.session_state.get( 'google_cloud_file_results', { } )
 			
 			if result:
-				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+				render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'ProjectName': result.get( 'project_name', '' ),
 						'Bucket': result.get( 'bucket', '' ), 'Blob': result.get( 'blob', '' ),
 						'Returned': result.get( 'count', 0 ), } )
@@ -6884,7 +6785,7 @@ elif mode == 'Retrieval':
 				else:
 					st.info( 'No Google Cloud file documents returned.' )
 			
-			_render_fallback_raw( result )
+			render_fallback_raw( result )
 		
 		# -------- AWS S3 File Fetcher Results
 		if active_source == 'AWS S3 File':
@@ -6925,7 +6826,7 @@ elif mode == 'Retrieval':
 			result = st.session_state.get( 'aws_file_results', { } )
 			
 			if result:
-				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+				render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'Bucket': result.get( 'bucket', '' ), 'Key': result.get( 'key', '' ),
 						'Region': result.get( 'region_name', '' ),
 						'Returned': result.get( 'count', 0 ), } )
@@ -6945,7 +6846,7 @@ elif mode == 'Retrieval':
 				else:
 					st.info( 'No AWS S3 file documents returned.' )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- OneDrive Fetcher Results
 		if active_source == 'OneDrive':
@@ -6992,7 +6893,7 @@ elif mode == 'Retrieval':
 			result = st.session_state.get( 'onedrive_results', { } )
 			
 			if result:
-				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+				render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'DriveId': result.get( 'drive_id', '' ),
 						'FolderPath': result.get( 'folder_path', '' ),
 						'ObjectIds': result.get( 'object_ids_count', 0 ),
@@ -7016,7 +6917,7 @@ elif mode == 'Retrieval':
 				else:
 					st.info( 'No OneDrive documents returned.' )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- Google STT Fetcher Results
 		if active_source == 'Google Speech-to-Text':
@@ -7076,7 +6977,7 @@ elif mode == 'Retrieval':
 			result = st.session_state.get( 'google_speech_to_text_results', { } )
 			
 			if result:
-				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+				render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'ProjectId': result.get( 'project_id', '' ),
 						'FilePath': result.get( 'file_path', '' ),
 						'LanguageCode': result.get( 'language_code', '' ),
@@ -7098,7 +6999,7 @@ elif mode == 'Retrieval':
 				else:
 					st.info( 'No transcript documents returned.' )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- AWS S3 Bucket Fetcher Results
 		if active_source == 'AWS S3 Bucket':
@@ -7140,7 +7041,7 @@ elif mode == 'Retrieval':
 			result = st.session_state.get( 'aws_bucket_results', { } )
 			
 			if result:
-				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+				render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'Bucket': result.get( 'bucket', '' ), 'Prefix': result.get( 'prefix', '' ),
 						'Region': result.get( 'region_name', '' ),
 						'EndpointUrl': result.get( 'endpoint_url', '' ),
@@ -7164,7 +7065,7 @@ elif mode == 'Retrieval':
 				else:
 					st.info( 'No AWS S3 bucket documents returned.' )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- Google Cloud Bucket Fetcher Results
 		if active_source == 'Google Cloud Bucket':
@@ -7209,7 +7110,7 @@ elif mode == 'Retrieval':
 			result = st.session_state.get( 'google_bucket_results', { } )
 			
 			if result:
-				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+				render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'ProjectName': result.get( 'project_name', '' ),
 						'Bucket': result.get( 'bucket', '' ), 'Prefix': result.get( 'prefix', '' ),
 						'ContinueOnFailure': result.get( 'continue_on_failure', False ),
@@ -7230,7 +7131,7 @@ elif mode == 'Retrieval':
 				else:
 					st.info( 'No Google Cloud bucket documents returned.' )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 
 		retrieval_result_keys: Dict[ str, str ] = {
@@ -7256,11 +7157,11 @@ elif mode == 'Geospatial':
 	st.session_state.setdefault( 'geospatial_active_source', '' )
 	st.session_state.setdefault( 'geospatial_documents', [ ] )
 	st.session_state.setdefault( 'geospatial_raw_result', None )
-	def _build_geospatial_documents( source: str, result: Any ) -> List[ Document ]:
+	def build_geospatial_documents( source: str, result: Any ) -> List[ Document ]:
 		"""Build record-oriented documents from a Geospatial provider result."""
 		return build_source_documents( mode_name='Geospatial', source_name=source, result=result )
 
-	def _promote_geospatial_result( source: str, result: Any ) -> List[ Document ]:
+	def promote_geospatial_result( source: str, result: Any ) -> List[ Document ]:
 		"""Promote a source result into the shared Geospatial document state.
 
 		Purpose:
@@ -7308,7 +7209,7 @@ elif mode == 'Geospatial':
 				clear_if_active( 'Geocoding' )
 				st.session_state[ 'googlegeocoding_clear_request' ] = False
 			
-			def _clear_googlegeocoding_state( ) -> None:
+			def clear_googlegeocoding_state( ) -> None:
 				st.session_state[ 'googlegeocoding_clear_request' ] = True
 			
 			googlegeocoding_mode = st.selectbox( 'Mode', options=[ 'forward', 'reverse', 'place' ],
@@ -7389,7 +7290,7 @@ elif mode == 'Geospatial':
 			
 			with b2:
 				st.button( 'Clear', key='googlegeocoding_clear',
-					on_click=_clear_googlegeocoding_state,
+					on_click=clear_googlegeocoding_state,
 					use_container_width=True, width='stretch' )
 			
 			if googlegeocoding_submit:
@@ -7398,15 +7299,12 @@ elif mode == 'Geospatial':
 		# ------ Google Maps Settings
 		with st.expander( label='Google Maps', icon='🗺️', expanded=False ):
 			st.caption( 'Description', text_alignment='right', help=cfg.GOOGLE_MAPS )
-			GOOGLEMAPS_MODES = [ 'geocode_location', 'geocode_coordinates', 'validate_address',
-					'request_directions' ]
 			
-			GOOGLEMAPS_TRAVEL_MODES = [ 'driving', 'walking', 'bicycling', 'transit' ]
 			
-			def _clear_googlemaps_state( ) -> None:
+			def clear_googlemaps_state( ) -> None:
 				st.session_state[ 'googlemaps_clear_request' ] = True
 			
-			def _split_googlemaps_address_lines( value: str ) -> List[ str ]:
+			def split_googlemaps_address_lines( value: str ) -> List[ str ]:
 				lines = [ str( line or '' ).strip( ) for line in str( value or '' ).splitlines( ) if
 						str( line or '' ).strip( ) ]
 				
@@ -7419,11 +7317,11 @@ elif mode == 'Geospatial':
 				st.session_state[ 'googlemaps_clear_request' ] = False
 			
 			if st.session_state.get(
-					'googlemaps_mode', 'geocode_location' ) not in GOOGLEMAPS_MODES:
+					'googlemaps_mode', 'geocode_location' ) not in cfg.GOOGLEMAPS_MODES:
 				st.session_state[ 'googlemaps_mode' ] = 'geocode_location'
 			
 			if st.session_state.get(
-					'googlemaps_travel_mode', 'driving' ) not in GOOGLEMAPS_TRAVEL_MODES:
+					'googlemaps_travel_mode', 'driving' ) not in cfg.GOOGLEMAPS_TRAVEL_MODES:
 				st.session_state[ 'googlemaps_travel_mode' ] = 'driving'
 			
 			if 'googlemaps_query' not in st.session_state:
@@ -7461,8 +7359,8 @@ elif mode == 'Geospatial':
 				clear_if_active( 'Google Maps' )
 				st.session_state[ 'googlemaps_clear_request' ] = False
 			
-			googlemaps_mode = st.selectbox( 'Mode', options=GOOGLEMAPS_MODES,
-				index=GOOGLEMAPS_MODES.index(
+			googlemaps_mode = st.selectbox( 'Mode', options=cfg.GOOGLEMAPS_MODES,
+				index=cfg.GOOGLEMAPS_MODES.index(
 					st.session_state.get( 'googlemaps_mode', 'geocode_location' ) ),
 				key='googlemaps_mode', help='Select the Google Maps wrapper operation to '
 			                                                                                                                                                                                             'run.' )
@@ -7507,8 +7405,8 @@ elif mode == 'Geospatial':
 			opt_c1, opt_c2 = st.columns( 2 )
 			with opt_c1:
 				googlemaps_travel_mode = st.selectbox( 'Travel Mode',
-					options=GOOGLEMAPS_TRAVEL_MODES,
-					index=GOOGLEMAPS_TRAVEL_MODES.index( st.session_state.get(
+					options=cfg.GOOGLEMAPS_TRAVEL_MODES,
+					index=cfg.GOOGLEMAPS_TRAVEL_MODES.index( st.session_state.get(
 						'googlemaps_travel_mode', 'driving' ) ), key='googlemaps_travel_mode',
 					disabled=(googlemaps_mode != 'request_directions') )
 			
@@ -7528,7 +7426,7 @@ elif mode == 'Geospatial':
 					use_container_width=True, width='stretch' )
 			
 			with m2:
-				st.button( 'Clear', key='googlemaps_clear', on_click=_clear_googlemaps_state,
+				st.button( 'Clear', key='googlemaps_clear', on_click=clear_googlemaps_state,
 					use_container_width=True, width='stretch' )
 			
 			if googlemaps_submit:
@@ -7537,11 +7435,8 @@ elif mode == 'Geospatial':
 		# ------ Google Weather Settings
 		with st.expander( label='Google Weather', icon='🌤️', expanded=False ):
 			st.caption( 'Description', text_alignment='right', help=cfg.GOOGLE_WEATHER )
-			GOOGLEWEATHER_MODES = [ 'current', 'hourly_forecast', 'daily_forecast',
-					'hourly_history', 'alerts' ]
 			
-			GOOGLEWEATHER_UNITS = [ 'METRIC', 'IMPERIAL' ]
-			def _clear_googleweather_state( ) -> None:
+			def clear_googleweather_state( ) -> None:
 				st.session_state[ 'googleweather_clear_request' ] = True
 			
 			if 'googleweather_results' not in st.session_state:
@@ -7550,10 +7445,10 @@ elif mode == 'Geospatial':
 			if 'googleweather_clear_request' not in st.session_state:
 				st.session_state[ 'googleweather_clear_request' ] = False
 			
-			if st.session_state.get( 'googleweather_mode', 'current' ) not in GOOGLEWEATHER_MODES:
+			if st.session_state.get( 'googleweather_mode', 'current' ) not in cfg.GOOGLEWEATHER_MODES:
 				st.session_state[ 'googleweather_mode' ] = 'current'
 			
-			if st.session_state.get( 'googleweather_units', 'METRIC' ) not in GOOGLEWEATHER_UNITS:
+			if st.session_state.get( 'googleweather_units', 'METRIC' ) not in cfg.GOOGLEWEATHER_UNITS:
 				st.session_state[ 'googleweather_units' ] = 'METRIC'
 			
 			if 'googleweather_location' not in st.session_state:
@@ -7595,14 +7490,14 @@ elif mode == 'Geospatial':
 			
 			c1, c2 = st.columns( 2 )
 			with c1:
-				gw_mode = st.selectbox( 'Mode', options=GOOGLEWEATHER_MODES,
-					index=GOOGLEWEATHER_MODES.index( st.session_state.get(
+				gw_mode = st.selectbox( 'Mode', options=cfg.GOOGLEWEATHER_MODES,
+					index=cfg.GOOGLEWEATHER_MODES.index( st.session_state.get(
 						'googleweather_mode', 'current' ) ), key='googleweather_mode',
 					help='Choose the Google Weather API operation to run.' )
 			
 			with c2:
-				gw_units = st.selectbox( 'Units', options=GOOGLEWEATHER_UNITS,
-					index=GOOGLEWEATHER_UNITS.index( st.session_state.get(
+				gw_units = st.selectbox( 'Units', options=cfg.GOOGLEWEATHER_UNITS,
+					index=cfg.GOOGLEWEATHER_UNITS.index( st.session_state.get(
 						'googleweather_units', 'METRIC' ) ), key='googleweather_units' )
 			
 			c3, c4, c5 = st.columns( 3 )
@@ -7640,7 +7535,7 @@ elif mode == 'Geospatial':
 				gw_submit = st.button( 'Submit', key='googleweather_submit', width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='googleweather_clear', on_click=_clear_googleweather_state,
+				st.button( 'Clear', key='googleweather_clear', on_click=clear_googleweather_state,
 					width='stretch' )
 			
 			if gw_submit:
@@ -7666,7 +7561,7 @@ elif mode == 'Geospatial':
 				clear_if_active( 'Open Weather' )
 				st.session_state[ 'openweather_clear_request' ] = False
 			
-			def _clear_openweather_state( ) -> None:
+			def clear_openweather_state( ) -> None:
 				st.session_state[ 'openweather_clear_request' ] = True
 			
 			openweather_location = st.text_area( 'Location', height=80,
@@ -7709,7 +7604,7 @@ elif mode == 'Geospatial':
 			
 			with btn_c2:
 				openweather_clear = st.button( 'Clear', key='openweather_clear',
-					on_click=_clear_openweather_state, width='stretch' )
+					on_click=clear_openweather_state, width='stretch' )
 			
 			if openweather_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Open Weather'
@@ -7733,7 +7628,7 @@ elif mode == 'Geospatial':
 				clear_if_active( 'Historical Weather' )
 				st.session_state[ 'historicalweather_clear_request' ] = False
 			
-			def _clear_historicalweather_state( ) -> None:
+			def clear_historicalweather_state( ) -> None:
 				st.session_state[ 'historicalweather_clear_request' ] = True
 			
 			historicalweather_location = st.text_area( 'Location', height=80,
@@ -7766,7 +7661,7 @@ elif mode == 'Geospatial':
 			
 			with btn_c2:
 				historicalweather_clear = st.button( 'Clear', key='historicalweather_clear',
-					on_click=_clear_historicalweather_state, width='stretch' )
+					on_click=clear_historicalweather_state, width='stretch' )
 			
 			if historicalweather_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'Historical Weather'
@@ -7774,23 +7669,12 @@ elif mode == 'Geospatial':
 		# ------ USGS Earthquakes Settings
 		with st.expander( label='USGS Earthquakes', icon='🌎', expanded=False ):
 			st.caption( 'Description', text_alignment='right', help=cfg.USGS_EARTHQUAKES )
-			USGSEARTHQUAKES_MODES = [ 'feed', 'search' ]
-			USGSEARTHQUAKES_FEEDS = [ 'all_hour.geojson', 'all_day.geojson', 'all_week.geojson',
-					'all_month.geojson', 'significant_hour.geojson', 'significant_day.geojson',
-					'significant_week.geojson', 'significant_month.geojson', '4.5_hour.geojson',
-					'4.5_day.geojson', '4.5_week.geojson', '4.5_month.geojson', '2.5_hour.geojson',
-					'2.5_day.geojson', '2.5_week.geojson', '2.5_month.geojson', '1.0_hour.geojson',
-					'1.0_day.geojson', '1.0_week.geojson', '1.0_month.geojson' ]
-			
-			USGSEARTHQUAKES_ORDER_BY = [ 'time', 'time-asc', 'magnitude', 'magnitude-asc' ]
-			USGSEARTHQUAKES_EVENT_TYPES = [ 'earthquake', 'quarry blast', 'explosion', 'ice quake',
-					'landslide', 'mining explosion', 'other event', 'rock burst',
-					'volcanic eruption' ]
-			
-			def _clear_usgsearthquakes_state( ) -> None:
+
+
+			def clear_usgsearthquakes_state( ) -> None:
 				st.session_state[ 'usgsearthquakes_clear_request' ] = True
 			
-			def _coerce_optional_float( name: str, value: object, min_value: float,
+			def coerce_optional_float( name: str, value: object, min_value: float,
 					max_value: float ) -> float | None:
 				text = str( value or '' ).strip( )
 				
@@ -7810,19 +7694,19 @@ elif mode == 'Geospatial':
 			if 'usgsearthquakes_clear_request' not in st.session_state:
 				st.session_state[ 'usgsearthquakes_clear_request' ] = False
 			
-			if st.session_state.get( 'usgsearthquakes_mode', 'feed' ) not in USGSEARTHQUAKES_MODES:
+			if st.session_state.get( 'usgsearthquakes_mode', 'feed' ) not in cfg.USGSEARTHQUAKES_MODES:
 				st.session_state[ 'usgsearthquakes_mode' ] = 'feed'
 			
 			if st.session_state.get(
-					'usgsearthquakes_feed', 'all_day.geojson' ) not in USGSEARTHQUAKES_FEEDS:
+					'usgsearthquakes_feed', 'all_day.geojson' ) not in cfg.USGSEARTHQUAKES_FEEDS:
 				st.session_state[ 'usgsearthquakes_feed' ] = 'all_day.geojson'
 			
 			if st.session_state.get(
-					'usgsearthquakes_order_by', 'time' ) not in USGSEARTHQUAKES_ORDER_BY:
+					'usgsearthquakes_order_by', 'time' ) not in cfg.USGSEARTHQUAKES_ORDER_BY:
 				st.session_state[ 'usgsearthquakes_order_by' ] = 'time'
 			
 			if st.session_state.get(
-					'usgsearthquakes_event_type', 'earthquake' ) not in USGSEARTHQUAKES_EVENT_TYPES:
+					'usgsearthquakes_event_type', 'earthquake' ) not in cfg.USGSEARTHQUAKES_EVENT_TYPES:
 				st.session_state[ 'usgsearthquakes_event_type' ] = 'earthquake'
 			
 			if 'usgsearthquakes_start_date' not in st.session_state:
@@ -7872,12 +7756,12 @@ elif mode == 'Geospatial':
 				clear_if_active( 'USGS Earthquakes' )
 				st.session_state[ 'usgsearthquakes_clear_request' ] = False
 			
-			usgseq_mode = st.selectbox( 'Mode', options=USGSEARTHQUAKES_MODES,
-				index=USGSEARTHQUAKES_MODES.index( st.session_state.get(
+			usgseq_mode = st.selectbox( 'Mode', options=cfg.USGSEARTHQUAKES_MODES,
+				index=cfg.USGSEARTHQUAKES_MODES.index( st.session_state.get(
 					'usgsearthquakes_mode', 'feed' ) ), key='usgsearthquakes_mode' )
 			
-			usgseq_feed = st.selectbox( 'Feed', options=USGSEARTHQUAKES_FEEDS,
-				index=USGSEARTHQUAKES_FEEDS.index( st.session_state.get(
+			usgseq_feed = st.selectbox( 'Feed', options=cfg.USGSEARTHQUAKES_FEEDS,
+				index=cfg.USGSEARTHQUAKES_FEEDS.index( st.session_state.get(
 					'usgsearthquakes_feed', 'all_day.geojson' ) ), key='usgsearthquakes_feed',
 				disabled=(usgseq_mode != 'feed') )
 			
@@ -7913,13 +7797,13 @@ elif mode == 'Geospatial':
 					help='USGS Earthquake Catalog supports limit values through 20000.' )
 			
 			with opt_c2:
-				usgseq_order_by = st.selectbox( 'Order By', options=USGSEARTHQUAKES_ORDER_BY,
-					index=USGSEARTHQUAKES_ORDER_BY.index( st.session_state.get(
+				usgseq_order_by = st.selectbox( 'Order By', options=cfg.USGSEARTHQUAKES_ORDER_BY,
+					index=cfg.USGSEARTHQUAKES_ORDER_BY.index( st.session_state.get(
 						'usgsearthquakes_order_by', 'time' ) ), key='usgsearthquakes_order_by',
 					disabled=(usgseq_mode != 'search') )
 			
-			usgseq_event_type = st.selectbox( 'Event Type', options=USGSEARTHQUAKES_EVENT_TYPES,
-				index=USGSEARTHQUAKES_EVENT_TYPES.index( st.session_state.get(
+			usgseq_event_type = st.selectbox( 'Event Type', options=cfg.USGSEARTHQUAKES_EVENT_TYPES,
+				index=cfg.USGSEARTHQUAKES_EVENT_TYPES.index( st.session_state.get(
 					'usgsearthquakes_event_type', 'earthquake' ) ), key='usgsearthquakes_event_type',
 				disabled=(usgseq_mode != 'search') )
 			
@@ -7951,7 +7835,7 @@ elif mode == 'Geospatial':
 			
 			with btn_c2:
 				st.button( 'Clear', key='usgsearthquakes_clear',
-					on_click=_clear_usgsearthquakes_state, width='stretch' )
+					on_click=clear_usgsearthquakes_state, width='stretch' )
 			
 			if usgseq_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'USGS Earthquakes'
@@ -7979,7 +7863,7 @@ elif mode == 'Geospatial':
 				clear_if_active( 'NASA Earth Observatory' )
 				st.session_state[ 'earthobservatory_clear_request' ] = False
 			
-			def _clear_earthobservatory_state( ) -> None:
+			def clear_earthobservatory_state( ) -> None:
 				st.session_state[ 'earthobservatory_clear_request' ] = True
 			
 			earth_mode = st.selectbox( 'Mode',
@@ -8045,7 +7929,7 @@ elif mode == 'Geospatial':
 			
 			with b2:
 				st.button( 'Clear', key='earthobservatory_clear',
-					on_click=_clear_earthobservatory_state, width='stretch' )
+					on_click=clear_earthobservatory_state, width='stretch' )
 			
 			if earth_submit:
 				st.session_state[ 'geospatial_active_source' ] = 'NASA Earth Observatory'
@@ -8053,15 +7937,11 @@ elif mode == 'Geospatial':
 		# ------ The National Map Settings
 		with st.expander( label='The National Map', icon='🗺️', expanded=False ):
 			st.caption( 'Description', text_alignment='right', help=cfg.USGS_NATIONAL_MAP )
-			USGSTNM_MODES = [ 'products', 'datasets' ]
-			USGSTNM_PRODUCT_FORMATS = [ 'GeoTIFF', 'IMG', 'LAS', 'LAZ', 'GeoPackage', 'GeoJSON',
-					'Shapefile', 'FileGDB', 'PDF', 'KMZ', 'TXT', 'CSV', 'JPEG', 'PNG', 'XML',
-					'ZIP' ]
 			
-			def _clear_usgstnm_state( ) -> None:
+			def clear_usgstnm_state( ) -> None:
 				st.session_state[ 'usgstnm_clear_request' ] = True
 			
-			def _validate_usgstnm_bbox( value: str ) -> str:
+			def validate_usgstnm_bbox( value: str ) -> str:
 				text = str( value or '' ).strip( )
 				
 				if not text:
@@ -8095,7 +7975,7 @@ elif mode == 'Geospatial':
 			if 'usgstnm_clear_request' not in st.session_state:
 				st.session_state[ 'usgstnm_clear_request' ] = False
 			
-			if st.session_state.get( 'usgstnm_mode', 'products' ) not in USGSTNM_MODES:
+			if st.session_state.get( 'usgstnm_mode', 'products' ) not in cfg.USGSTNM_MODES:
 				st.session_state[ 'usgstnm_mode' ] = 'products'
 			
 			if 'usgstnm_dataset' not in st.session_state:
@@ -8113,7 +7993,7 @@ elif mode == 'Geospatial':
 			if isinstance( st.session_state.get( 'usgstnm_prod_formats' ), str ):
 				raw_formats = str( st.session_state.get( 'usgstnm_prod_formats', '' ) )
 				st.session_state[ 'usgstnm_prod_formats' ] = [ item.strip( ) for item in
-						raw_formats.split( ',' ) if item.strip( ) in USGSTNM_PRODUCT_FORMATS ]
+						raw_formats.split( ',' ) if item.strip( ) in cfg.USGSTNM_PRODUCT_FORMATS ]
 			
 			if 'usgstnm_max_items' not in st.session_state:
 				st.session_state[ 'usgstnm_max_items' ] = 25
@@ -8136,7 +8016,7 @@ elif mode == 'Geospatial':
 				st.session_state[ 'usgstnm_results' ] = { }
 				clear_if_active( 'The National Map' )
 				st.session_state[ 'usgstnm_clear_request' ] = False
-			usgstnm_mode = st.selectbox( 'Mode', options=USGSTNM_MODES, index=USGSTNM_MODES.index(
+			usgstnm_mode = st.selectbox( 'Mode', options=cfg.USGSTNM_MODES, index=cfg.USGSTNM_MODES.index(
 				st.session_state.get( 'usgstnm_mode', 'products' ) ), key='usgstnm_mode' )
 			usgstnm_dataset = st.text_input( 'Dataset', value=st.session_state.get(
 				'usgstnm_dataset', '' ), key='usgstnm_dataset', disabled=(
@@ -8149,9 +8029,9 @@ elif mode == 'Geospatial':
 				'usgstnm_bbox', '' ), key='usgstnm_bbox', disabled=(
 					usgstnm_mode != 'products'), placeholder='minx,miny,maxx,maxy' )
 			usgstnm_prod_formats = st.multiselect( 'Product Formats',
-				options=USGSTNM_PRODUCT_FORMATS, default=[
+				options=cfg.USGSTNM_PRODUCT_FORMATS, default=[
 					value for value in st.session_state.get( 'usgstnm_prod_formats', [ ] ) if
-					value in USGSTNM_PRODUCT_FORMATS ], key='usgstnm_prod_formats', disabled=(
+					value in cfg.USGSTNM_PRODUCT_FORMATS ], key='usgstnm_prod_formats', disabled=(
 					usgstnm_mode != 'products'), help='Optional TNM product-format filter.' )
 			
 			page_c1, page_c2 = st.columns( 2 )
@@ -8178,7 +8058,7 @@ elif mode == 'Geospatial':
 				usgstnm_submit = st.button( 'Submit', key='usgstnm_submit', width='stretch' )
 			
 			with btn_c2:
-				st.button( 'Clear', key='usgstnm_clear', on_click=_clear_usgstnm_state,
+				st.button( 'Clear', key='usgstnm_clear', on_click=clear_usgstnm_state,
 					width='stretch' )
 			
 			if usgstnm_submit:
@@ -8186,13 +8066,9 @@ elif mode == 'Geospatial':
 				
 		# ------ USGS Science Base Settings
 		with st.expander( label='USGS Science Base', icon='🔬', expanded=False ):
-			USGSSB_MODES = [ 'items', 'item' ]
 			
-			USGSSB_FIELD_OPTIONS = [ 'id', 'title', 'summary', 'body', 'itemType', 'dateCreated',
-					'dateUpdated', 'lastUpdated', 'contacts', 'tags', 'facets', 'spatial', 'files',
-					'webLinks', 'link', 'parentId', 'hasChildren', 'permissions' ]
 			
-			def _clear_usgssb_state( ) -> None:
+			def clear_usgssb_state( ) -> None:
 				st.session_state[ 'usgssb_clear_request' ] = True
 			
 			if 'usgssb_results' not in st.session_state:
@@ -8201,7 +8077,7 @@ elif mode == 'Geospatial':
 			if 'usgssb_clear_request' not in st.session_state:
 				st.session_state[ 'usgssb_clear_request' ] = False
 			
-			if st.session_state.get( 'usgssb_mode', 'items' ) not in USGSSB_MODES:
+			if st.session_state.get( 'usgssb_mode', 'items' ) not in cfg.USGSSB_MODES:
 				st.session_state[ 'usgssb_mode' ] = 'items'
 			
 			if 'usgssb_q' not in st.session_state:
@@ -8222,7 +8098,7 @@ elif mode == 'Geospatial':
 			if isinstance( st.session_state.get( 'usgssb_fields' ), str ):
 				raw_fields = str( st.session_state.get( 'usgssb_fields', '' ) )
 				st.session_state[ 'usgssb_fields' ] = [ item.strip( ) for item in
-						raw_fields.split( ',' ) if item.strip( ) in USGSSB_FIELD_OPTIONS ]
+						raw_fields.split( ',' ) if item.strip( ) in cfg.USGSSB_FIELD_OPTIONS ]
 			
 			if 'usgssb_timeout' not in st.session_state:
 				st.session_state[ 'usgssb_timeout' ] = 20
@@ -8239,8 +8115,8 @@ elif mode == 'Geospatial':
 				clear_if_active( 'USGS Science Base' )
 				st.session_state[ 'usgssb_clear_request' ] = False
 			
-			usgssb_mode = st.selectbox( 'Mode', options=USGSSB_MODES,
-				index=USGSSB_MODES.index( st.session_state.get( 'usgssb_mode', 'items' ) ),
+			usgssb_mode = st.selectbox( 'Mode', options=cfg.USGSSB_MODES,
+				index=cfg.USGSSB_MODES.index( st.session_state.get( 'usgssb_mode', 'items' ) ),
 				key='usgssb_mode' )
 			
 			usgssb_q = st.text_input( 'Search Query', value=st.session_state.get( 'usgssb_q', '' ),
@@ -8263,9 +8139,9 @@ elif mode == 'Geospatial':
 					key='usgssb_offset', disabled=(usgssb_mode != 'items'),
 					help='Paging offset. Use increments of 5 for ScienceBase search requests.' )
 			
-			usgssb_fields = st.multiselect( 'Fields', options=USGSSB_FIELD_OPTIONS,
+			usgssb_fields = st.multiselect( 'Fields', options=cfg.USGSSB_FIELD_OPTIONS,
 				default=[ value for value in st.session_state.get(
-					'usgssb_fields', [ ] ) if value in USGSSB_FIELD_OPTIONS ],
+					'usgssb_fields', [ ] ) if value in cfg.USGSSB_FIELD_OPTIONS ],
 				key='usgssb_fields',
 				disabled=( usgssb_mode != 'items'), help='Optional ScienceBase item fields' )
 			
@@ -8280,7 +8156,7 @@ elif mode == 'Geospatial':
 				usgssb_submit = st.button( 'Submit', key='usgssb_submit', width='stretch' )
 			
 			with btn_c2:
-				st.button( 'Clear', key='usgssb_clear', on_click=_clear_usgssb_state,
+				st.button( 'Clear', key='usgssb_clear', on_click=clear_usgssb_state,
 					width='stretch' )
 			
 			if usgssb_submit:
@@ -8289,7 +8165,7 @@ elif mode == 'Geospatial':
 		# ------ Open Sky Settings
 		with st.expander( label='Open Sky', icon='✈️', expanded=False ):
 			st.caption( 'Description', text_alignment='right', help=cfg.OPEN_SKY )
-			def _clear_opensky_state( ) -> None:
+			def clear_opensky_state( ) -> None:
 				st.session_state[ 'opensky_results' ] = { }
 				clear_if_active( 'Open Sky' )
 				st.session_state[ 'opensky_mode' ] = 'states_bbox'
@@ -8305,7 +8181,7 @@ elif mode == 'Geospatial':
 				st.session_state[ 'opensky_extended' ] = False
 				st.session_state[ 'opensky_timeout' ] = 20
 			
-			def _coerce_opensky_time_value( mode_value: str, raw_value: int ) -> int | None:
+			def coerce_opensky_time_value( mode_value: str, raw_value: int ) -> int | None:
 				active_mode = str( mode_value or 'states_bbox' ).strip( ).lower( )
 				value = int( raw_value or 0 )
 				
@@ -8406,7 +8282,7 @@ elif mode == 'Geospatial':
 				opensky_submit = st.button( 'Submit', key='opensky_submit',
 					use_container_width=True, width='stretch' )
 			with b2:
-				st.button( 'Clear', key='opensky_clear', on_click=_clear_opensky_state,
+				st.button( 'Clear', key='opensky_clear', on_click=clear_opensky_state,
 					use_container_width=True, width='stretch' )
 			
 			if opensky_submit:
@@ -8533,7 +8409,7 @@ elif mode == 'Geospatial':
 								'longitude': float( googlemaps_longitude ), 'address': address, }
 					
 					elif googlemaps_mode == 'validate_address':
-						address_lines = _split_googlemaps_address_lines( googlemaps_address_lines )
+						address_lines = split_googlemaps_address_lines( googlemaps_address_lines )
 						
 						if not address_lines:
 							raise ValueError( 'One address line is required for validate_address' )
@@ -8853,13 +8729,13 @@ elif mode == 'Geospatial':
 						if float( usgseq_min_magnitude ) > float( usgseq_max_magnitude ):
 							raise ValueError( 'Min Magnitude must be less than or equal to Maximum' )
 					
-					latitude_value = _coerce_optional_float( name='Latitude',
+					latitude_value = coerce_optional_float( name='Latitude',
 						value=usgseq_latitude, min_value=-90.0, max_value=90.0 )
 					
-					longitude_value = _coerce_optional_float( name='Longitude',
+					longitude_value = coerce_optional_float( name='Longitude',
 						value=usgseq_longitude, min_value=-180.0, max_value=180.0 )
 					
-					max_radius_value = _coerce_optional_float( name='Max Radius KM',
+					max_radius_value = coerce_optional_float( name='Max Radius KM',
 						value=usgseq_max_radius_km, min_value=0.0, max_value=20001.6 )
 					
 					if (latitude_value is None and longitude_value is not None) or (
@@ -9051,7 +8927,7 @@ elif mode == 'Geospatial':
 		if active_source == 'The National Map':
 			if usgstnm_submit:
 				try:
-					clean_bbox = _validate_usgstnm_bbox( usgstnm_bbox )
+					clean_bbox = validate_usgstnm_bbox( usgstnm_bbox )
 					clean_product_formats = ','.join( usgstnm_prod_formats or [ ] )
 					f = USGSTheNationalMap( )
 					result = f.fetch( mode=str( usgstnm_mode ),
@@ -9243,7 +9119,7 @@ elif mode == 'Geospatial':
 		if active_source == 'Open Sky':
 			if opensky_submit:
 				try:
-					normalized_time_value = _coerce_opensky_time_value( mode_value=mode,
+					normalized_time_value = coerce_opensky_time_value( mode_value=mode,
 						raw_value=int( time_value or 0 ) )
 					
 					client = OpenSky( )
@@ -9263,7 +9139,7 @@ elif mode == 'Geospatial':
 			
 			result = st.session_state.get( 'opensky_results', { } )
 			if result:
-				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+				render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'Returned': int( result.get( 'count', 0 ) or 0 ),
 						'Time': result.get( 'time', '' ) or result.get( 'start_time', '' ),
 						'ICAO24': result.get( 'icao24', '' ),
@@ -9309,7 +9185,7 @@ elif mode == 'Geospatial':
 					st.json( result )
 
 		if active_source in result_keys:
-			_promote_geospatial_result( source=active_source,
+			promote_geospatial_result( source=active_source,
 				result=st.session_state.get( result_keys[ active_source ] ) )
 		
 		render_document_processing_tabs( key_prefix='geospatial' )
@@ -9321,11 +9197,11 @@ elif mode == 'Environmental':
 	st.session_state.setdefault( 'environmental_active_source', '' )
 	st.session_state.setdefault( 'environmental_documents', [ ] )
 	st.session_state.setdefault( 'environmental_raw_result', None )
-	def _build_environmental_documents( source: str, result: Any ) -> List[ Document ]:
+	def build_environmental_documents( source: str, result: Any ) -> List[ Document ]:
 		"""Build record-oriented documents from a Environmental provider result."""
 		return build_source_documents( mode_name='Environmental', source_name=source, result=result )
 
-	def _promote_environmental_result( source: str, result: Any ) -> List[ Document ]:
+	def promote_environmental_result( source: str, result: Any ) -> List[ Document ]:
 		"""Promote a source result into the shared Environmental document state.
 
 		Purpose:
@@ -9369,7 +9245,7 @@ elif mode == 'Environmental':
 				clear_if_active( 'Air Now' )
 				st.session_state[ 'airnow_clear_request' ] = False
 			
-			def _clear_airnow_state( ) -> None:
+			def clear_airnow_state( ) -> None:
 				st.session_state[ 'airnow_clear_request' ] = True
 			
 			airnow_mode = st.selectbox( 'Mode', options=[ 'current-zip', 'current-latlon',
@@ -9421,19 +9297,15 @@ elif mode == 'Environmental':
 			
 			with btn_c2:
 				st.button( 'Clear', key='airnow_clear',
-					on_click=_clear_airnow_state, width='stretch' )
+					on_click=clear_airnow_state, width='stretch' )
 			
 			if airnow_submit:
 				st.session_state[ 'environmental_active_source' ] = 'Air Now'
 				
 		# -------- NOAA Climate Data Settings
 		with st.expander( label='NOAA Climate Data', icon='🌡️', expanded=False ):
-			CLIMATEDATA_MODES = [ 'datasets', 'data' ]
-			CLIMATEDATA_DATASETS = [ 'daily-summaries', 'global-summary-of-the-day',
-					'global-hourly', 'local-climatological-data', 'normals-daily',
-					'normals-monthly', 'normals-annualseasonal' ]
 			
-			def _clear_climatedata_state( ) -> None:
+			def clear_climatedata_state( ) -> None:
 				st.session_state[ 'climatedata_clear_request' ] = True
 			
 			if 'climatedata_results' not in st.session_state:
@@ -9442,11 +9314,11 @@ elif mode == 'Environmental':
 			if 'climatedata_clear_request' not in st.session_state:
 				st.session_state[ 'climatedata_clear_request' ] = False
 			
-			if st.session_state.get( 'climatedata_mode', 'datasets' ) not in CLIMATEDATA_MODES:
+			if st.session_state.get( 'climatedata_mode', 'datasets' ) not in cfg.CLIMATEDATA_MODES:
 				st.session_state[ 'climatedata_mode' ] = 'datasets'
 			
 			if st.session_state.get(
-					'climatedata_dataset', 'daily-summaries' ) not in CLIMATEDATA_DATASETS:
+					'climatedata_dataset', 'daily-summaries' ) not in cfg.CLIMATEDATA_DATASETS:
 				st.session_state[ 'climatedata_dataset' ] = 'daily-summaries'
 			
 			if 'climatedata_keyword' not in st.session_state:
@@ -9490,16 +9362,16 @@ elif mode == 'Environmental':
 				clear_if_active( 'NOAA Climate Data' )
 				st.session_state[ 'climatedata_clear_request' ] = False
 			
-			climatedata_mode = st.selectbox( 'Mode', options=CLIMATEDATA_MODES,
-				index=CLIMATEDATA_MODES.index( st.session_state.get(
+			climatedata_mode = st.selectbox( 'Mode', options=cfg.CLIMATEDATA_MODES,
+				index=cfg.CLIMATEDATA_MODES.index( st.session_state.get(
 					'climatedata_mode', 'datasets' ) ), key='climatedata_mode' )
 			
 			climatedata_keyword = st.text_input( 'Keyword', value=st.session_state.get(
 				'climatedata_keyword', '' ), key='climatedata_keyword',
 				disabled=(climatedata_mode != 'datasets'), placeholder='Example: precipitation' )
 			
-			climatedata_dataset = st.selectbox( 'Dataset', options=CLIMATEDATA_DATASETS,
-				index=CLIMATEDATA_DATASETS.index( st.session_state.get(
+			climatedata_dataset = st.selectbox( 'Dataset', options=cfg.CLIMATEDATA_DATASETS,
+				index=cfg.CLIMATEDATA_DATASETS.index( st.session_state.get(
 					'climatedata_dataset', 'daily-summaries' ) ), key='climatedata_dataset',
 				disabled=( climatedata_mode != 'data'),
 				help='NCEI dataset identifier passed to the Access Data Service.' )
@@ -9547,20 +9419,18 @@ elif mode == 'Environmental':
 			
 			with btn_c2:
 				st.button( 'Clear', key='climatedata_clear',
-					on_click=_clear_climatedata_state, width='stretch' )
+					on_click=clear_climatedata_state, width='stretch' )
 			
 			if climatedata_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NOAA Climate Data'
 				
 		# -------- NASA EONET Settings
 		with st.expander( label='NASA EONET', icon='🌎', expanded=False ):
-			EONET_MODES = [ 'events', 'categories' ]
-			EONET_STATUSES = [ 'open', 'closed', 'all' ]
 			
-			def _clear_eonet_state( ) -> None:
+			def clear_eonet_state( ) -> None:
 				st.session_state[ 'eonet_clear_request' ] = True
 			
-			def _validate_eonet_date( name: str, value: str ) -> str:
+			def validate_eonet_date( name: str, value: str ) -> str:
 				text = str( value or '' ).strip( )
 				
 				if not text:
@@ -9569,7 +9439,7 @@ elif mode == 'Environmental':
 				dt.datetime.strptime( text, '%Y-%m-%d' )
 				return text
 			
-			def _validate_eonet_bbox( value: str ) -> str:
+			def validate_eonet_bbox( value: str ) -> str:
 				text = str( value or '' ).strip( )
 				
 				if not text:
@@ -9601,10 +9471,10 @@ elif mode == 'Environmental':
 			if 'eonet_clear_request' not in st.session_state:
 				st.session_state[ 'eonet_clear_request' ] = False
 			
-			if st.session_state.get( 'eonet_mode', 'events' ) not in EONET_MODES:
+			if st.session_state.get( 'eonet_mode', 'events' ) not in cfg.EONET_MODES:
 				st.session_state[ 'eonet_mode' ] = 'events'
 			
-			if st.session_state.get( 'eonet_status', 'open' ) not in EONET_STATUSES:
+			if st.session_state.get( 'eonet_status', 'open' ) not in cfg.EONET_STATUSES:
 				st.session_state[ 'eonet_status' ] = 'open'
 			
 			if 'eonet_source' not in st.session_state:
@@ -9646,12 +9516,12 @@ elif mode == 'Environmental':
 				clear_if_active( 'NASA EONET' )
 				st.session_state[ 'eonet_clear_request' ] = False
 			
-			eonet_mode = st.selectbox( 'Mode', options=EONET_MODES,
-				index=EONET_MODES.index( st.session_state.get( 'eonet_mode', 'events' ) ),
+			eonet_mode = st.selectbox( 'Mode', options=cfg.EONET_MODES,
+				index=cfg.EONET_MODES.index( st.session_state.get( 'eonet_mode', 'events' ) ),
 				key='eonet_mode' )
 			
-			eonet_status = st.selectbox( 'Status', options=EONET_STATUSES,
-				index=EONET_STATUSES.index( st.session_state.get( 'eonet_status', 'open' ) ),
+			eonet_status = st.selectbox( 'Status', options=cfg.EONET_STATUSES,
+				index=cfg.EONET_STATUSES.index( st.session_state.get( 'eonet_status', 'open' ) ),
 				key='eonet_status', disabled=( eonet_mode != 'events') )
 			
 			filter_c1, filter_c2 = st.columns( 2 )
@@ -9704,21 +9574,15 @@ elif mode == 'Environmental':
 				eonet_submit = st.button( 'Submit', key='eonet_submit', width='stretch' )
 			
 			with btn_c2:
-				st.button( 'Clear', key='eonet_clear', on_click=_clear_eonet_state, width='stretch' )
+				st.button( 'Clear', key='eonet_clear', on_click=clear_eonet_state, width='stretch' )
 			
 			if eonet_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NASA EONET'
 				
 		# -------- EPA Envirofacts Settings
 		with st.expander( label='EPA Envirofacts', icon='♻️', expanded=False ):
-			ENVIROFACTS_TABLES = [ 'TRI_FACILITY', 'TRI_RELEASE', 'EF_W_EMISSIONS_SOURCE_GHG' ]
-			ENVIROFACTS_STATE_CODES = [ '', 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC',
-					'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA',
-					'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND',
-					'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA',
-					'WV', 'WI', 'WY', 'AS', 'GU', 'MP', 'PR', 'VI' ]
-			
-			def _clear_envirofacts_state( ) -> None:
+
+			def clear_envirofacts_state( ) -> None:
 				st.session_state[ 'envirofacts_clear_request' ] = True
 			
 			if 'envirofacts_results' not in st.session_state:
@@ -9727,10 +9591,10 @@ elif mode == 'Environmental':
 			if 'envirofacts_clear_request' not in st.session_state:
 				st.session_state[ 'envirofacts_clear_request' ] = False
 			
-			if st.session_state.get( 'envirofacts_table_name', 'TRI_FACILITY' ) not in ENVIROFACTS_TABLES:
+			if st.session_state.get( 'envirofacts_table_name', 'TRI_FACILITY' ) not in cfg.ENVIROFACTS_TABLES:
 				st.session_state[ 'envirofacts_table_name' ] = 'TRI_FACILITY'
 			
-			if st.session_state.get( 'envirofacts_state_code', '' ) not in ENVIROFACTS_STATE_CODES:
+			if st.session_state.get( 'envirofacts_state_code', '' ) not in cfg.ENVIROFACTS_STATE_CODES:
 				st.session_state[ 'envirofacts_state_code' ] = ''
 			
 			if 'envirofacts_facility_name' not in st.session_state:
@@ -9752,12 +9616,12 @@ elif mode == 'Environmental':
 				clear_if_active( 'EPA Envirofacts' )
 				st.session_state[ 'envirofacts_clear_request' ] = False
 			
-			envirofacts_table_name = st.selectbox( 'Table', options=ENVIROFACTS_TABLES,
-				index=ENVIROFACTS_TABLES.index( st.session_state.get(
+			envirofacts_table_name = st.selectbox( 'Table', options=cfg.ENVIROFACTS_TABLES,
+				index=cfg.ENVIROFACTS_TABLES.index( st.session_state.get(
 					'envirofacts_table_name', 'TRI_FACILITY' ) ), key='envirofacts_table_name' )
 			
-			envirofacts_state_code = st.selectbox( 'State Code', options=ENVIROFACTS_STATE_CODES,
-				index=ENVIROFACTS_STATE_CODES.index( st.session_state.get(
+			envirofacts_state_code = st.selectbox( 'State Code', options=cfg.ENVIROFACTS_STATE_CODES,
+				index=cfg.ENVIROFACTS_STATE_CODES.index( st.session_state.get(
 					'envirofacts_state_code', '' ) ), key='envirofacts_state_code',
 				format_func=lambda value: 'All' if value == '' else value,
 				help='Optional state or territory filter.' )
@@ -9783,20 +9647,15 @@ elif mode == 'Environmental':
 			
 			with btn_c2:
 				st.button( 'Clear', key='envirofacts_clear',
-					on_click=_clear_envirofacts_state, width='stretch' )
+					on_click=clear_envirofacts_state, width='stretch' )
 			
 			if envirofacts_submit:
 				st.session_state[ 'environmental_active_source' ] = 'EPA Envirofacts'
 				
 		# --------Expander NOAA Tides & Currents Settings
 		with st.expander( label='NOAA Tides & Currents', icon='🌊', expanded=False ):
-			TIDESANDCURRENTS_MODES = [ 'station', 'water-level', 'tide-predictions' ]
-			TIDESANDCURRENTS_DATUMS = [ 'MLLW', 'MHHW', 'MHW', 'MTL', 'MSL', 'MLW', 'NAVD', 'STND' ]
-			TIDESANDCURRENTS_UNITS = [ 'metric', 'english' ]
-			TIDESANDCURRENTS_TIME_ZONES = [ 'gmt', 'lst', 'lst_ldt' ]
-			TIDESANDCURRENTS_INTERVALS = [ 'hilo', 'h', '1', '5', '6', '10', '15', '30', '60' ]
 			
-			def _clear_tidesandcurrents_state( ) -> None:
+			def clear_tidesandcurrents_state( ) -> None:
 				st.session_state[ 'tidesandcurrents_clear_request' ] = True
 			
 			if 'tidesandcurrents_results' not in st.session_state:
@@ -9805,19 +9664,19 @@ elif mode == 'Environmental':
 			if 'tidesandcurrents_clear_request' not in st.session_state:
 				st.session_state[ 'tidesandcurrents_clear_request' ] = False
 			
-			if st.session_state.get( 'tidesandcurrents_mode', 'water-level' ) not in TIDESANDCURRENTS_MODES:
+			if st.session_state.get( 'tidesandcurrents_mode', 'water-level' ) not in cfg.TIDESANDCURRENTS_MODES:
 				st.session_state[ 'tidesandcurrents_mode' ] = 'water-level'
 			
-			if st.session_state.get( 'tidesandcurrents_datum', 'MLLW' ) not in TIDESANDCURRENTS_DATUMS:
+			if st.session_state.get( 'tidesandcurrents_datum', 'MLLW' ) not in cfg.TIDESANDCURRENTS_DATUMS:
 				st.session_state[ 'tidesandcurrents_datum' ] = 'MLLW'
 			
-			if st.session_state.get( 'tidesandcurrents_units', 'metric' ) not in TIDESANDCURRENTS_UNITS:
+			if st.session_state.get( 'tidesandcurrents_units', 'metric' ) not in cfg.TIDESANDCURRENTS_UNITS:
 				st.session_state[ 'tidesandcurrents_units' ] = 'metric'
 			
-			if st.session_state.get( 'tidesandcurrents_time_zone', 'gmt' ) not in TIDESANDCURRENTS_TIME_ZONES:
+			if st.session_state.get( 'tidesandcurrents_time_zone', 'gmt' ) not in cfg.TIDESANDCURRENTS_TIME_ZONES:
 				st.session_state[ 'tidesandcurrents_time_zone' ] = 'gmt'
 			
-			if st.session_state.get( 'tidesandcurrents_interval', 'hilo' ) not in TIDESANDCURRENTS_INTERVALS:
+			if st.session_state.get( 'tidesandcurrents_interval', 'hilo' ) not in cfg.TIDESANDCURRENTS_INTERVALS:
 				st.session_state[ 'tidesandcurrents_interval' ] = 'hilo'
 			
 			if 'tidesandcurrents_station_id' not in st.session_state:
@@ -9848,8 +9707,8 @@ elif mode == 'Environmental':
 				clear_if_active( 'NOAA Tides & Currents' )
 				st.session_state[ 'tidesandcurrents_clear_request' ] = False
 			
-			tac_mode = st.selectbox( 'Mode', options=TIDESANDCURRENTS_MODES,
-				index=TIDESANDCURRENTS_MODES.index( st.session_state.get(
+			tac_mode = st.selectbox( 'Mode', options=cfg.TIDESANDCURRENTS_MODES,
+				index=cfg.TIDESANDCURRENTS_MODES.index( st.session_state.get(
 					'tidesandcurrents_mode', 'water-level' ) ), key='tidesandcurrents_mode' )
 			
 			tac_station_id = st.text_input( 'Station ID',
@@ -9869,27 +9728,27 @@ elif mode == 'Environmental':
 			
 			option_c1, option_c2 = st.columns( 2 )
 			with option_c1:
-				tac_datum = st.selectbox( 'Datum', options=TIDESANDCURRENTS_DATUMS,
-					index=TIDESANDCURRENTS_DATUMS.index( st.session_state.get(
+				tac_datum = st.selectbox( 'Datum', options=cfg.TIDESANDCURRENTS_DATUMS,
+					index=cfg.TIDESANDCURRENTS_DATUMS.index( st.session_state.get(
 						'tidesandcurrents_datum', 'MLLW' ) ), key='tidesandcurrents_datum',
 					disabled=( tac_mode == 'station') )
 			
 			with option_c2:
-				tac_units = st.selectbox( 'Units', options=TIDESANDCURRENTS_UNITS,
-					index=TIDESANDCURRENTS_UNITS.index( st.session_state.get(
+				tac_units = st.selectbox( 'Units', options=cfg.TIDESANDCURRENTS_UNITS,
+					index=cfg.TIDESANDCURRENTS_UNITS.index( st.session_state.get(
 						'tidesandcurrents_units', 'metric' ) ), key='tidesandcurrents_units',
 					disabled=( tac_mode == 'station') )
 			
 			option_c3, option_c4 = st.columns( 2 )
 			with option_c3:
-				tac_time_zone = st.selectbox( 'Time Zone', options=TIDESANDCURRENTS_TIME_ZONES,
-					index=TIDESANDCURRENTS_TIME_ZONES.index( st.session_state.get(
+				tac_time_zone = st.selectbox( 'Time Zone', options=cfg.TIDESANDCURRENTS_TIME_ZONES,
+					index=cfg.TIDESANDCURRENTS_TIME_ZONES.index( st.session_state.get(
 						'tidesandcurrents_time_zone', 'gmt' ) ), key='tidesandcurrents_time_zone',
 					disabled=( tac_mode == 'station') )
 			
 			with option_c4:
-				tac_interval = st.selectbox( 'Interval', options=TIDESANDCURRENTS_INTERVALS,
-					index=TIDESANDCURRENTS_INTERVALS.index( st.session_state.get(
+				tac_interval = st.selectbox( 'Interval', options=cfg.TIDESANDCURRENTS_INTERVALS,
+					index=cfg.TIDESANDCURRENTS_INTERVALS.index( st.session_state.get(
 						'tidesandcurrents_interval', 'hilo' ) ), key='tidesandcurrents_interval',
 					disabled=( tac_mode != 'tide-predictions') )
 			
@@ -9907,21 +9766,15 @@ elif mode == 'Environmental':
 			
 			with btn_c2:
 				st.button( 'Clear', key='tidesandcurrents_clear',
-					on_click=_clear_tidesandcurrents_state, width='stretch' )
+					on_click=clear_tidesandcurrents_state, width='stretch' )
 			
 			if tac_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NOAA Tides & Currents'
 				
 		# -------- EPA UV Index Settings
 		with st.expander( label='EPA UV Index', icon='☀️', expanded=False ):
-			UVINDEX_MODES = [ 'daily-zip', 'daily-city-state', 'hourly-zip', 'hourly-city-state' ]
-			UVINDEX_STATE_CODES = [ 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL',
-					'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI',
-					'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH',
-					'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV',
-					'WI', 'WY', 'AS', 'GU', 'MP', 'PR', 'VI' ]
-			
-			def _clear_uvindex_state( ) -> None:
+
+			def clear_uvindex_state( ) -> None:
 				st.session_state[ 'uvindex_clear_request' ] = True
 			
 			if 'uvindex_results' not in st.session_state:
@@ -9930,10 +9783,10 @@ elif mode == 'Environmental':
 			if 'uvindex_clear_request' not in st.session_state:
 				st.session_state[ 'uvindex_clear_request' ] = False
 			
-			if st.session_state.get( 'uvindex_mode', 'daily-zip' ) not in UVINDEX_MODES:
+			if st.session_state.get( 'uvindex_mode', 'daily-zip' ) not in cfg.UVINDEX_MODES:
 				st.session_state[ 'uvindex_mode' ] = 'daily-zip'
 			
-			if st.session_state.get( 'uvindex_state', 'VA' ) not in UVINDEX_STATE_CODES:
+			if st.session_state.get( 'uvindex_state', 'VA' ) not in cfg.UVINDEX_STATE_CODES:
 				st.session_state[ 'uvindex_state' ] = 'VA'
 			
 			if 'uvindex_zip_code' not in st.session_state:
@@ -9955,8 +9808,8 @@ elif mode == 'Environmental':
 				clear_if_active( 'EPA UV Index' )
 				st.session_state[ 'uvindex_clear_request' ] = False
 			
-			uvindex_mode = st.selectbox( 'Mode', options=UVINDEX_MODES,
-				index=UVINDEX_MODES.index( st.session_state.get( 'uvindex_mode', 'daily-zip' ) ),
+			uvindex_mode = st.selectbox( 'Mode', options=cfg.UVINDEX_MODES,
+				index=cfg.UVINDEX_MODES.index( st.session_state.get( 'uvindex_mode', 'daily-zip' ) ),
 				key='uvindex_mode' )
 			
 			uvindex_zip_code = st.text_input( 'Zip Code', value=st.session_state.get(
@@ -9973,8 +9826,8 @@ elif mode == 'Environmental':
 					placeholder='Example: Arlington' )
 			
 			with city_c2:
-				uvindex_state = st.selectbox( 'State', options=UVINDEX_STATE_CODES,
-					index=UVINDEX_STATE_CODES.index( st.session_state.get( 'uvindex_state', 'VA' ) ),
+				uvindex_state = st.selectbox( 'State', options=cfg.UVINDEX_STATE_CODES,
+					index=cfg.UVINDEX_STATE_CODES.index( st.session_state.get( 'uvindex_state', 'VA' ) ),
 					key='uvindex_state', disabled=(
 							uvindex_mode not in [ 'daily-city-state', 'hourly-city-state' ]) )
 			
@@ -9989,28 +9842,18 @@ elif mode == 'Environmental':
 				uvindex_submit = st.button( 'Submit', key='uvindex_submit', width='stretch' )
 			
 			with btn_c2:
-				st.button( 'Clear', key='uvindex_clear', on_click=_clear_uvindex_state, width='stretch' )
+				st.button( 'Clear', key='uvindex_clear', on_click=clear_uvindex_state, width='stretch' )
 			
 			if uvindex_submit:
 				st.session_state[ 'environmental_active_source' ] = 'EPA UV Index'
 				
 		# -------- Purple Air Settings
 		with st.expander( label='Purple Air', icon='🟣', expanded=False ):
-			PURPLEAIR_MODES = [ 'sensors', 'sensor' ]
-			PURPLEAIR_FIELD_OPTIONS = [ 'name', 'pm2.5', 'temperature', 'humidity', 'latitude',
-					'longitude', 'last_seen', 'location_type', 'model', 'hardware', 'pm2.5_cf_1_a',
-					'pm2.5_cf_1_b', 'pressure', 'firmware_version', 'rssi' ]
 			
-			PURPLEAIR_SENSOR_LIST_DEFAULT_FIELDS = [ 'name', 'pm2.5', 'temperature', 'humidity',
-					'latitude', 'longitude', 'last_seen', 'location_type' ]
 			
-			PURPLEAIR_SENSOR_DETAIL_DEFAULT_FIELDS = [ 'name', 'model', 'hardware', 'pm2.5_cf_1_a',
-					'pm2.5_cf_1_b', 'temperature', 'humidity', 'pressure', 'latitude', 'longitude',
-					'last_seen', 'firmware_version', 'rssi' ]
 			
-			PURPLEAIR_LOCATION_TYPES = { 'Outdoor': 0, 'Indoor': 1 }
 			
-			def _clear_purpleair_state( ) -> None:
+			def clear_purpleair_state( ) -> None:
 				'''
 					Purpose:
 					--------
@@ -10027,7 +9870,7 @@ elif mode == 'Environmental':
 				'''
 				st.session_state[ 'purpleair_clear_request' ] = True
 			
-			def _coerce_optional_float( value: object ) -> float | None:
+			def coerce_optional_float( value: object ) -> float | None:
 				'''
 					Purpose:
 					--------
@@ -10057,7 +9900,7 @@ elif mode == 'Environmental':
 			if 'purpleair_clear_request' not in st.session_state:
 				st.session_state[ 'purpleair_clear_request' ] = False
 			
-			if st.session_state.get( 'purpleair_mode', 'sensors' ) not in PURPLEAIR_MODES:
+			if st.session_state.get( 'purpleair_mode', 'sensors' ) not in cfg.PURPLEAIR_MODES:
 				st.session_state[ 'purpleair_mode' ] = 'sensors'
 			
 			if 'purpleair_sensor_index' not in st.session_state:
@@ -10085,7 +9928,7 @@ elif mode == 'Environmental':
 				st.session_state[ 'purpleair_modified_since' ] = 0
 			
 			if 'purpleair_fields' not in st.session_state:
-				st.session_state[ 'purpleair_fields' ] = PURPLEAIR_SENSOR_LIST_DEFAULT_FIELDS
+				st.session_state[ 'purpleair_fields' ] = cfg.PURPLEAIR_SENSOR_LIST_DEFAULT_FIELDS
 			
 			if 'purpleair_timeout' not in st.session_state:
 				st.session_state[ 'purpleair_timeout' ] = 20
@@ -10100,18 +9943,18 @@ elif mode == 'Environmental':
 				st.session_state[ 'purpleair_location_type_label' ] = 'Outdoor'
 				st.session_state[ 'purpleair_max_age' ] = 0
 				st.session_state[ 'purpleair_modified_since' ] = 0
-				st.session_state[ 'purpleair_fields' ] = PURPLEAIR_SENSOR_LIST_DEFAULT_FIELDS
+				st.session_state[ 'purpleair_fields' ] = cfg.PURPLEAIR_SENSOR_LIST_DEFAULT_FIELDS
 				st.session_state[ 'purpleair_timeout' ] = 20
 				st.session_state[ 'purpleair_results' ] = { }
 				clear_if_active( 'Purple Air' )
 				st.session_state[ 'purpleair_clear_request' ] = False
 			
-			purpleair_mode = st.selectbox( 'Mode', options=PURPLEAIR_MODES,
-				index=PURPLEAIR_MODES.index( st.session_state.get( 'purpleair_mode', 'sensors' ) ),
+			purpleair_mode = st.selectbox( 'Mode', options=cfg.PURPLEAIR_MODES,
+				index=cfg.PURPLEAIR_MODES.index( st.session_state.get( 'purpleair_mode', 'sensors' ) ),
 				key='purpleair_mode' )
 			
 			default_fields = (
-					PURPLEAIR_SENSOR_DETAIL_DEFAULT_FIELDS if purpleair_mode == 'sensor' else PURPLEAIR_SENSOR_LIST_DEFAULT_FIELDS)
+					cfg.PURPLEAIR_SENSOR_DETAIL_DEFAULT_FIELDS if purpleair_mode == 'sensor' else cfg.PURPLEAIR_SENSOR_LIST_DEFAULT_FIELDS)
 			
 			if not st.session_state.get( 'purpleair_fields', [ ] ):
 				st.session_state[ 'purpleair_fields' ] = default_fields
@@ -10121,9 +9964,9 @@ elif mode == 'Environmental':
 				key='purpleair_sensor_index', disabled=( purpleair_mode != 'sensor'),
 				placeholder='Example: 78307' )
 			
-			purpleair_fields = st.multiselect( 'Fields', options=PURPLEAIR_FIELD_OPTIONS,
+			purpleair_fields = st.multiselect( 'Fields', options=cfg.PURPLEAIR_FIELD_OPTIONS,
 				default=[ field for field in st.session_state.get(
-					'purpleair_fields', default_fields ) if field in PURPLEAIR_FIELD_OPTIONS ],
+					'purpleair_fields', default_fields ) if field in cfg.PURPLEAIR_FIELD_OPTIONS ],
 				key='purpleair_fields' )
 			
 			bbox_c1, bbox_c2 = st.columns( 2 )
@@ -10150,7 +9993,7 @@ elif mode == 'Environmental':
 			
 			opt_c1, opt_c2 = st.columns( 2 )
 			with opt_c1:
-				location_labels = list( PURPLEAIR_LOCATION_TYPES.keys( ) )
+				location_labels = list( cfg.PURPLEAIR_LOCATION_TYPES.keys( ) )
 				current_location_label = st.session_state.get(
 					'purpleair_location_type_label', 'Outdoor' )
 				
@@ -10186,20 +10029,18 @@ elif mode == 'Environmental':
 			
 			with btn_c2:
 				st.button( 'Clear', key='purpleair_clear',
-					on_click=_clear_purpleair_state, width='stretch' )
+					on_click=clear_purpleair_state, width='stretch' )
 			
 			if purpleair_submit:
 				st.session_state[ 'environmental_active_source' ] = 'Purple Air'
 				
 		# -------- Open Air Quality
 		with st.expander( label='Open Air Quality', icon='🌬️', expanded=False ):
-			OPENAQ_MODES = [ 'countries', 'providers', 'parameters', 'locations', 'latest',
-					'parameter_latest' ]
 			
-			def _clear_openaq_state( ) -> None:
+			def clear_openaq_state( ) -> None:
 				st.session_state[ 'openaq_clear_request' ] = True
 			
-			def _coerce_optional_integer( value: object ) -> int | None:
+			def coerce_optional_integer( value: object ) -> int | None:
 				text = str( value or '' ).strip( )
 				if not text:
 					return None
@@ -10212,7 +10053,7 @@ elif mode == 'Environmental':
 			if 'openaq_clear_request' not in st.session_state:
 				st.session_state[ 'openaq_clear_request' ] = False
 			
-			if st.session_state.get( 'openaq_mode', 'locations' ) not in OPENAQ_MODES:
+			if st.session_state.get( 'openaq_mode', 'locations' ) not in cfg.OPENAQ_MODES:
 				st.session_state[ 'openaq_mode' ] = 'locations'
 			
 			if 'openaq_location_id' not in st.session_state:
@@ -10261,8 +10102,8 @@ elif mode == 'Environmental':
 				clear_if_active( 'Open Air Quality' )
 				st.session_state[ 'openaq_clear_request' ] = False
 			
-			openaq_mode = st.selectbox( 'Mode', options=OPENAQ_MODES,
-				index=OPENAQ_MODES.index( st.session_state.get( 'openaq_mode', 'locations' ) ),
+			openaq_mode = st.selectbox( 'Mode', options=cfg.OPENAQ_MODES,
+				index=cfg.OPENAQ_MODES.index( st.session_state.get( 'openaq_mode', 'locations' ) ),
 				key='openaq_mode', help=(
 				'Select one of the wrapper-supported OpenAQ v3 '
 				'modes. '
@@ -10330,24 +10171,19 @@ elif mode == 'Environmental':
 				openaq_submit = st.button( 'Submit', key='openaq_submit', width='stretch' )
 			
 			with btn_c2:
-				st.button( 'Clear', key='openaq_clear', on_click=_clear_openaq_state )
+				st.button( 'Clear', key='openaq_clear', on_click=clear_openaq_state )
 			
 			if openaq_submit:
 				st.session_state[ 'environmental_active_source' ] = 'Open Air Quality'
 				
 		# -------- NASA FIRMS Settings
 		with st.expander( label='NASA FIRMS', icon='🔥', expanded=False ):
-			FIRMS_MODES = [ 'area', 'data-availability' ]
-			FIRMS_SOURCES = [ 'LANDSAT_NRT', 'MODIS_NRT', 'MODIS_SP', 'VIIRS_NOAA20_NRT',
-					'VIIRS_NOAA20_SP', 'VIIRS_NOAA21_NRT', 'VIIRS_SNPP_NRT', 'VIIRS_SNPP_SP' ]
 			
-			FIRMS_SENSORS = [ 'ALL', 'LANDSAT_NRT', 'MODIS_NRT', 'MODIS_SP', 'VIIRS_NOAA20_NRT',
-					'VIIRS_NOAA20_SP', 'VIIRS_NOAA21_NRT', 'VIIRS_SNPP_NRT', 'VIIRS_SNPP_SP' ]
 			
-			def _clear_firms_state( ) -> None:
+			def clear_firms_state( ) -> None:
 				st.session_state[ 'firms_clear_request' ] = True
 			
-			def _validate_firms_area_coordinates( value: str ) -> str:
+			def validate_firms_area_coordinates( value: str ) -> str:
 				text = str( value or '' ).strip( )
 				
 				if not text:
@@ -10385,13 +10221,13 @@ elif mode == 'Environmental':
 			if 'firms_clear_request' not in st.session_state:
 				st.session_state[ 'firms_clear_request' ] = False
 			
-			if st.session_state.get( 'firms_mode', 'area' ) not in FIRMS_MODES:
+			if st.session_state.get( 'firms_mode', 'area' ) not in cfg.FIRMS_MODES:
 				st.session_state[ 'firms_mode' ] = 'area'
 			
-			if st.session_state.get( 'firms_source', 'VIIRS_SNPP_NRT' ) not in FIRMS_SOURCES:
+			if st.session_state.get( 'firms_source', 'VIIRS_SNPP_NRT' ) not in cfg.FIRMS_SOURCES:
 				st.session_state[ 'firms_source' ] = 'VIIRS_SNPP_NRT'
 			
-			if st.session_state.get( 'firms_sensor', 'ALL' ) not in FIRMS_SENSORS:
+			if st.session_state.get( 'firms_sensor', 'ALL' ) not in cfg.FIRMS_SENSORS:
 				st.session_state[ 'firms_sensor' ] = 'ALL'
 			
 			if 'firms_area_coordinates' not in st.session_state:
@@ -10418,12 +10254,12 @@ elif mode == 'Environmental':
 				clear_if_active( 'NASA FIRMS' )
 				st.session_state[ 'firms_clear_request' ] = False
 			
-			firms_mode = st.selectbox( 'Mode', options=FIRMS_MODES,
-				index=FIRMS_MODES.index( st.session_state.get( 'firms_mode', 'area' ) ),
+			firms_mode = st.selectbox( 'Mode', options=cfg.FIRMS_MODES,
+				index=cfg.FIRMS_MODES.index( st.session_state.get( 'firms_mode', 'area' ) ),
 				key='firms_mode' )
 			
-			firms_source = st.selectbox( 'Source', options=FIRMS_SOURCES,
-				index=FIRMS_SOURCES.index( st.session_state.get( 'firms_source', 'VIIRS_SNPP_NRT' ) ),
+			firms_source = st.selectbox( 'Source', options=cfg.FIRMS_SOURCES,
+				index=cfg.FIRMS_SOURCES.index( st.session_state.get( 'firms_source', 'VIIRS_SNPP_NRT' ) ),
 				key='firms_source', disabled=( firms_mode != 'area') )
 			
 			firms_area_coordinates = st.text_input( 'Area Coordinates',
@@ -10440,8 +10276,8 @@ elif mode == 'Environmental':
 				key='firms_date', disabled=( firms_mode != 'area'),
 				placeholder='YYYY-MM-DD or blank for most recent' )
 			
-			firms_sensor = st.selectbox( 'Sensor', options=FIRMS_SENSORS,
-				index=FIRMS_SENSORS.index( st.session_state.get( 'firms_sensor', 'ALL' ) ),
+			firms_sensor = st.selectbox( 'Sensor', options=cfg.FIRMS_SENSORS,
+				index=cfg.FIRMS_SENSORS.index( st.session_state.get( 'firms_sensor', 'ALL' ) ),
 				key='firms_sensor', disabled=( firms_mode != 'data-availability') )
 			
 			firms_timeout = st.number_input( 'Timeout (seconds)', min_value=5, max_value=120,
@@ -10458,29 +10294,17 @@ elif mode == 'Environmental':
 				firms_submit = st.button( 'Submit', key='firms_submit', width='stretch' )
 			
 			with btn_c2:
-				st.button( 'Clear', key='firms_clear', on_click=_clear_firms_state, width='stretch' )
+				st.button( 'Clear', key='firms_clear', on_click=clear_firms_state, width='stretch' )
 			
 			if firms_submit:
 				st.session_state[ 'environmental_active_source' ] = 'NASA FIRMS'
 				
 		# -------- USGS Water Data Settings
 		with st.expander( label='USGS Water Data', icon='💧', expanded=False ):
-			USGSWATERDATA_MODES = [ 'monitoring-locations', 'time-series-metadata',
-					'latest-continuous', 'latest-daily' ]
-			
-			USGSWATERDATA_STATE_CODES = [ '', 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC',
-					'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA',
-					'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND',
-					'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA',
-					'WV', 'WI', 'WY', 'AS', 'GU', 'MP', 'PR', 'VI' ]
-			
-			USGSWATERDATA_SITE_TYPES = [ '', 'AG', 'AT', 'ES', 'FA', 'FA-CI', 'FA-CS', 'FA-DV',
-					'FA-FON', 'FA-GC', 'FA-HP', 'FA-LF', 'FA-OIL', 'FA-QC', 'FA-SEW', 'FA-SPS',
-					'FA-TEP', 'FA-WDS', 'FA-WIW', 'GL', 'GW', 'GW-CR', 'GW-EX', 'GW-HZ', 'GW-IW',
-					'GW-MW', 'GW-TH', 'LK', 'OC', 'OC-CO', 'SB', 'SP', 'ST', 'ST-CA', 'ST-DCH',
-					'ST-TS', 'WE' ]
-			
-			def _clear_usgswaterdata_state( ) -> None:
+
+
+
+			def clear_usgswaterdata_state( ) -> None:
 				st.session_state[ 'usgswaterdata_clear_request' ] = True
 			
 			if 'usgswaterdata_results' not in st.session_state:
@@ -10490,15 +10314,15 @@ elif mode == 'Environmental':
 				st.session_state[ 'usgswaterdata_clear_request' ] = False
 			
 			if st.session_state.get( 'usgswaterdata_mode',
-					'monitoring-locations' ) not in USGSWATERDATA_MODES:
+					'monitoring-locations' ) not in cfg.USGSWATERDATA_MODES:
 				st.session_state[ 'usgswaterdata_mode' ] = 'monitoring-locations'
 			
 			if st.session_state.get( 'usgswaterdata_state_code',
-					'' ) not in USGSWATERDATA_STATE_CODES:
+					'' ) not in cfg.USGSWATERDATA_STATE_CODES:
 				st.session_state[ 'usgswaterdata_state_code' ] = ''
 			
 			if st.session_state.get( 'usgswaterdata_site_type',
-					'' ) not in USGSWATERDATA_SITE_TYPES:
+					'' ) not in cfg.USGSWATERDATA_SITE_TYPES:
 				st.session_state[ 'usgswaterdata_site_type' ] = ''
 			
 			if 'usgswaterdata_monitoring_location_id' not in st.session_state:
@@ -10529,8 +10353,8 @@ elif mode == 'Environmental':
 				clear_if_active( 'USGS Water Data' )
 				st.session_state[ 'usgswaterdata_clear_request' ] = False
 			
-			usgswd_mode = st.selectbox( 'Mode', options=USGSWATERDATA_MODES,
-				index=USGSWATERDATA_MODES.index( st.session_state.get(
+			usgswd_mode = st.selectbox( 'Mode', options=cfg.USGSWATERDATA_MODES,
+				index=cfg.USGSWATERDATA_MODES.index( st.session_state.get(
 					'usgswaterdata_mode', 'monitoring-locations' ) ), key='usgswaterdata_mode' )
 			
 			usgswd_monitoring_location_id = st.text_input( 'Monitoring Location ID',
@@ -10540,8 +10364,8 @@ elif mode == 'Environmental':
 			meta_c1, meta_c2 = st.columns( 2 )
 			with meta_c1:
 				usgswd_state_code = st.selectbox( 'State Code',
-					options=USGSWATERDATA_STATE_CODES,
-					index=USGSWATERDATA_STATE_CODES.index(
+					options=cfg.USGSWATERDATA_STATE_CODES,
+					index=cfg.USGSWATERDATA_STATE_CODES.index(
 						st.session_state.get( 'usgswaterdata_state_code', '' ) ),
 					key='usgswaterdata_state_code',
 					disabled=(usgswd_mode != 'monitoring-locations'),
@@ -10554,8 +10378,8 @@ elif mode == 'Environmental':
 					disabled=(usgswd_mode != 'monitoring-locations'),
 					placeholder='Optional county code' )
 			
-			usgswd_site_type = st.selectbox( 'Site Type', options=USGSWATERDATA_SITE_TYPES,
-				index=USGSWATERDATA_SITE_TYPES.index( st.session_state.get(
+			usgswd_site_type = st.selectbox( 'Site Type', options=cfg.USGSWATERDATA_SITE_TYPES,
+				index=cfg.USGSWATERDATA_SITE_TYPES.index( st.session_state.get(
 					'usgswaterdata_site_type', '' ) ), key='usgswaterdata_site_type',
 				disabled=(usgswd_mode != 'monitoring-locations'),
 				format_func=lambda value: 'All' if value == '' else value,
@@ -10585,7 +10409,7 @@ elif mode == 'Environmental':
 			
 			with btn_c2:
 				st.button( 'Clear', key='usgswaterdata_clear',
-					on_click=_clear_usgswaterdata_state, width='stretch' )
+					on_click=clear_usgswaterdata_state, width='stretch' )
 			
 			if usgswd_submit:
 				st.session_state[ 'environmental_active_source' ] = 'USGS Water Data'
@@ -10710,7 +10534,7 @@ elif mode == 'Environmental':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 			
-			_promote_environmental_result( source='Air Now', result=result )
+			promote_environmental_result( source='Air Now', result=result )
 		
 		# -------- NOAA Climate Data Results
 		if active_source == 'NOAA Climate Data':
@@ -10802,14 +10626,14 @@ elif mode == 'Environmental':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 			
-			_promote_environmental_result( source='NOAA Climate Data', result=result )
+			promote_environmental_result( source='NOAA Climate Data', result=result )
 		
 		# -------- NASA EONET Results
 		if active_source == 'NASA EONET':
 			if eonet_submit:
 				try:
-					clean_start_date = _validate_eonet_date( 'Start Date', eonet_start_date )
-					clean_end_date = _validate_eonet_date( 'End Date', eonet_end_date )
+					clean_start_date = validate_eonet_date( 'Start Date', eonet_start_date )
+					clean_end_date = validate_eonet_date( 'End Date', eonet_end_date )
 					
 					if bool( clean_start_date ) != bool( clean_end_date ):
 						raise ValueError( 'Start Date and End Date must either both be supplied or '
@@ -10822,7 +10646,7 @@ elif mode == 'Environmental':
 						if start_value > end_value:
 							raise ValueError( 'Start Date must be on or before End Date.' )
 					
-					clean_bbox = _validate_eonet_bbox( eonet_bbox )
+					clean_bbox = validate_eonet_bbox( eonet_bbox )
 					
 					f = EoNet( )
 					result = f.fetch( mode=str( eonet_mode ), source=str( eonet_source ).strip( ),
@@ -10919,7 +10743,7 @@ elif mode == 'Environmental':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 			
-			_promote_environmental_result( source='NASA EONET', result=result )
+			promote_environmental_result( source='NASA EONET', result=result )
 		
 		# -------- EPA Envirofacts
 		if active_source == 'EPA Envirofacts':
@@ -11004,7 +10828,7 @@ elif mode == 'Environmental':
 				
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
-			_promote_environmental_result( source='EPA Envirofacts', result=result )
+			promote_environmental_result( source='EPA Envirofacts', result=result )
 		
 		# -------- NOAA Tides & Currents
 		if active_source == 'NOAA Tides & Currents':
@@ -11099,7 +10923,7 @@ elif mode == 'Environmental':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 			
-			_promote_environmental_result( source='NOAA Tides & Currents', result=result )
+			promote_environmental_result( source='NOAA Tides & Currents', result=result )
 		
 		# -------- EPA UV Index Results
 		if active_source == 'EPA UV Index':
@@ -11202,7 +11026,7 @@ elif mode == 'Environmental':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 			
-			_promote_environmental_result( source='EPA UV Index', result=result )
+			promote_environmental_result( source='EPA UV Index', result=result )
 		
 		# -------- Purple Air Results
 		if active_source == 'Purple Air':
@@ -11229,11 +11053,11 @@ elif mode == 'Environmental':
 					result = f.fetch( mode=str( purpleair_mode ),
 						sensor_index=( None if not str( purpleair_sensor_index ).strip( ) \
 							               else int( purpleair_sensor_index )),
-						nwlng=_coerce_optional_float( purpleair_nwlng ),
-						nwlat=_coerce_optional_float( purpleair_nwlat ),
-						selng=_coerce_optional_float( purpleair_selng ),
-						selat=_coerce_optional_float( purpleair_selat ),
-						location_type=int( PURPLEAIR_LOCATION_TYPES.get(
+						nwlng=coerce_optional_float( purpleair_nwlng ),
+						nwlat=coerce_optional_float( purpleair_nwlat ),
+						selng=coerce_optional_float( purpleair_selng ),
+						selat=coerce_optional_float( purpleair_selat ),
+						location_type=int( cfg.PURPLEAIR_LOCATION_TYPES.get(
 							purpleair_location_type_label, 0 ) ), max_age=int( purpleair_max_age ),
 						modified_since=int( purpleair_modified_since ), fields=selected_fields,
 						time=int( purpleair_timeout ) )
@@ -11321,7 +11145,7 @@ elif mode == 'Environmental':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 			
-			_promote_environmental_result( source='Purple Air', result=result )
+			promote_environmental_result( source='Purple Air', result=result )
 		
 		# -------- Open Air Quality
 		if active_source == 'Open Air Quality':
@@ -11335,9 +11159,9 @@ elif mode == 'Environmental':
 					
 					f = OpenAQ( )
 					result = f.fetch( mode=str( openaq_mode ),
-						location_id=_coerce_optional_integer( openaq_location_id ),
-						parameter_id=_coerce_optional_integer( openaq_parameter_id ),
-						country_id=_coerce_optional_integer( openaq_country_id ),
+						location_id=coerce_optional_integer( openaq_location_id ),
+						parameter_id=coerce_optional_integer( openaq_parameter_id ),
+						country_id=coerce_optional_integer( openaq_country_id ),
 						coordinates=str( openaq_coordinates ).strip( ),
 						radius=int( openaq_radius ),
 						providers_id=str( openaq_providers_id ).strip( ),
@@ -11439,13 +11263,13 @@ elif mode == 'Environmental':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 			
-			_promote_environmental_result( source='Open Air Quality', result=result )
+			promote_environmental_result( source='Open Air Quality', result=result )
 		
 		# -------- NASA FIRMS Results
 		if active_source == 'NASA FIRMS':
 			if firms_submit:
 				try:
-					clean_area_coordinates = _validate_firms_area_coordinates( firms_area_coordinates )
+					clean_area_coordinates = validate_firms_area_coordinates( firms_area_coordinates )
 					clean_date = str( firms_date or '' ).strip( )
 					if clean_date:
 						dt.datetime.strptime( clean_date, '%Y-%m-%d' )
@@ -11545,7 +11369,7 @@ elif mode == 'Environmental':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 			
-			_promote_environmental_result( source='NASA FIRMS', result=result )
+			promote_environmental_result( source='NASA FIRMS', result=result )
 		
 		# -------- USGS Water Data Results
 		if active_source == 'USGS Water Data':
@@ -11661,7 +11485,7 @@ elif mode == 'Environmental':
 				with st.expander( 'Raw Result', expanded=False ):
 					st.json( result )
 
-			_promote_environmental_result( source=active_source,
+			promote_environmental_result( source=active_source,
 				result=st.session_state.get( 'usgswaterdata_results' ) )
 		
 		render_document_processing_tabs( key_prefix='environmental' )
@@ -11673,11 +11497,11 @@ elif mode == 'Astronomical':
 	st.session_state.setdefault( 'astronomical_active_source', '' )
 	st.session_state.setdefault( 'astronomical_documents', [ ] )
 	st.session_state.setdefault( 'astronomical_raw_result', None )
-	def _build_astronomical_documents( source: str, result: Any ) -> List[ Document ]:
+	def build_astronomical_documents( source: str, result: Any ) -> List[ Document ]:
 		"""Build record-oriented documents from a Astronomical provider result."""
 		return build_source_documents( mode_name='Astronomical', source_name=source, result=result )
 
-	def _promote_astronomical_result( source: str, result: Any ) -> List[ Document ]:
+	def promote_astronomical_result( source: str, result: Any ) -> List[ Document ]:
 		"""Promote a source result into the shared Astronomical document state.
 
 		Purpose:
@@ -11720,7 +11544,7 @@ elif mode == 'Astronomical':
 				clear_if_active( 'US Naval Observatory' )
 				st.session_state[ 'navalobservatory_clear_request' ] = False
 			
-			def _clear_navalobservatory_state( ) -> None:
+			def clear_navalobservatory_state( ) -> None:
 				st.session_state[ 'navalobservatory_clear_request' ] = True
 			
 			naval_date = st.date_input( 'Date', value=st.session_state.get(
@@ -11758,7 +11582,7 @@ elif mode == 'Astronomical':
 					use_container_width=True, width='stretch' )
 			with b2:
 				naval_clear = st.button( 'Clear', key='navalobservatory_clear',
-					on_click=_clear_navalobservatory_state, width='stretch' )
+					on_click=clear_navalobservatory_state, width='stretch' )
 			
 			if naval_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'US Naval Observatory'
@@ -11783,10 +11607,10 @@ elif mode == 'Astronomical':
 				clear_if_active( 'Satellite Center' )
 				st.session_state[ 'satellitecenter_clear_request' ] = False
 			
-			def _clear_satellitecenter_state( ) -> None:
+			def clear_satellitecenter_state( ) -> None:
 				st.session_state[ 'satellitecenter_clear_request' ] = True
 			
-			def _safe_dataframe( rows: Any ) -> pd.DataFrame:
+			def safe_dataframe( rows: Any ) -> pd.DataFrame:
 				try:
 					if isinstance( rows, pd.DataFrame ):
 						return rows
@@ -11803,8 +11627,8 @@ elif mode == 'Astronomical':
 				except Exception:
 					return pd.DataFrame( )
 			
-			def _render_satellite_table( title: str, rows: Any ) -> None:
-				df_local = _safe_dataframe( rows )
+			def render_satellite_table( title: str, rows: Any ) -> None:
+				df_local = safe_dataframe( rows )
 				if not df_local.empty:
 					st.markdown( title )
 					st.data_editor( df_local, use_container_width=True, hide_index=True )
@@ -11871,7 +11695,7 @@ elif mode == 'Astronomical':
 			
 			with b2:
 				st.button( 'Clear', key='satellitecenter_clear',
-					on_click=_clear_satellitecenter_state, width='stretch' )
+					on_click=clear_satellitecenter_state, width='stretch' )
 			
 			if satellite_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'Satellite Center'
@@ -11899,7 +11723,7 @@ elif mode == 'Astronomical':
 				clear_if_active( 'Astro Catalog' )
 				st.session_state[ 'astrocatalog_clear_request' ] = False
 			
-			def _clear_astrocatalog_state( ) -> None:
+			def clear_astrocatalog_state( ) -> None:
 				st.session_state[ 'astrocatalog_clear_request' ] = True
 			
 			astro_mode = st.selectbox( 'Mode', options=[ 'object_query', 'cone_search' ],
@@ -11967,7 +11791,7 @@ elif mode == 'Astronomical':
 			with b1:
 				astro_submit = st.button( 'Submit', key='astrocatalog_submit', width='stretch' )
 			with b2:
-				st.button( 'Clear', key='astrocatalog_clear', on_click=_clear_astrocatalog_state,
+				st.button( 'Clear', key='astrocatalog_clear', on_click=clear_astrocatalog_state,
 					width='stretch' )
 			
 			if astro_submit:
@@ -11993,7 +11817,7 @@ elif mode == 'Astronomical':
 				clear_if_active( 'Astro Query' )
 				st.session_state[ 'astroquery_clear_request' ] = False
 			
-			def _clear_astroquery_state( ) -> None:
+			def clear_astroquery_state( ) -> None:
 				st.session_state[ 'astroquery_clear_request' ] = True
 			
 			astroquery_mode = st.selectbox( 'Mode',
@@ -12051,7 +11875,7 @@ elif mode == 'Astronomical':
 			with b1:
 				astroquery_submit = st.button( 'Submit', key='astroquery_submit', width='stretch' )
 			with b2:
-				st.button( 'Clear', key='astroquery_clear', on_click=_clear_astroquery_state,
+				st.button( 'Clear', key='astroquery_clear', on_click=clear_astroquery_state,
 					width='stretch' )
 			
 			if astroquery_submit:
@@ -12083,7 +11907,7 @@ elif mode == 'Astronomical':
 				clear_if_active( 'Star Map' )
 				st.session_state[ 'starmap_clear_request' ] = False
 			
-			def _clear_starmap_state( ) -> None:
+			def clear_starmap_state( ) -> None:
 				st.session_state[ 'starmap_clear_request' ] = True
 			
 			starmap_mode = st.selectbox( 'Mode',
@@ -12169,7 +11993,7 @@ elif mode == 'Astronomical':
 			with b1:
 				starmap_submit = st.button( 'Submit', key='starmap_submit', width='stretch' )
 			with b2:
-				st.button( 'Clear', key='starmap_clear', on_click=_clear_starmap_state,
+				st.button( 'Clear', key='starmap_clear', on_click=clear_starmap_state,
 					width='stretch' )
 			
 			if starmap_submit:
@@ -12195,7 +12019,7 @@ elif mode == 'Astronomical':
 				clear_if_active( 'SIMBAD' )
 				st.session_state[ 'simbad_clear_request' ] = False
 			
-			def _clear_simbad_state( ) -> None:
+			def clear_simbad_state( ) -> None:
 				st.session_state[ 'simbad_clear_request' ] = True
 			
 			simbad_mode = st.selectbox( 'Mode', options=[ 'object_search', 'object_ids',
@@ -12257,7 +12081,7 @@ elif mode == 'Astronomical':
 				simbad_submit = st.button( 'Submit', key='simbad_submit', width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='simbad_clear', on_click=_clear_simbad_state,
+				st.button( 'Clear', key='simbad_clear', on_click=clear_simbad_state,
 					width='stretch' )
 			
 			if simbad_submit:
@@ -12288,7 +12112,7 @@ elif mode == 'Astronomical':
 				clear_if_active( 'Space Weather' )
 				st.session_state[ 'spaceweather_clear_request' ] = False
 			
-			def _clear_spaceweather_state( ) -> None:
+			def clear_spaceweather_state( ) -> None:
 				st.session_state[ 'spaceweather_clear_request' ] = True
 			
 			spaceweather_mode = st.selectbox( 'Mode', options=[ 'cme', 'cme_analysis', 'gst',
@@ -12377,7 +12201,7 @@ elif mode == 'Astronomical':
 					width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='spaceweather_clear', on_click=_clear_spaceweather_state,
+				st.button( 'Clear', key='spaceweather_clear', on_click=clear_spaceweather_state,
 					width='stretch' )
 			
 			if spaceweather_submit:
@@ -12412,7 +12236,7 @@ elif mode == 'Astronomical':
 				clear_if_active( 'Star Chart' )
 				st.session_state[ 'starchart_clear_request' ] = False
 			
-			def _clear_starchart_state( ) -> None:
+			def clear_starchart_state( ) -> None:
 				'''
 					Purpose:
 					--------
@@ -12533,7 +12357,7 @@ elif mode == 'Astronomical':
 				starchart_submit = st.button( 'Submit', key='starchart_submit', width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='starchart_clear', on_click=_clear_starchart_state,
+				st.button( 'Clear', key='starchart_clear', on_click=clear_starchart_state,
 					width='stretch' )
 			
 			if starchart_submit:
@@ -12572,7 +12396,7 @@ elif mode == 'Astronomical':
 				clear_if_active( 'Near Earth Objects' )
 				st.session_state[ 'nearbyobjects_clear_request' ] = False
 			
-			def _clear_nearbyobjects_state( ) -> None:
+			def clear_nearbyobjects_state( ) -> None:
 				'''
 					Purpose:
 					--------
@@ -12732,7 +12556,7 @@ elif mode == 'Astronomical':
 			
 			with b2:
 				st.button( 'Clear', key='nearbyobjects_clear',
-					on_click=_clear_nearbyobjects_state, width='stretch' )
+					on_click=clear_nearbyobjects_state, width='stretch' )
 			
 			if nearby_submit:
 				st.session_state[ 'astronomical_active_source' ] = 'Near Earth Objects'
@@ -12905,7 +12729,7 @@ elif mode == 'Astronomical':
 										'EndTime': item.get( 'EndTime', '' ),
 										'GeoLocation': location_value, } )
 						
-						_render_satellite_table( f'#### Observatories ({len( summary_rows )})',
+						render_satellite_table( f'#### Observatories ({len( summary_rows )})',
 							summary_rows )
 					else:
 						st.info( 'No observatories were returned.' )
@@ -12937,7 +12761,7 @@ elif mode == 'Astronomical':
 										'Code': item.get( 'Code', '' ),
 										'Location': location_value, } )
 						
-						_render_satellite_table( f'#### Ground Stations ({len( summary_rows )})',
+						render_satellite_table( f'#### Ground Stations ({len( summary_rows )})',
 							summary_rows )
 					else:
 						st.markdown( '#### Ground Stations' )
@@ -12947,11 +12771,11 @@ elif mode == 'Astronomical':
 					st.markdown( '#### Locations' )
 					if isinstance( result, dict ):
 						if 'Data' in result and isinstance( result.get( 'Data' ), list ):
-							_render_satellite_table( '##### Position Samples', result.get( 'Data',
+							render_satellite_table( '##### Position Samples', result.get( 'Data',
 								[ ] ) )
 						elif 'Coordinates' in result and isinstance( result.get( 'Coordinates' ),
 								list ):
-							_render_satellite_table( '##### Coordinates', result.get(
+							render_satellite_table( '##### Coordinates', result.get(
 								'Coordinates', [ ] ) )
 						else:
 							flat_rows: List[ Dict[ str, Any ] ] = [ ]
@@ -12960,7 +12784,7 @@ elif mode == 'Astronomical':
 									flat_rows.append( { 'Field': key, 'Value': value } )
 							
 							if flat_rows:
-								_render_satellite_table( '##### Summary', flat_rows )
+								render_satellite_table( '##### Summary', flat_rows )
 							else:
 								st.json( result )
 					else:
@@ -13553,7 +13377,7 @@ elif mode == 'Astronomical':
 					st.json( result )
 
 		if active_source in result_keys:
-			_promote_astronomical_result( source=active_source,
+			promote_astronomical_result( source=active_source,
 				result=st.session_state.get( result_keys[ active_source ] ) )
 		render_document_processing_tabs( key_prefix='astronomical' )
 
@@ -13571,19 +13395,18 @@ elif mode == 'Demographic':
 		
 		# ---- U.S. Census Bureau Settings
 		with st.expander( label='U.S. Census Bureau', icon='📊', expanded=False ):
-			CENSUS_MODES = [ 'variables', 'data' ]
 			
-			def _clear_census_state( ) -> None:
+			def clear_census_state( ) -> None:
 				st.session_state[ 'census_clear_request' ] = True
 			
-			def _validate_census_year( value: object ) -> str:
+			def validate_census_year( value: object ) -> str:
 				text = str( value or '' ).strip( )
 				if not re.fullmatch( r'\d{4}', text ):
 					raise ValueError( 'Year must be a four-digit Census API vintage year.' )
 				
 				return text
 			
-			def _validate_census_dataset( value: object ) -> str:
+			def validate_census_dataset( value: object ) -> str:
 				text = str( value or '' ).strip( ).strip( '/' )
 				if not text:
 					raise ValueError( 'Dataset is required.' )
@@ -13595,7 +13418,7 @@ elif mode == 'Demographic':
 				
 				return text
 			
-			def _validate_census_fields( value: object ) -> str:
+			def validate_census_fields( value: object ) -> str:
 				text = str( value or '' ).strip( )
 				
 				if not text:
@@ -13612,7 +13435,7 @@ elif mode == 'Demographic':
 				
 				return ','.join( fields )
 			
-			def _validate_census_geography_clause( name: str, value: object,
+			def validate_census_geography_clause( name: str, value: object,
 					required: bool = False ) -> str:
 				text = str( value or '' ).strip( )
 				
@@ -13632,7 +13455,7 @@ elif mode == 'Demographic':
 			if 'census_clear_request' not in st.session_state:
 				st.session_state[ 'census_clear_request' ] = False
 			
-			if st.session_state.get( 'census_mode', 'variables' ) not in CENSUS_MODES:
+			if st.session_state.get( 'census_mode', 'variables' ) not in cfg.CENSUS_MODES:
 				st.session_state[ 'census_mode' ] = 'variables'
 			
 			if 'census_year' not in st.session_state:
@@ -13669,7 +13492,7 @@ elif mode == 'Demographic':
 				clear_if_active( 'u_s_census_bureau' )
 				st.session_state[ 'census_clear_request' ] = False
 			
-			census_mode = st.selectbox( 'Mode', options=CENSUS_MODES, index=CENSUS_MODES.index(
+			census_mode = st.selectbox( 'Mode', options=cfg.CENSUS_MODES, index=cfg.CENSUS_MODES.index(
 				st.session_state.get( 'census_mode', 'variables' ) ), key='census_mode', help=(
 					'variables = dataset variable metadata; '
 					'data = tabular Census query using get/for/in.') )
@@ -13712,7 +13535,7 @@ elif mode == 'Demographic':
 				census_submit = st.button( 'Submit', key='census_submit', width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='census_clear', on_click=_clear_census_state,
+				st.button( 'Clear', key='census_clear', on_click=clear_census_state,
 					width='stretch' )
 			
 			if census_submit:
@@ -13720,14 +13543,12 @@ elif mode == 'Demographic':
 				
 		# ---- CDC SOCRATA Settings
 		with st.expander( label='CDC Socrata', icon='🩺', expanded=False ):
-			SOCRATA_MODES = [ 'rows', 'metadata' ]
 			
-			SOCRATA_CDC_DOMAINS = [ 'data.cdc.gov', 'chronicdata.cdc.gov' ]
 			
-			def _clear_socrata_state( ) -> None:
+			def clear_socrata_state( ) -> None:
 				st.session_state[ 'socrata_clear_request' ] = True
 			
-			def _validate_socrata_dataset_id( value: object ) -> str:
+			def validate_socrata_dataset_id( value: object ) -> str:
 				text = str( value or '' ).strip( ).replace( '.json', '' ).strip( '/' )
 				
 				if not text:
@@ -13745,10 +13566,10 @@ elif mode == 'Demographic':
 			if 'socrata_clear_request' not in st.session_state:
 				st.session_state[ 'socrata_clear_request' ] = False
 			
-			if st.session_state.get( 'socrata_mode', 'rows' ) not in SOCRATA_MODES:
+			if st.session_state.get( 'socrata_mode', 'rows' ) not in cfg.SOCRATA_MODES:
 				st.session_state[ 'socrata_mode' ] = 'rows'
 			
-			if st.session_state.get( 'socrata_domain', 'data.cdc.gov' ) not in SOCRATA_CDC_DOMAINS:
+			if st.session_state.get( 'socrata_domain', 'data.cdc.gov' ) not in cfg.SOCRATA_CDC_DOMAINS:
 				st.session_state[ 'socrata_domain' ] = 'data.cdc.gov'
 			
 			if 'socrata_dataset_id' not in st.session_state:
@@ -13790,13 +13611,13 @@ elif mode == 'Demographic':
 				clear_if_active( 'cdc_socrata' )
 				st.session_state[ 'socrata_clear_request' ] = False
 			
-			socrata_mode = st.selectbox( 'Mode', options=SOCRATA_MODES, index=SOCRATA_MODES.index(
+			socrata_mode = st.selectbox( 'Mode', options=cfg.SOCRATA_MODES, index=cfg.SOCRATA_MODES.index(
 				st.session_state.get( 'socrata_mode', 'rows' ) ), key='socrata_mode', help='rows = '
 			                                                                               'query '
 			                                                                               'dataset rows; metadata = inspect dataset metadata.' )
 			
-			socrata_domain = st.selectbox( 'Domain', options=SOCRATA_CDC_DOMAINS,
-				index=SOCRATA_CDC_DOMAINS.index( st.session_state.get( 'socrata_domain',
+			socrata_domain = st.selectbox( 'Domain', options=cfg.SOCRATA_CDC_DOMAINS,
+				index=cfg.SOCRATA_CDC_DOMAINS.index( st.session_state.get( 'socrata_domain',
 					'data.cdc.gov' ) ), key='socrata_domain', help='CDC Socrata portal domain.' )
 			
 			socrata_dataset_id = st.text_input( 'Dataset ID', value=st.session_state.get(
@@ -13852,7 +13673,7 @@ elif mode == 'Demographic':
 				socrata_submit = st.button( 'Submit', key='socrata_submit', width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='socrata_clear', on_click=_clear_socrata_state,
+				st.button( 'Clear', key='socrata_clear', on_click=clear_socrata_state,
 					width='stretch' )
 			
 			if socrata_submit:
@@ -13860,13 +13681,11 @@ elif mode == 'Demographic':
 				
 		# ---- US Health Data Settings
 		with st.expander( label='U.S. Health', icon='🏥', expanded=False ):
-			HEALTHDATA_MODES = [ 'rows', 'metadata' ]
-			HEALTHDATA_DOMAINS = [ 'healthdata.gov' ]
 			
-			def _clear_healthdata_state( ) -> None:
+			def clear_healthdata_state( ) -> None:
 				st.session_state[ 'healthdata_clear_request' ] = True
 			
-			def _validate_healthdata_dataset_id( value: object ) -> str:
+			def validate_healthdata_dataset_id( value: object ) -> str:
 				text = str( value or '' ).strip( ).replace( '.json', '' ).strip( '/' )
 				
 				if not text:
@@ -13884,11 +13703,11 @@ elif mode == 'Demographic':
 			if 'healthdata_clear_request' not in st.session_state:
 				st.session_state[ 'healthdata_clear_request' ] = False
 			
-			if st.session_state.get( 'healthdata_mode', 'rows' ) not in HEALTHDATA_MODES:
+			if st.session_state.get( 'healthdata_mode', 'rows' ) not in cfg.HEALTHDATA_MODES:
 				st.session_state[ 'healthdata_mode' ] = 'rows'
 			
 			if st.session_state.get(
-					'healthdata_domain', 'healthdata.gov' ) not in HEALTHDATA_DOMAINS:
+					'healthdata_domain', 'healthdata.gov' ) not in cfg.HEALTHDATA_DOMAINS:
 				st.session_state[ 'healthdata_domain' ] = 'healthdata.gov'
 			
 			if 'healthdata_dataset_id' not in st.session_state:
@@ -13930,13 +13749,13 @@ elif mode == 'Demographic':
 				clear_if_active( 'u_s_health' )
 				st.session_state[ 'healthdata_clear_request' ] = False
 			
-			healthdata_mode = st.selectbox( 'Mode', options=HEALTHDATA_MODES,
-				index=HEALTHDATA_MODES.index( st.session_state.get( 'healthdata_mode', 'rows' ) ),
+			healthdata_mode = st.selectbox( 'Mode', options=cfg.HEALTHDATA_MODES,
+				index=cfg.HEALTHDATA_MODES.index( st.session_state.get( 'healthdata_mode', 'rows' ) ),
 				key='healthdata_mode', help='rows = query dataset rows; metadata = inspect dataset '
 				                            'metadata.' )
 			
-			healthdata_domain = st.selectbox( 'Domain', options=HEALTHDATA_DOMAINS,
-				index=HEALTHDATA_DOMAINS.index( st.session_state.get( 'healthdata_domain',
+			healthdata_domain = st.selectbox( 'Domain', options=cfg.HEALTHDATA_DOMAINS,
+				index=cfg.HEALTHDATA_DOMAINS.index( st.session_state.get( 'healthdata_domain',
 					'healthdata.gov' ) ), key='healthdata_domain', help='HealthData.gov Socrata '
 				                                                        'portal domain.' )
 			
@@ -13995,7 +13814,7 @@ elif mode == 'Demographic':
 				healthdata_submit = st.button( 'Submit', key='healthdata_submit', width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='healthdata_clear', on_click=_clear_healthdata_state,
+				st.button( 'Clear', key='healthdata_clear', on_click=clear_healthdata_state,
 					width='stretch' )
 			
 			if healthdata_submit:
@@ -14003,16 +13822,12 @@ elif mode == 'Demographic':
 				
 		# ---- WHO Global Health Settings
 		with st.expander( label='WHO Global', icon='🌍', expanded=False ):
-			WHO_MODES = [ 'indicator_registry', 'athena' ]
-			WHO_QUERY_PRESETS = [ 'Indicator', 'Dimension', 'DIMENSION/COUNTRY/DimensionValues',
-					'DIMENSION/REGION', 'WHOSIS_000001', 'Custom...' ]
 			
-			WHO_FORMATS = [ 'json', 'xml', 'csv', 'csv&profile=text', 'csv&profile=verbose' ]
 			
-			def _clear_who_state( ) -> None:
+			def clear_who_state( ) -> None:
 				st.session_state[ 'who_clear_request' ] = True
 			
-			def _validate_who_query_path( value: object ) -> str:
+			def validate_who_query_path( value: object ) -> str:
 				text = str( value or '' ).strip( ).lstrip( '/' )
 				
 				if not text:
@@ -14036,13 +13851,13 @@ elif mode == 'Demographic':
 			if 'who_clear_request' not in st.session_state:
 				st.session_state[ 'who_clear_request' ] = False
 			
-			if st.session_state.get( 'who_mode', 'indicator_registry' ) not in WHO_MODES:
+			if st.session_state.get( 'who_mode', 'indicator_registry' ) not in cfg.WHO_MODES:
 				st.session_state[ 'who_mode' ] = 'indicator_registry'
 			
 			if 'who_query_path' not in st.session_state:
 				st.session_state[ 'who_query_path' ] = ''
 			
-			if st.session_state.get( 'who_query_path', '' ) in WHO_QUERY_PRESETS:
+			if st.session_state.get( 'who_query_path', '' ) in cfg.WHO_QUERY_PRESETS:
 				default_who_query_choice = st.session_state.get( 'who_query_path', 'Indicator' )
 			elif str( st.session_state.get( 'who_query_path', '' ) ).strip( ):
 				default_who_query_choice = 'Custom...'
@@ -14052,7 +13867,7 @@ elif mode == 'Demographic':
 			if 'who_query_choice' not in st.session_state:
 				st.session_state[ 'who_query_choice' ] = default_who_query_choice
 			
-			if st.session_state.get( 'who_query_choice', 'Indicator' ) not in WHO_QUERY_PRESETS:
+			if st.session_state.get( 'who_query_choice', 'Indicator' ) not in cfg.WHO_QUERY_PRESETS:
 				st.session_state[ 'who_query_choice' ] = default_who_query_choice
 			
 			if 'who_custom_query_path' not in st.session_state:
@@ -14060,7 +13875,7 @@ elif mode == 'Demographic':
 						'' if default_who_query_choice != 'Custom...' else st.session_state.get(
 							'who_query_path', '' ))
 			
-			if st.session_state.get( 'who_format', 'json' ) not in WHO_FORMATS:
+			if st.session_state.get( 'who_format', 'json' ) not in cfg.WHO_FORMATS:
 				st.session_state[ 'who_format' ] = 'json'
 			
 			if 'who_timeout' not in st.session_state:
@@ -14077,13 +13892,13 @@ elif mode == 'Demographic':
 				clear_if_active( 'who_global' )
 				st.session_state[ 'who_clear_request' ] = False
 			
-			who_mode = st.selectbox( 'Mode', options=WHO_MODES, index=WHO_MODES.index(
+			who_mode = st.selectbox( 'Mode', options=cfg.WHO_MODES, index=cfg.WHO_MODES.index(
 				st.session_state.get( 'who_mode', 'indicator_registry' ) ), key='who_mode', help=(
 					'indicator_registry = WHO metadata landing content; '
 					'athena = configurable WHO GHO query path.') )
 			
-			who_query_choice = st.selectbox( 'Query Path Preset', options=WHO_QUERY_PRESETS,
-				index=WHO_QUERY_PRESETS.index( st.session_state.get( 'who_query_choice',
+			who_query_choice = st.selectbox( 'Query Path Preset', options=cfg.WHO_QUERY_PRESETS,
+				index=cfg.WHO_QUERY_PRESETS.index( st.session_state.get( 'who_query_choice',
 					'Indicator' ) ), key='who_query_choice', disabled=(
 					who_mode != 'athena'), help='Common WHO GHO OData query paths.' )
 			
@@ -14095,7 +13910,7 @@ elif mode == 'Demographic':
 				                                                                   'GHO API base '
 				                                                                   'endpoint.' )
 			
-			who_format = st.selectbox( 'Format', options=WHO_FORMATS, index=WHO_FORMATS.index(
+			who_format = st.selectbox( 'Format', options=cfg.WHO_FORMATS, index=cfg.WHO_FORMATS.index(
 				st.session_state.get( 'who_format', 'json' ) ), key='who_format', disabled=(
 					who_mode != 'athena') )
 			
@@ -14111,22 +13926,18 @@ elif mode == 'Demographic':
 				who_submit = st.button( 'Submit', key='who_submit', width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='who_clear', on_click=_clear_who_state, width='stretch' )
+				st.button( 'Clear', key='who_clear', on_click=clear_who_state, width='stretch' )
 			
 			if who_submit:
 				st.session_state[ 'demographic_active_source' ] = 'who_global'
 				
 		# ---- United Nations Data Settings
 		with st.expander( label='United Nations', icon='🇺🇳', expanded=False ):
-			UN_MODES = [ 'datasets', 'sdmx_query' ]
-			UN_QUERY_PRESETS = [ 'dataflow', 'datastructure', 'codelist', 'conceptscheme',
-					'dataflow/all/all/latest', 'datastructure/all/all/latest',
-					'codelist/all/all/latest', 'conceptscheme/all/all/latest', 'Custom...' ]
 			
-			def _clear_un_state( ) -> None:
+			def clear_un_state( ) -> None:
 				st.session_state[ 'un_clear_request' ] = True
 			
-			def _validate_un_query_path( value: object ) -> str:
+			def validate_un_query_path( value: object ) -> str:
 				text = str( value or '' ).strip( ).lstrip( '/' )
 				
 				if not text:
@@ -14150,13 +13961,13 @@ elif mode == 'Demographic':
 			if 'un_clear_request' not in st.session_state:
 				st.session_state[ 'un_clear_request' ] = False
 			
-			if st.session_state.get( 'un_mode', 'datasets' ) not in UN_MODES:
+			if st.session_state.get( 'un_mode', 'datasets' ) not in cfg.UN_MODES:
 				st.session_state[ 'un_mode' ] = 'datasets'
 			
 			if 'un_query_path' not in st.session_state:
 				st.session_state[ 'un_query_path' ] = ''
 			
-			if st.session_state.get( 'un_query_path', '' ) in UN_QUERY_PRESETS:
+			if st.session_state.get( 'un_query_path', '' ) in cfg.UN_QUERY_PRESETS:
 				default_un_query_choice = st.session_state.get( 'un_query_path', 'dataflow' )
 			elif str( st.session_state.get( 'un_query_path', '' ) ).strip( ):
 				default_un_query_choice = 'Custom...'
@@ -14166,7 +13977,7 @@ elif mode == 'Demographic':
 			if 'un_query_choice' not in st.session_state:
 				st.session_state[ 'un_query_choice' ] = default_un_query_choice
 			
-			if st.session_state.get( 'un_query_choice', 'dataflow' ) not in UN_QUERY_PRESETS:
+			if st.session_state.get( 'un_query_choice', 'dataflow' ) not in cfg.UN_QUERY_PRESETS:
 				st.session_state[ 'un_query_choice' ] = default_un_query_choice
 			
 			if 'un_custom_query_path' not in st.session_state:
@@ -14187,13 +13998,13 @@ elif mode == 'Demographic':
 				clear_if_active( 'united_nations' )
 				st.session_state[ 'un_clear_request' ] = False
 			
-			un_mode = st.selectbox( 'Mode', options=UN_MODES, index=UN_MODES.index(
+			un_mode = st.selectbox( 'Mode', options=cfg.UN_MODES, index=cfg.UN_MODES.index(
 				st.session_state.get( 'un_mode', 'datasets' ) ), key='un_mode', help=(
 					'datasets = UNdata dataset catalog landing content; '
 					'sdmx_query = direct REST SDMX query path.') )
 			
-			un_query_choice = st.selectbox( 'Query Path Preset', options=UN_QUERY_PRESETS,
-				index=UN_QUERY_PRESETS.index( st.session_state.get( 'un_query_choice', 'dataflow'
+			un_query_choice = st.selectbox( 'Query Path Preset', options=cfg.UN_QUERY_PRESETS,
+				index=cfg.UN_QUERY_PRESETS.index( st.session_state.get( 'un_query_choice', 'dataflow'
 				) ), key='un_query_choice', disabled=(
 					un_mode != 'sdmx_query'), help='Common UNdata SDMX REST artifact paths.' )
 			
@@ -14216,23 +14027,18 @@ elif mode == 'Demographic':
 				un_submit = st.button( 'Submit', key='un_submit', width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='un_clear', on_click=_clear_un_state, width='stretch' )
+				st.button( 'Clear', key='un_clear', on_click=clear_un_state, width='stretch' )
 			
 			if un_submit:
 				st.session_state[ 'demographic_active_source' ] = 'united_nations'
 				
 		# ---- World Population Settings
 		with st.expander( label='World Population', icon='👥', expanded=False ):
-			WORLDPOP_MODES = [ 'catalog', 'search', 'raster_metadata' ]
-			WORLDPOP_ASSET_PRESETS = [ 'data/pop', 'data/pop/wpgp', 'data/pop/wpgp?iso3=GHA',
-					'data/pop/wpgp?iso3=AUS', 'data/pop/wpgp?iso3=USA', 'data/pop/wpgp?iso3=GBR',
-					'data/pop/wpgp?iso3=NGA', 'data/pop/wpgp?iso3=KEN', 'data/pop/wpgp?iso3=IND',
-					'data/pop/wpgp?iso3=BRA', 'Custom...' ]
 			
-			def _clear_worldpop_state( ) -> None:
+			def clear_worldpop_state( ) -> None:
 				st.session_state[ 'worldpop_clear_request' ] = True
 			
-			def _validate_worldpop_query( value: object ) -> str:
+			def validate_worldpop_query( value: object ) -> str:
 				text = str( value or '' ).strip( )
 				
 				if not text:
@@ -14240,7 +14046,7 @@ elif mode == 'Demographic':
 				
 				return text
 			
-			def _validate_worldpop_asset_path( value: object ) -> str:
+			def validate_worldpop_asset_path( value: object ) -> str:
 				text = str( value or '' ).strip( ).lstrip( '/' )
 				
 				if not text:
@@ -14264,7 +14070,7 @@ elif mode == 'Demographic':
 			if 'worldpop_clear_request' not in st.session_state:
 				st.session_state[ 'worldpop_clear_request' ] = False
 			
-			if st.session_state.get( 'worldpop_mode', 'catalog' ) not in WORLDPOP_MODES:
+			if st.session_state.get( 'worldpop_mode', 'catalog' ) not in cfg.WORLDPOP_MODES:
 				st.session_state[ 'worldpop_mode' ] = 'catalog'
 			
 			if 'worldpop_query' not in st.session_state:
@@ -14273,7 +14079,7 @@ elif mode == 'Demographic':
 			if 'worldpop_asset_path' not in st.session_state:
 				st.session_state[ 'worldpop_asset_path' ] = ''
 			
-			if st.session_state.get( 'worldpop_asset_path', '' ) in WORLDPOP_ASSET_PRESETS:
+			if st.session_state.get( 'worldpop_asset_path', '' ) in cfg.WORLDPOP_ASSET_PRESETS:
 				default_asset_choice = st.session_state.get( 'worldpop_asset_path',
 					'data/pop/wpgp?iso3=GHA' )
 			elif str( st.session_state.get( 'worldpop_asset_path', '' ) ).strip( ):
@@ -14285,7 +14091,7 @@ elif mode == 'Demographic':
 				st.session_state[ 'worldpop_asset_choice' ] = default_asset_choice
 			
 			if st.session_state.get( 'worldpop_asset_choice',
-					'data/pop/wpgp?iso3=GHA' ) not in WORLDPOP_ASSET_PRESETS:
+					'data/pop/wpgp?iso3=GHA' ) not in cfg.WORLDPOP_ASSET_PRESETS:
 				st.session_state[ 'worldpop_asset_choice' ] = default_asset_choice
 			
 			if 'worldpop_custom_asset_path' not in st.session_state:
@@ -14315,8 +14121,8 @@ elif mode == 'Demographic':
 				clear_if_active( 'world_population' )
 				st.session_state[ 'worldpop_clear_request' ] = False
 			
-			worldpop_mode = st.selectbox( 'Mode', options=WORLDPOP_MODES,
-				index=WORLDPOP_MODES.index( st.session_state.get( 'worldpop_mode', 'catalog' ) ),
+			worldpop_mode = st.selectbox( 'Mode', options=cfg.WORLDPOP_MODES,
+				index=cfg.WORLDPOP_MODES.index( st.session_state.get( 'worldpop_mode', 'catalog' ) ),
 				key='worldpop_mode', help=(
 					'catalog = API landing content; '
 					'search = catalog-style search; '
@@ -14328,7 +14134,7 @@ elif mode == 'Demographic':
 					worldpop_mode != 'search') )
 			
 			worldpop_asset_choice = st.selectbox( 'Asset Path Preset',
-				options=WORLDPOP_ASSET_PRESETS, index=WORLDPOP_ASSET_PRESETS.index(
+				options=cfg.WORLDPOP_ASSET_PRESETS, index=cfg.WORLDPOP_ASSET_PRESETS.index(
 					st.session_state.get( 'worldpop_asset_choice', 'data/pop/wpgp?iso3=GHA' ) ),
 				key='worldpop_asset_choice', disabled=(
 					worldpop_mode != 'raster_metadata'), help='Common WorldPop API metadata paths. '
@@ -14366,7 +14172,7 @@ elif mode == 'Demographic':
 				worldpop_submit = st.button( 'Submit', key='worldpop_submit', width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='worldpop_clear', on_click=_clear_worldpop_state,
+				st.button( 'Clear', key='worldpop_clear', on_click=clear_worldpop_state,
 					width='stretch' )
 			
 			if worldpop_submit:
@@ -14374,16 +14180,12 @@ elif mode == 'Demographic':
 				
 		# ---- CDC WONDER Settings
 		with st.expander( label='CDC Wonder', icon='🧬', expanded=False ):
-			WONDER_MODES = [ 'metadata_template', 'query_xml' ]
 			
-			WONDER_DATASETS = [ 'D76', 'D140', 'D176', 'D158', 'D159', 'D160', 'D161', 'D162',
-					'D163', 'D164', 'D165', 'D166', 'D167', 'D168', 'D169', 'D170', 'D171', 'D172',
-					'D173', 'D174', 'D175', 'Other' ]
 			
-			def _clear_wonder_state( ) -> None:
+			def clear_wonder_state( ) -> None:
 				st.session_state[ 'wonder_clear_request' ] = True
 			
-			def _validate_wonder_dataset_id( value: object ) -> str:
+			def validate_wonder_dataset_id( value: object ) -> str:
 				text = str( value or '' ).strip( ).upper( )
 				
 				if not text:
@@ -14396,7 +14198,7 @@ elif mode == 'Demographic':
 				
 				return text
 			
-			def _validate_wonder_xml( value: object ) -> str:
+			def validate_wonder_xml( value: object ) -> str:
 				text = str( value or '' ).strip( )
 				
 				if not text:
@@ -14414,13 +14216,13 @@ elif mode == 'Demographic':
 			if 'wonder_clear_request' not in st.session_state:
 				st.session_state[ 'wonder_clear_request' ] = False
 			
-			if st.session_state.get( 'wonder_mode', 'metadata_template' ) not in WONDER_MODES:
+			if st.session_state.get( 'wonder_mode', 'metadata_template' ) not in cfg.WONDER_MODES:
 				st.session_state[ 'wonder_mode' ] = 'metadata_template'
 			
 			if 'wonder_dataset_id' not in st.session_state:
 				st.session_state[ 'wonder_dataset_id' ] = 'D76'
 			
-			if st.session_state.get( 'wonder_dataset_id', 'D76' ) in WONDER_DATASETS:
+			if st.session_state.get( 'wonder_dataset_id', 'D76' ) in cfg.WONDER_DATASETS:
 				default_dataset_choice = st.session_state.get( 'wonder_dataset_id', 'D76' )
 			else:
 				default_dataset_choice = 'Other'
@@ -14428,7 +14230,7 @@ elif mode == 'Demographic':
 			if 'wonder_dataset_choice' not in st.session_state:
 				st.session_state[ 'wonder_dataset_choice' ] = default_dataset_choice
 			
-			if st.session_state.get( 'wonder_dataset_choice', 'D76' ) not in WONDER_DATASETS:
+			if st.session_state.get( 'wonder_dataset_choice', 'D76' ) not in cfg.WONDER_DATASETS:
 				st.session_state[ 'wonder_dataset_choice' ] = default_dataset_choice
 			
 			if 'wonder_custom_dataset_id' not in st.session_state:
@@ -14453,14 +14255,14 @@ elif mode == 'Demographic':
 				clear_if_active( 'cdc_wonder' )
 				st.session_state[ 'wonder_clear_request' ] = False
 			
-			wonder_mode = st.selectbox( 'Mode', options=WONDER_MODES, index=WONDER_MODES.index(
+			wonder_mode = st.selectbox( 'Mode', options=cfg.WONDER_MODES, index=cfg.WONDER_MODES.index(
 				st.session_state.get( 'wonder_mode', 'metadata_template' ) ), key='wonder_mode',
 				help=(
 					'metadata_template = build a starter XML request; '
 					'query_xml = submit a raw XML request to CDC WONDER.') )
 			
-			wonder_dataset_choice = st.selectbox( 'Dataset ID', options=WONDER_DATASETS,
-				index=WONDER_DATASETS.index( st.session_state.get( 'wonder_dataset_choice',
+			wonder_dataset_choice = st.selectbox( 'Dataset ID', options=cfg.WONDER_DATASETS,
+				index=cfg.WONDER_DATASETS.index( st.session_state.get( 'wonder_dataset_choice',
 					'D76' ) ), key='wonder_dataset_choice', help='Common CDC WONDER database '
 				                                                 'identifiers. Use Other for newer'
 				                                                 ' IDs.' )
@@ -14487,7 +14289,7 @@ elif mode == 'Demographic':
 				wonder_submit = st.button( 'Submit', key='wonder_submit', width='stretch' )
 			
 			with b2:
-				st.button( 'Clear', key='wonder_clear', on_click=_clear_wonder_state,
+				st.button( 'Clear', key='wonder_clear', on_click=clear_wonder_state,
 					width='stretch' )
 			
 			if wonder_submit:
@@ -14495,7 +14297,7 @@ elif mode == 'Demographic':
 				
 		# ---- Pub Med Settings
 		with st.expander( label='Pub Med Search', icon='🏥', expanded=False ):
-			def _clear_pubmed_state( ) -> None:
+			def clear_pubmed_state( ) -> None:
 				st.session_state[ 'pubmed_clear_request' ] = True
 			
 			if 'pubmed_results' not in st.session_state:
@@ -14534,7 +14336,7 @@ elif mode == 'Demographic':
 			
 			with b2:
 				pubmed_clear = st.button( 'Clear', key='pubmed_clear',
-					on_click=_clear_pubmed_state, use_container_width=True )
+					on_click=clear_pubmed_state, use_container_width=True )
 			
 			with b3:
 				can_save = (
@@ -14554,15 +14356,11 @@ elif mode == 'Demographic':
 				
 		# ---- Open City Settings
 		with st.expander( label='Open City Data', icon='🏙️', expanded=False ):
-			OPEN_CITY_DOMAINS = [ 'data.sfgov.org', 'data.cityofnewyork.us',
-					'data.cityofchicago.org', 'data.lacity.org', 'data.seattle.gov',
-					'data.austintexas.gov', 'data.cincinnati-oh.gov', 'data.baltimorecity.gov',
-					'data.cityofboston.gov', 'data.nashville.gov', 'Other' ]
 			
-			def _clear_open_city_state( ) -> None:
+			def clear_open_city_state( ) -> None:
 				st.session_state[ 'open_city_clear_request' ] = True
 			
-			def _validate_open_city_domain( value: object ) -> str:
+			def validate_open_city_domain( value: object ) -> str:
 				text = str( value or '' ).strip( ).lower( )
 				text = text.replace( 'https://', '' ).replace( 'http://', '' )
 				text = text.strip( '/' )
@@ -14579,7 +14377,7 @@ elif mode == 'Demographic':
 				
 				return text
 			
-			def _validate_open_city_dataset_id( value: object ) -> str:
+			def validate_open_city_dataset_id( value: object ) -> str:
 				text = str( value or '' ).strip( ).replace( '.json', '' ).strip( '/' )
 				
 				if not text:
@@ -14600,7 +14398,7 @@ elif mode == 'Demographic':
 			if 'open_city_id' not in st.session_state:
 				st.session_state[ 'open_city_id' ] = 'data.sfgov.org'
 			
-			if st.session_state.get( 'open_city_id', 'data.sfgov.org' ) in OPEN_CITY_DOMAINS:
+			if st.session_state.get( 'open_city_id', 'data.sfgov.org' ) in cfg.OPEN_CITY_DOMAINS:
 				default_open_city_choice = st.session_state.get( 'open_city_id', 'data.sfgov.org' )
 			else:
 				default_open_city_choice = 'Other'
@@ -14609,7 +14407,7 @@ elif mode == 'Demographic':
 				st.session_state[ 'open_city_choice' ] = default_open_city_choice
 			
 			if st.session_state.get( 'open_city_choice',
-					'data.sfgov.org' ) not in OPEN_CITY_DOMAINS:
+					'data.sfgov.org' ) not in cfg.OPEN_CITY_DOMAINS:
 				st.session_state[ 'open_city_choice' ] = default_open_city_choice
 			
 			if 'open_city_custom_id' not in st.session_state:
@@ -14632,8 +14430,8 @@ elif mode == 'Demographic':
 				st.session_state[ 'open_city_limit' ] = 100
 				st.session_state[ 'open_city_clear_request' ] = False
 			
-			open_city_choice = st.selectbox( 'City ID', options=OPEN_CITY_DOMAINS,
-				index=OPEN_CITY_DOMAINS.index( st.session_state.get( 'open_city_choice',
+			open_city_choice = st.selectbox( 'City ID', options=cfg.OPEN_CITY_DOMAINS,
+				index=cfg.OPEN_CITY_DOMAINS.index( st.session_state.get( 'open_city_choice',
 					'data.sfgov.org' ) ), key='open_city_choice', help='Common Socrata open-data '
 				                                                       'city domains. Use Other '
 				                                                       'for a custom portal.' )
@@ -14657,7 +14455,7 @@ elif mode == 'Demographic':
 			
 			with b2:
 				open_city_clear = st.button( 'Clear', key='open_city_clear',
-					on_click=_clear_open_city_state, width='stretch' )
+					on_click=clear_open_city_state, width='stretch' )
 			
 			with b3:
 				can_save = (
@@ -14678,11 +14476,11 @@ elif mode == 'Demographic':
 		
 	with right:
 		if pubmed_clear:
-			remaining = _clear_loader_documents( 'pub_med_search' )
+			remaining = clear_loader_documents( 'pub_med_search' )
 			st.info( f'PubMed Loader state cleared. Remaining documents: {remaining}.' )
 
 		if open_city_clear:
-			remaining = _clear_loader_documents( 'open_city_data' )
+			remaining = clear_loader_documents( 'open_city_data' )
 			st.info( f'Open City Data Loader state cleared. Remaining documents: '
 			         f'{remaining}.' )
 
@@ -14702,13 +14500,13 @@ elif mode == 'Demographic':
 			result = st.session_state.get( 'census_results', { } )
 			if census_submit:
 				try:
-					clean_year = _validate_census_year( census_year )
-					clean_dataset = _validate_census_dataset( census_dataset )
+					clean_year = validate_census_year( census_year )
+					clean_dataset = validate_census_dataset( census_dataset )
 					if census_mode == 'data':
-						clean_fields = _validate_census_fields( census_fields )
-						clean_for = _validate_census_geography_clause( name='For',
+						clean_fields = validate_census_fields( census_fields )
+						clean_for = validate_census_geography_clause( name='For',
 							value=census_for, required=True )
-						clean_in = _validate_census_geography_clause( name='In', value=census_in,
+						clean_in = validate_census_geography_clause( name='In', value=census_in,
 							required=False )
 					else:
 						clean_fields = str( census_fields or '' ).strip( )
@@ -14729,7 +14527,7 @@ elif mode == 'Demographic':
 					st.exception( exc )
 			
 			if result:
-				_render_result_metadata( result )
+				render_result_metadata( result )
 				
 				if result.get( 'mode', '' ) == 'variables':
 					payload = result.get( 'data', { } ) if isinstance( result, dict ) else { }
@@ -14746,22 +14544,22 @@ elif mode == 'Demographic':
 										'Group': meta.get( 'group', '' ),
 										'Limit': meta.get( 'limit', '' ), } )
 					
-					_render_summary_kv( '#### Summary', { 'Year': census_year,
+					render_summary_kv( '#### Summary', { 'Year': census_year,
 							'Dataset': census_dataset, 'VariableCount': len( rows ), } )
-					_render_rows_table( '#### Variables', rows )
+					render_rows_table( '#### Variables', rows )
 				
 				elif result.get( 'mode', '' ) == 'data':
 					payload = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 					rows = payload.get( 'rows', [ ] ) if isinstance( payload, dict ) else [ ]
-					_render_summary_kv( '#### Summary', { 'Year': census_year,
+					render_summary_kv( '#### Summary', { 'Year': census_year,
 							'Dataset': census_dataset, 'Fields': census_fields, 'For': census_for,
 							'In': census_in,
 							'RowCount': len( rows ) if isinstance( rows, list ) else 0, } )
-					_render_rows_table( '#### Data Rows', rows if isinstance( rows, list ) else [
+					render_rows_table( '#### Data Rows', rows if isinstance( rows, list ) else [
 					
 					] )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- CDC SOCRATA Results
 		elif active_source == 'cdc_socrata':
@@ -14769,7 +14567,7 @@ elif mode == 'Demographic':
 			result = st.session_state.get( 'socrata_results', { } )
 			if socrata_submit:
 				try:
-					clean_dataset_id = _validate_socrata_dataset_id( socrata_dataset_id )
+					clean_dataset_id = validate_socrata_dataset_id( socrata_dataset_id )
 					f = Socrata( )
 					result = f.fetch( mode=str( socrata_mode ), domain=str( socrata_domain ),
 						dataset_id=clean_dataset_id, select=str( socrata_select ),
@@ -14783,10 +14581,10 @@ elif mode == 'Demographic':
 					st.exception( exc )
 			
 			if result:
-				_render_result_metadata( result )
+				render_result_metadata( result )
 				if result.get( 'mode', '' ) == 'metadata':
 					payload = result.get( 'data', { } )
-					_render_summary_kv( '#### Summary', {
+					render_summary_kv( '#### Summary', {
 							'Name': payload.get( 'name', '' ),
 							'Description': payload.get( 'description', '' ),
 							'RowsUpdatedAt': payload.get( 'rowsUpdatedAt', '' ),
@@ -14802,18 +14600,18 @@ elif mode == 'Demographic':
 									'DataType': item.get( 'dataTypeName', '' ),
 									'Description': item.get( 'description', '' ), } )
 					
-					_render_rows_table( '#### Columns', rows )
+					render_rows_table( '#### Columns', rows )
 				
 				elif result.get( 'mode', '' ) == 'rows':
 					rows = result.get( 'data', [ ] ) if isinstance( result, dict ) else [ ]
 					
-					_render_summary_kv( '#### Summary', { 'Domain': socrata_domain,
+					render_summary_kv( '#### Summary', { 'Domain': socrata_domain,
 							'DatasetId': socrata_dataset_id, 'Limit': int( socrata_limit ),
 							'Offset': int( socrata_offset ),
 							'RowCount': len( rows ) if isinstance( rows, list ) else 0, } )
-					_render_rows_table( '#### Rows', rows if isinstance( rows, list ) else [ ] )
+					render_rows_table( '#### Rows', rows if isinstance( rows, list ) else [ ] )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- US Health Data Results
 		elif active_source == 'u_s_health':
@@ -14821,7 +14619,7 @@ elif mode == 'Demographic':
 			result = st.session_state.get( 'healthdata_results', { } )
 			if healthdata_submit:
 				try:
-					clean_dataset_id = _validate_healthdata_dataset_id( healthdata_dataset_id )
+					clean_dataset_id = validate_healthdata_dataset_id( healthdata_dataset_id )
 					
 					f = HealthData( )
 					result = f.fetch( mode=str( healthdata_mode ), domain=str( healthdata_domain
@@ -14838,12 +14636,12 @@ elif mode == 'Demographic':
 					st.exception( exc )
 			
 			if result:
-				_render_result_metadata( result )
+				render_result_metadata( result )
 				
 				if result.get( 'mode', '' ) == 'metadata':
 					payload = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 					
-					_render_summary_kv( '#### Summary', {
+					render_summary_kv( '#### Summary', {
 							'Name': payload.get( 'name', '' ) if isinstance( payload, dict ) else
 							'',
 							'Description': payload.get( 'description', '' ) if isinstance(
@@ -14865,18 +14663,18 @@ elif mode == 'Demographic':
 									'DataType': item.get( 'dataTypeName', '' ),
 									'Description': item.get( 'description', '' ), } )
 					
-					_render_rows_table( '#### Columns', rows )
+					render_rows_table( '#### Columns', rows )
 				
 				elif result.get( 'mode', '' ) == 'rows':
 					rows = result.get( 'data', [ ] ) if isinstance( result, dict ) else [ ]
 					
-					_render_summary_kv( '#### Summary', { 'Domain': healthdata_domain,
+					render_summary_kv( '#### Summary', { 'Domain': healthdata_domain,
 							'DatasetId': healthdata_dataset_id, 'Limit': int( healthdata_limit ),
 							'Offset': int( healthdata_offset ),
 							'RowCount': len( rows ) if isinstance( rows, list ) else 0, } )
-					_render_rows_table( '#### Rows', rows if isinstance( rows, list ) else [ ] )
+					render_rows_table( '#### Rows', rows if isinstance( rows, list ) else [ ] )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- WHO Global Health Results
 		elif active_source == 'who_global':
@@ -14888,7 +14686,7 @@ elif mode == 'Demographic':
 						selected_query_path = (
 								who_custom_query_path if who_query_choice == 'Custom...' else
 								who_query_choice)
-						clean_query_path = _validate_who_query_path( selected_query_path )
+						clean_query_path = validate_who_query_path( selected_query_path )
 					else:
 						clean_query_path = ''
 					
@@ -14905,18 +14703,18 @@ elif mode == 'Demographic':
 					st.exception( exc )
 			
 			if result:
-				_render_result_metadata( result )
+				render_result_metadata( result )
 				
 				if result.get( 'mode', '' ) == 'indicator_registry':
 					payload = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 					
-					_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+					render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 							'HasHtml': (
 									isinstance( payload, dict ) and bool( payload.get( 'html',
 								'' ) )), } )
 					
 					if isinstance( payload, dict ) and payload.get( 'html', '' ):
-						_render_html_preview( '#### Indicator Registry Preview', str( payload.get(
+						render_html_preview( '#### Indicator Registry Preview', str( payload.get(
 							'html', '' ) ) )
 					else:
 						st.json( payload )
@@ -14927,12 +14725,12 @@ elif mode == 'Demographic':
 					if isinstance( payload, dict ) and isinstance( payload.get( 'value', [ ] ),
 							list ):
 						rows = payload.get( 'value', [ ] )
-						_render_summary_kv( '#### Summary', {
+						render_summary_kv( '#### Summary', {
 								'QueryPath': st.session_state.get( 'who_query_path', '' ),
 								'Format': who_format, 'ResultCount': len( rows ), } )
-						_render_rows_table( '#### Athena Results', rows )
+						render_rows_table( '#### Athena Results', rows )
 					elif isinstance( payload, dict ) and payload.get( 'text', '' ):
-						_render_summary_kv( '#### Summary', {
+						render_summary_kv( '#### Summary', {
 								'QueryPath': st.session_state.get( 'who_query_path', '' ),
 								'Format': who_format, 'HasText': True, } )
 						st.markdown( '#### Response' )
@@ -14940,7 +14738,7 @@ elif mode == 'Demographic':
 					else:
 						st.json( payload )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- United Nations Data Results
 		elif active_source == 'united_nations':
@@ -14952,7 +14750,7 @@ elif mode == 'Demographic':
 						selected_query_path = (
 								un_custom_query_path if un_query_choice == 'Custom...' else
 								un_query_choice)
-						clean_query_path = _validate_un_query_path( selected_query_path )
+						clean_query_path = validate_un_query_path( selected_query_path )
 					else:
 						clean_query_path = ''
 					
@@ -14969,18 +14767,18 @@ elif mode == 'Demographic':
 					st.exception( exc )
 			
 			if result:
-				_render_result_metadata( result )
+				render_result_metadata( result )
 				
 				if result.get( 'mode', '' ) == 'datasets':
 					payload = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 					
-					_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+					render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 							'HasHtml': (
 									isinstance( payload, dict ) and bool( payload.get( 'html',
 								'' ) )), } )
 					
 					if isinstance( payload, dict ) and payload.get( 'html', '' ):
-						_render_html_preview( '#### Dataset Catalog Preview', str( payload.get(
+						render_html_preview( '#### Dataset Catalog Preview', str( payload.get(
 							'html', '' ) ) )
 					else:
 						st.json( payload )
@@ -14988,7 +14786,7 @@ elif mode == 'Demographic':
 				elif result.get( 'mode', '' ) == 'sdmx_query':
 					payload = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 					
-					_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+					render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 							'QueryPath': st.session_state.get( 'un_query_path', '' ),
 							'TextPayload': (
 									isinstance( payload, dict ) and bool( payload.get( 'text',
@@ -14999,12 +14797,12 @@ elif mode == 'Demographic':
 						st.markdown( '#### Query Response' )
 						st.code( str( payload.get( 'text', '' ) )[ :8000 ] )
 					elif isinstance( payload, dict ) and payload.get( 'html', '' ):
-						_render_html_preview( '#### Query Response', str( payload.get( 'html',
+						render_html_preview( '#### Query Response', str( payload.get( 'html',
 							'' ) ) )
 					else:
 						st.json( payload )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- World Population Results
 		elif active_source == 'world_population':
@@ -15013,13 +14811,13 @@ elif mode == 'Demographic':
 			if worldpop_submit:
 				try:
 					if worldpop_mode == 'search':
-						clean_query = _validate_worldpop_query( worldpop_query )
+						clean_query = validate_worldpop_query( worldpop_query )
 						clean_asset_path = ''
 					elif worldpop_mode == 'raster_metadata':
 						selected_asset_path = (
 								worldpop_custom_asset_path if worldpop_asset_choice == 'Custom...'
 								else worldpop_asset_choice)
-						clean_asset_path = _validate_worldpop_asset_path( selected_asset_path )
+						clean_asset_path = validate_worldpop_asset_path( selected_asset_path )
 						clean_query = ''
 					else:
 						clean_query = ''
@@ -15040,18 +14838,18 @@ elif mode == 'Demographic':
 					st.exception( exc )
 			
 			if result:
-				_render_result_metadata( result )
+				render_result_metadata( result )
 				
 				if result.get( 'mode', '' ) == 'catalog':
 					payload = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 					
-					_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+					render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 							'HasHtml': (
 									isinstance( payload, dict ) and bool( payload.get( 'html',
 								'' ) )), } )
 					
 					if isinstance( payload, dict ) and payload.get( 'html', '' ):
-						_render_html_preview( '#### Catalog Preview', str( payload.get( 'html',
+						render_html_preview( '#### Catalog Preview', str( payload.get( 'html',
 							'' ) ) )
 					else:
 						st.json( payload )
@@ -15062,18 +14860,18 @@ elif mode == 'Demographic':
 					if isinstance( payload, dict ) and isinstance( payload.get( 'results', [ ] ),
 							list ):
 						rows = payload.get( 'results', [ ] )
-						_render_summary_kv( '#### Summary', {
+						render_summary_kv( '#### Summary', {
 								'Query': st.session_state.get( 'worldpop_query', '' ),
 								'Page': worldpop_page, 'PageSize': worldpop_page_size,
 								'ResultCount': len( rows ), } )
-						_render_rows_table( '#### Search Results', rows )
+						render_rows_table( '#### Search Results', rows )
 					else:
 						st.json( payload )
 				
 				elif result.get( 'mode', '' ) == 'raster_metadata':
 					payload = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 					
-					_render_summary_kv( '#### Summary', {
+					render_summary_kv( '#### Summary', {
 							'AssetPath': st.session_state.get( 'worldpop_asset_path', '' ),
 							'HasText': (
 									isinstance( payload, dict ) and bool( payload.get( 'text',
@@ -15085,7 +14883,7 @@ elif mode == 'Demographic':
 					else:
 						st.json( payload )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- CDC WONDER Results
 		elif active_source == 'cdc_wonder':
@@ -15096,10 +14894,10 @@ elif mode == 'Demographic':
 					selected_dataset_id = (
 							wonder_custom_dataset_id if wonder_dataset_choice == 'Other' else
 							wonder_dataset_choice)
-					clean_dataset_id = _validate_wonder_dataset_id( selected_dataset_id )
+					clean_dataset_id = validate_wonder_dataset_id( selected_dataset_id )
 					
 					if wonder_mode == 'query_xml':
-						clean_request_xml = _validate_wonder_xml( wonder_request_xml )
+						clean_request_xml = validate_wonder_xml( wonder_request_xml )
 					else:
 						clean_request_xml = str( wonder_request_xml or '' ).strip( )
 					
@@ -15123,19 +14921,19 @@ elif mode == 'Demographic':
 					st.exception( exc )
 			
 			if result:
-				_render_result_metadata( result )
+				render_result_metadata( result )
 				
 				if result.get( 'mode', '' ) == 'metadata_template':
 					payload = result.get( 'data', { } ) if isinstance( result, dict ) else { }
 					
 					if isinstance( payload, dict ):
-						_render_summary_kv( '#### Template Summary', {
+						render_summary_kv( '#### Template Summary', {
 								'DatasetId': payload.get( 'dataset_id', '' ),
 								'Notes': payload.get( 'notes', '' ), } )
 						
 						template_xml = str( payload.get( 'request_xml', '' ) )
 						if template_xml:
-							_render_xml_preview( '#### Starter XML', template_xml )
+							render_xml_preview( '#### Starter XML', template_xml )
 						else:
 							st.info( 'No starter XML returned.' )
 				
@@ -15145,16 +14943,16 @@ elif mode == 'Demographic':
 					if isinstance( payload, dict ):
 						xml_text = str( payload.get( 'xml', '' ) )
 						
-						_render_summary_kv( '#### Response Summary', {
+						render_summary_kv( '#### Response Summary', {
 								'DatasetId': st.session_state.get( 'wonder_dataset_id', '' ),
 								'Characters': len( xml_text ),
 								'HasXml': bool( xml_text.strip( ) ), } )
 						
-						_render_xml_preview( '#### XML Response', xml_text )
+						render_xml_preview( '#### XML Response', xml_text )
 					else:
 						st.info( 'No XML response returned.' )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- Pub Med Results
 		elif active_source == 'pub_med_search':
@@ -15201,7 +14999,7 @@ elif mode == 'Demographic':
 			result = st.session_state.get( 'pubmed_results', { } )
 			
 			if result:
-				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+				render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'Query': result.get( 'query', '' ), 'MaxDocs': result.get( 'max_docs', 0 ),
 						'Returned': result.get( 'count', 0 ), } )
 				
@@ -15215,7 +15013,7 @@ elif mode == 'Demographic':
 					st.markdown( '#### Results' )
 					st.data_editor( df_pubmed, use_container_width=True, hide_index=True )
 					first = items[ 0 ]
-					_render_summary_kv( '#### First Result', { 'Title': first.get( 'Title', '' ),
+					render_summary_kv( '#### First Result', { 'Title': first.get( 'Title', '' ),
 							'Published': first.get( 'Published', '' ),
 							'Copyright': first.get( 'Copyright', '' ), } )
 					
@@ -15240,7 +15038,7 @@ elif mode == 'Demographic':
 				else:
 					st.info( 'No PubMed records returned.' )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 		
 		# -------- Open City Results
 		elif active_source == 'open_city_data':
@@ -15250,8 +15048,8 @@ elif mode == 'Demographic':
 					selected_city_id = (
 							open_city_custom_id if open_city_choice == 'Other' else
 							open_city_choice)
-					clean_city_id = _validate_open_city_domain( selected_city_id )
-					clean_dataset_id = _validate_open_city_dataset_id( dataset_id )
+					clean_city_id = validate_open_city_domain( selected_city_id )
+					clean_dataset_id = validate_open_city_dataset_id( dataset_id )
 					
 					loader = OpenCityLoader( )
 					documents = loader.load( city_id=clean_city_id, dataset_id=clean_dataset_id,
@@ -15282,7 +15080,7 @@ elif mode == 'Demographic':
 			result = st.session_state.get( 'open_city_results', { } )
 			
 			if result:
-				_render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
+				render_summary_kv( '#### Summary', { 'Mode': result.get( 'mode', '' ),
 						'CityId': result.get( 'city_id', '' ),
 						'DatasetId': result.get( 'dataset_id', '' ),
 						'Limit': result.get( 'limit', 0 ), 'Returned': result.get( 'count', 0 ), } )
@@ -15318,7 +15116,7 @@ elif mode == 'Demographic':
 				else:
 					st.info( 'No city records returned.' )
 				
-				_render_fallback_raw( result )
+				render_fallback_raw( result )
 
 		demographic_result_keys: Dict[ str, str ] = {
 			'u_s_census_bureau': 'census_results', 'cdc_socrata': 'socrata_results',
@@ -15354,7 +15152,7 @@ elif mode == 'Generation':
 	if 'generation_chat_provider' not in st.session_state:
 		st.session_state[ 'generation_chat_provider' ] = 'ChatGPT'
 	
-	def _promote_generation_result( provider: str, result: Any ) -> None:
+	def promote_generation_result( provider: str, result: Any ) -> None:
 		"""Promote a successful provider response into shared document-processing state.
 
 		Purpose:
@@ -15391,7 +15189,7 @@ elif mode == 'Generation':
 			for document in documents:
 				document.metadata.setdefault( 'mode', 'Generation' )
 				document.metadata.setdefault( 'provider', provider )
-			_promote_loader_documents( documents, provider )
+			promote_loader_documents( documents, provider )
 			st.session_state[ 'generation_documents' ] = list( documents )
 			st.session_state[ 'generation_raw_result' ] = result
 			st.session_state[ 'generation_active_source' ] = provider
@@ -15401,11 +15199,11 @@ elif mode == 'Generation':
 			exception = Error( e )
 			exception.module = 'app'
 			exception.cause = 'Generation'
-			exception.method = '_promote_generation_result( provider, result ) -> None'
+			exception.method = 'promote_generation_result( provider, result ) -> None'
 			Logger( ).write( exception )
 			raise exception
 
-	def _clear_generation_result( provider: str ) -> None:
+	def clear_generation_result( provider: str ) -> None:
 		"""Clear only the specified generation provider's owned state.
 
 		Args:
@@ -15427,7 +15225,7 @@ elif mode == 'Generation':
 
 	generation_source = st.session_state[ 'generation_active_source' ]
 	if generation_source and st.session_state[ 'generation_documents' ]:
-		_promote_loader_documents( st.session_state[ 'generation_documents' ], generation_source )
+		promote_loader_documents( st.session_state[ 'generation_documents' ], generation_source )
 
 	def append_generation_chat_turn( provider: str, prompt: str, result: Any ) -> None:
 		"""Add a successful provider request and response to Generation chat history.
@@ -15475,13 +15273,12 @@ elif mode == 'Generation':
 		
 		# ---- GPT Controls
 		with st.expander( label='ChatGPT', expanded=generation_chat_provider == 'ChatGPT' ):
-			CHAT_REASONING_EFFORTS = [ 'minimal', 'low', 'medium', 'high' ]
 			
-			def _clear_chat_state( ) -> None:
+			def clear_chat_state( ) -> None:
 				st.session_state[ 'chat_clear_request' ] = True
-				_clear_generation_result( 'ChatGPT' )
+				clear_generation_result( 'ChatGPT' )
 			
-			def _normalize_chat_domains( value: object ) -> list[ str ]:
+			def normalize_chat_domains( value: object ) -> list[ str ]:
 				text = str( value or '' ).strip( )
 				
 				if not text:
@@ -15549,7 +15346,7 @@ elif mode == 'Generation':
 				st.session_state[ 'chat_seed' ] = 0
 			
 			if st.session_state.get( 'chat_reasoning_effort',
-					'low' ) not in CHAT_REASONING_EFFORTS:
+					'low' ) not in cfg.CHAT_REASONING_EFFORTS:
 				st.session_state[ 'chat_reasoning_effort' ] = 'low'
 			
 			if st.session_state.get( 'chat_clear_request', False ):
@@ -15578,7 +15375,7 @@ elif mode == 'Generation':
 						cfg.GPT_MODELS if hasattr( cfg, 'GPT_MODELS' ) and cfg.GPT_MODELS else [
 								'gpt-5.4', 'gpt-5', 'gpt-5-mini', 'gpt-5-nano', 'gpt-4.1' ])
 				
-				chat_model = _model_selector( key_prefix='chat', label='Model',
+				chat_model = model_selector( key_prefix='chat', label='Model',
 					options=_chat_models, default_model=(
 						'gpt-5-mini' if 'gpt-5-mini' in _chat_models else _chat_models[ 0 ]), provider='ChatGPT', )
 			
@@ -15628,7 +15425,7 @@ elif mode == 'Generation':
 			
 			if _chat_supports_reasoning and chat_reasoning:
 				chat_reasoning_effort = st.selectbox( 'Reasoning Effort',
-					options=CHAT_REASONING_EFFORTS, index=CHAT_REASONING_EFFORTS.index(
+					options=cfg.CHAT_REASONING_EFFORTS, index=cfg.CHAT_REASONING_EFFORTS.index(
 						st.session_state.get( 'chat_reasoning_effort', 'low' ) ),
 					key='chat_reasoning_effort' )
 			else:
@@ -15649,7 +15446,7 @@ elif mode == 'Generation':
 				chat_submit = st.button( 'Submit', key='chat_submit' )
 			
 			with btn_row[ 1 ]:
-				st.button( 'Clear', key='chat_clear', on_click=_clear_chat_state )
+				st.button( 'Clear', key='chat_clear', on_click=clear_chat_state )
 			
 			# -----------------------------
 			# Submit Button
@@ -15671,7 +15468,7 @@ elif mode == 'Generation':
 									                                    'only.').strip( )
 					
 					chat_domains_list = (
-							_normalize_chat_domains( chat_domains ) if chat_web_search else [ ])
+							normalize_chat_domains( chat_domains ) if chat_web_search else [ ])
 					
 					fetcher = Chat( )
 					params = { 'model': chat_model, 'temperature': float( chat_temperature ),
@@ -15690,8 +15487,8 @@ elif mode == 'Generation':
 					
 					params = { key: value for key, value in params.items( ) if value is not None }
 					
-					result = _invoke_provider( fetcher, chat_prompt, params )
-					_promote_generation_result( provider='ChatGPT', result=result )
+					result = invoke_provider( fetcher, chat_prompt, params )
+					promote_generation_result( provider='ChatGPT', result=result )
 					append_generation_chat_turn( 'ChatGPT', chat_prompt, result )
 				
 				except Exception as exc:
@@ -15699,13 +15496,12 @@ elif mode == 'Generation':
 		
 		# ---- Groq Controls
 		with st.expander( label='Grok', expanded=generation_chat_provider == 'Grok' ):
-			GROK_REASONING_EFFORTS = [ 'none', 'low', 'medium', 'high' ]
 			
-			def _clear_grok_state( ) -> None:
+			def clear_grok_state( ) -> None:
 				st.session_state[ 'grok_clear_request' ] = True
-				_clear_generation_result( 'Grok' )
+				clear_generation_result( 'Grok' )
 			
-			def _normalize_grok_domains( value: object ) -> list[ str ]:
+			def normalize_grok_domains( value: object ) -> list[ str ]:
 				text = str( value or '' ).strip( )
 				
 				if not text:
@@ -15739,7 +15535,7 @@ elif mode == 'Generation':
 				
 				return values
 			
-			def _normalize_grok_stop_lines( value: object ) -> List[ str ]:
+			def normalize_grok_stop_lines( value: object ) -> List[ str ]:
 				text = str( value or '' )
 				if not text.strip( ):
 					return [ ]
@@ -15780,7 +15576,7 @@ elif mode == 'Generation':
 				st.session_state[ 'groq_seed_chat' ] = 0
 			
 			if st.session_state.get( 'groq_reasoning_effort_chat',
-					'low' ) not in GROK_REASONING_EFFORTS:
+					'low' ) not in cfg.GROK_REASONING_EFFORTS:
 				st.session_state[ 'groq_reasoning_effort_chat' ] = 'low'
 			
 			if st.session_state.get( 'grok_clear_request', False ):
@@ -15807,7 +15603,7 @@ elif mode == 'Generation':
 			p_row5 = st.columns( 2 )
 			with p_row1[ 0 ]:
 				_grok_models = cfg.GROK_MODELS
-				groq_model = _model_selector( key_prefix='groq', label='Model',
+				groq_model = model_selector( key_prefix='groq', label='Model',
 					options=_grok_models, default_model=(
 						'grok-4.3' if 'grok-4.3' in _grok_models else _grok_models[ 0 ]), provider='Grok', )
 			
@@ -15860,7 +15656,7 @@ elif mode == 'Generation':
 			
 			if _groq_supports_reasoning_effort and groq_reasoning:
 				groq_reasoning_effort = st.selectbox( 'Reasoning Effort',
-					options=GROK_REASONING_EFFORTS, index=GROK_REASONING_EFFORTS.index(
+					options=cfg.GROK_REASONING_EFFORTS, index=cfg.GROK_REASONING_EFFORTS.index(
 						st.session_state.get( 'groq_reasoning_effort_chat', 'low' ) ),
 					key='groq_reasoning_effort_chat' )
 			else:
@@ -15887,7 +15683,7 @@ elif mode == 'Generation':
 				groq_submit = st.button( 'Submit', key='groq_submit' )
 			
 			with btn_row[ 1 ]:
-				st.button( 'Clear', key='groq_clear', on_click=_clear_grok_state )
+				st.button( 'Clear', key='groq_clear', on_click=clear_grok_state )
 			
 			# -----------------------------
 			# Submit Button
@@ -15909,9 +15705,9 @@ elif mode == 'Generation':
 									                                    'only.').strip( )
 					
 					groq_domains_list = (
-							_normalize_grok_domains( groq_domains ) if groq_web_search else [ ])
+							normalize_grok_domains( groq_domains ) if groq_web_search else [ ])
 					
-					stop_lines = _normalize_grok_stop_lines( groq_stop )
+					stop_lines = normalize_grok_stop_lines( groq_stop )
 					
 					if stop_lines and _groq_is_reasoning_model:
 						stop_lines = [ ]
@@ -15933,8 +15729,8 @@ elif mode == 'Generation':
 							'parallel_tool_calls': True, 'tool_choice': 'auto', }
 					
 					params = { key: value for key, value in params.items( ) if value is not None }
-					result = _invoke_provider( fetcher, groq_prompt, params )
-					_promote_generation_result( provider='Grok', result=result )
+					result = invoke_provider( fetcher, groq_prompt, params )
+					promote_generation_result( provider='Grok', result=result )
 					append_generation_chat_turn( 'Grok', groq_prompt, result )
 				
 				except Exception as exc:
@@ -15942,7 +15738,7 @@ elif mode == 'Generation':
 		
 		# ---- Claude Controls
 		with st.expander( label='Claude', expanded=generation_chat_provider == 'Claude' ):
-			def _clear_claude_state( ) -> None:
+			def clear_claude_state( ) -> None:
 				'''
 					Purpose:
 					--------
@@ -15957,9 +15753,9 @@ elif mode == 'Generation':
 					None
 				'''
 				st.session_state[ 'claude_clear_request' ] = True
-				_clear_generation_result( 'Claude' )
+				clear_generation_result( 'Claude' )
 			
-			def _normalize_claude_domains( value: object ) -> list[ str ]:
+			def normalize_claude_domains( value: object ) -> list[ str ]:
 				'''
 					Purpose:
 					--------
@@ -16010,7 +15806,7 @@ elif mode == 'Generation':
 				
 				return values
 			
-			def _normalize_claude_stop_lines( value: object ) -> list[ str ]:
+			def normalize_claude_stop_lines( value: object ) -> list[ str ]:
 				'''
 					Purpose:
 					--------
@@ -16081,7 +15877,7 @@ elif mode == 'Generation':
 			
 			with model_row[ 0 ]:
 				_claude_models = cfg.CLAUDE_MODELS
-				claude_model = _model_selector( key_prefix='claude', label='Model',
+				claude_model = model_selector( key_prefix='claude', label='Model',
 					options=_claude_models, default_model=(
 						'claude-sonnet-4-6' if 'claude-sonnet-4-6' in _claude_models else
 						_claude_models[ 0 ]), provider='Claude', )
@@ -16175,7 +15971,7 @@ elif mode == 'Generation':
 					use_container_width=True )
 			
 			with btn_row[ 1 ]:
-				st.button( 'Clear', key='claude_clear_chat', on_click=_clear_claude_state,
+				st.button( 'Clear', key='claude_clear_chat', on_click=clear_claude_state,
 					use_container_width=True )
 		
 			# -----------------------------
@@ -16187,13 +15983,13 @@ elif mode == 'Generation':
 					throw_if( 'claude_prompt', claude_prompt )
 					if claude_thinking and claude_thinking_budget >= claude_max_tokens:
 						raise ValueError( 'Thinking Budget must be less than Max Tokens.' )
-					allowed_domains = _normalize_claude_domains( claude_domains ) \
+					allowed_domains = normalize_claude_domains( claude_domains ) \
 						if claude_web_search else [ ]
-					blocked_domains = _normalize_claude_domains( claude_blocked_domains ) \
+					blocked_domains = normalize_claude_domains( claude_blocked_domains ) \
 						if claude_web_search else [ ]
 					if allowed_domains and blocked_domains:
 						raise ValueError( 'Specify either allowed or blocked search domains, not both.' )
-					stop_lines = _normalize_claude_stop_lines( claude_stop )
+					stop_lines = normalize_claude_stop_lines( claude_stop )
 					fetcher = Claude( )
 					result = fetcher.generate_text( query=claude_prompt, model=claude_model,
 						temperature=claude_temperature, max_tokens=claude_max_tokens,
@@ -16202,7 +15998,7 @@ elif mode == 'Generation':
 						stop_sequences=stop_lines or None, thinking=claude_thinking,
 						thinking_budget=claude_thinking_budget, web_search=claude_web_search,
 						search_domains=allowed_domains or None, blocked_domains=blocked_domains or None )
-					_promote_generation_result( provider='Claude', result=result )
+					promote_generation_result( provider='Claude', result=result )
 					append_generation_chat_turn( 'Claude', claude_prompt, result )
 				except Error as e:
 					st.error( e.message or str( e ) )
@@ -16216,13 +16012,12 @@ elif mode == 'Generation':
 
 		# ---- Gemini Controls
 		with st.expander( label='Gemini', expanded=generation_chat_provider == 'Gemini' ):
-			GEMINI_THINKING_LEVELS = [ 'minimal', 'low', 'medium', 'high' ]
 			
-			def _clear_gemini_state( ) -> None:
+			def clear_gemini_state( ) -> None:
 				st.session_state[ 'gemini_clear_request' ] = True
-				_clear_generation_result( 'Gemini' )
+				clear_generation_result( 'Gemini' )
 			
-			def _normalize_gemini_domains( value: object ) -> list[ str ]:
+			def normalize_gemini_domains( value: object ) -> list[ str ]:
 				text = str( value or '' ).strip( )
 				
 				if not text:
@@ -16257,7 +16052,7 @@ elif mode == 'Generation':
 				
 				return values
 			
-			def _normalize_gemini_stop_lines( value: object ) -> list[ str ]:
+			def normalize_gemini_stop_lines( value: object ) -> list[ str ]:
 				text = str( value or '' )
 				
 				if not text.strip( ):
@@ -16296,7 +16091,7 @@ elif mode == 'Generation':
 				st.session_state[ 'gemini_seed_chat' ] = 0
 			
 			if st.session_state.get( 'gemini_thinking_level_chat',
-					'low' ) not in GEMINI_THINKING_LEVELS:
+					'low' ) not in cfg.GEMINI_THINKING_LEVELS:
 				st.session_state[ 'gemini_thinking_level_chat' ] = 'low'
 			
 			if st.session_state.get( 'gemini_clear_request', False ):
@@ -16323,7 +16118,7 @@ elif mode == 'Generation':
 			
 			with p_row1[ 0 ]:
 				_gemini_models = cfg.GEMINI_MODELS
-				gemini_model = _model_selector( key_prefix='gemini', label='Model',
+				gemini_model = model_selector( key_prefix='gemini', label='Model',
 					options=_gemini_models,  default_model='gemini-2.5-flash', provider='Gemini' )
 			
 			with p_row1[ 1 ]:
@@ -16378,7 +16173,7 @@ elif mode == 'Generation':
 				
 				with r_row[ 0 ]:
 					gemini_thinking_level = st.selectbox( 'Thinking Level',
-						options=GEMINI_THINKING_LEVELS, index=GEMINI_THINKING_LEVELS.index(
+						options=cfg.GEMINI_THINKING_LEVELS, index=cfg.GEMINI_THINKING_LEVELS.index(
 							st.session_state.get( 'gemini_thinking_level_chat', 'low' ) ),
 						key='gemini_thinking_level_chat', )
 				
@@ -16421,7 +16216,7 @@ elif mode == 'Generation':
 				gemini_submit = st.button( 'Submit', key='gemini_submit_chat' )
 			
 			with btn_row[ 1 ]:
-				st.button( 'Clear', key='gemini_clear_chat', on_click=_clear_gemini_state )
+				st.button( 'Clear', key='gemini_clear_chat', on_click=clear_gemini_state )
 			
 			# ------ Submit Button
 			if gemini_submit:
@@ -16441,10 +16236,10 @@ elif mode == 'Generation':
 									                                      'only.').strip( )
 					
 					gemini_domains_list = (
-							_normalize_gemini_domains( gemini_domains ) if gemini_grounding else
+							normalize_gemini_domains( gemini_domains ) if gemini_grounding else
 							[ ])
 					
-					stop_lines = _normalize_gemini_stop_lines( gemini_stop )
+					stop_lines = normalize_gemini_stop_lines( gemini_stop )
 					fetcher = Gemini( )
 					params = { 'model': gemini_model, 'temperature': float( gemini_temperature ),
 							'max_tokens': int( gemini_max_tokens ), 'top_p': float( gemini_top_p ),
@@ -16468,8 +16263,8 @@ elif mode == 'Generation':
 					
 					params = { key: value for key, value in params.items( ) if value is not None }
 					
-					result = _invoke_provider( fetcher, gemini_prompt, params )
-					_promote_generation_result( provider='Gemini', result=result )
+					result = invoke_provider( fetcher, gemini_prompt, params )
+					promote_generation_result( provider='Gemini', result=result )
 					append_generation_chat_turn( 'Gemini', gemini_prompt, result )
 				
 				except Exception as exc:
@@ -16477,9 +16272,9 @@ elif mode == 'Generation':
 		
 		# ---- Mistral Controls
 		with st.expander( label='Mistral', expanded=generation_chat_provider == 'Mistral' ):
-			def _clear_mistral_state( ) -> None:
+			def clear_mistral_state( ) -> None:
 				st.session_state[ 'mistral_clear_request' ] = True
-				_clear_generation_result( 'Mistral' )
+				clear_generation_result( 'Mistral' )
 			
 			if 'mistral_clear_request' not in st.session_state:
 				st.session_state[ 'mistral_clear_request' ] = False
@@ -16515,7 +16310,7 @@ elif mode == 'Generation':
 					                    else [ 'mistral-large-latest', 'mistral-medium-latest',
 						'mistral-small-latest', 'open-mistral-7b', 'Custom...', ])
 				
-				mistral_model = _model_selector( key_prefix='mistral', label='Model',
+				mistral_model = model_selector( key_prefix='mistral', label='Model',
 					options=_mistral_models, default_model=(
 						'mistral-large-latest' if 'mistral-large-latest' in _mistral_models else
 						_mistral_models[ 0 ]), provider='Mistral', )
@@ -16556,7 +16351,7 @@ elif mode == 'Generation':
 				mistral_submit = st.button( 'Submit', key='mistral_submit_chat' )
 			
 			with btn_row[ 1 ]:
-				st.button( 'Clear', key='mistral_clear_chat', on_click=_clear_mistral_state )
+				st.button( 'Clear', key='mistral_clear_chat', on_click=clear_mistral_state )
 			
 			if mistral_submit:
 				st.session_state[ 'generation_chat_provider' ] = 'Mistral'
@@ -16580,7 +16375,7 @@ elif mode == 'Generation':
 					params = { key: value for key, value in params.items( ) if value is not None }
 					
 					result = fetcher.fetch( query=mistral_prompt, **params )
-					_promote_generation_result( provider='Mistral', result=result )
+					promote_generation_result( provider='Mistral', result=result )
 					append_generation_chat_turn( 'Mistral', mistral_prompt, result )
 				
 				except Exception as exc:
@@ -16624,15 +16419,15 @@ elif mode == 'Generation':
 						'reasoning_effort': (chat_reasoning_effort if _chat_supports_reasoning and
 							chat_reasoning and chat_reasoning_effort else None),
 						'web_search': bool( chat_web_search ),
-						'search_domains': _normalize_chat_domains( chat_domains )
+						'search_domains': normalize_chat_domains( chat_domains )
 							if chat_web_search else None,
 						'store': bool( chat_store ), 'stream': bool( chat_stream ),
 						'parallel_tool_calls': True, 'tool_choice': 'auto', }
 					params = { key: value for key, value in params.items( ) if value is not None }
-					result = _invoke_provider( fetcher, generation_prompt, params )
+					result = invoke_provider( fetcher, generation_prompt, params )
 				elif generation_chat_provider == 'Grok':
 					fetcher = Grok( )
-					stop_lines = _normalize_grok_stop_lines( groq_stop )
+					stop_lines = normalize_grok_stop_lines( groq_stop )
 					if stop_lines and _groq_is_reasoning_model:
 						stop_lines = [ ]
 					params = { 'model': groq_model, 'temperature': float( groq_temperature ),
@@ -16643,17 +16438,17 @@ elif mode == 'Generation':
 						'reasoning_effort': (groq_reasoning_effort if _groq_supports_reasoning_effort and
 							groq_reasoning and groq_reasoning_effort else None),
 						'web_search': bool( groq_web_search ),
-						'search_domains': _normalize_grok_domains( groq_domains )
+						'search_domains': normalize_grok_domains( groq_domains )
 							if groq_web_search else None,
 						'stop': stop_lines if stop_lines else None,
 						'stream': bool( groq_stream ), 'store': bool( groq_store ),
 						'parallel_tool_calls': True, 'tool_choice': 'auto', }
 					params = { key: value for key, value in params.items( ) if value is not None }
-					result = _invoke_provider( fetcher, generation_prompt, params )
+					result = invoke_provider( fetcher, generation_prompt, params )
 				elif generation_chat_provider == 'Claude':
-					allowed_domains = _normalize_claude_domains( claude_domains ) \
+					allowed_domains = normalize_claude_domains( claude_domains ) \
 						if claude_web_search else [ ]
-					blocked_domains = _normalize_claude_domains( claude_blocked_domains ) \
+					blocked_domains = normalize_claude_domains( claude_blocked_domains ) \
 						if claude_web_search else [ ]
 					if allowed_domains and blocked_domains:
 						raise ValueError( 'Specify either allowed or blocked search domains, not both.' )
@@ -16662,13 +16457,13 @@ elif mode == 'Generation':
 						temperature=claude_temperature, max_tokens=claude_max_tokens,
 						top_p=claude_top_p, top_k=claude_top_k if claude_top_k > 0 else None,
 						system=claude_system if claude_system.strip( ) else None,
-						stop_sequences=_normalize_claude_stop_lines( claude_stop ) or None,
+						stop_sequences=normalize_claude_stop_lines( claude_stop ) or None,
 						thinking=claude_thinking, thinking_budget=claude_thinking_budget,
 						web_search=claude_web_search, search_domains=allowed_domains or None,
 						blocked_domains=blocked_domains or None )
 				elif generation_chat_provider == 'Gemini':
 					fetcher = Gemini( )
-					stop_lines = _normalize_gemini_stop_lines( gemini_stop )
+					stop_lines = normalize_gemini_stop_lines( gemini_stop )
 					params = { 'model': gemini_model, 'temperature': float( gemini_temperature ),
 						'max_tokens': int( gemini_max_tokens ), 'top_p': float( gemini_top_p ),
 						'top_k': int( gemini_top_k ) if int( gemini_top_k ) > 0 else None,
@@ -16678,7 +16473,7 @@ elif mode == 'Generation':
 						'response_format': 'json' if gemini_json_mode else None,
 						'stop_sequences': stop_lines if stop_lines else None,
 						'grounding': bool( gemini_grounding ),
-						'search_domains': _normalize_gemini_domains( gemini_domains )
+						'search_domains': normalize_gemini_domains( gemini_domains )
 							if gemini_grounding else None,
 						'reasoning': bool( gemini_reasoning and _gemini_supports_thinking_level ),
 						'thinking_level': (gemini_thinking_level if
@@ -16686,7 +16481,7 @@ elif mode == 'Generation':
 						'include_thoughts': bool( gemini_include_thoughts ) if
 							_gemini_supports_thinking_level and gemini_reasoning else False, }
 					params = { key: value for key, value in params.items( ) if value is not None }
-					result = _invoke_provider( fetcher, generation_prompt, params )
+					result = invoke_provider( fetcher, generation_prompt, params )
 				else:
 					fetcher = Mistral( )
 					params = { 'model': mistral_model, 'temperature': float( mistral_temperature ),
@@ -16697,7 +16492,7 @@ elif mode == 'Generation':
 					params = { key: value for key, value in params.items( ) if value is not None }
 					result = fetcher.fetch( query=generation_prompt, **params )
 
-				_promote_generation_result( provider=generation_chat_provider, result=result )
+				promote_generation_result( provider=generation_chat_provider, result=result )
 				append_generation_chat_turn( generation_chat_provider, generation_chat_input, result )
 				st.rerun( )
 			except Exception as exc:
@@ -16705,7 +16500,7 @@ elif mode == 'Generation':
 
 		if st.button( 'Clear', key='generation_chat_clear' ):
 			st.session_state[ 'generation_chat_history' ][ generation_chat_provider ] = [ ]
-			_clear_generation_result( generation_chat_provider )
+			clear_generation_result( generation_chat_provider )
 			st.rerun( )
 
 # ======================================================================================
