@@ -1488,7 +1488,7 @@ def render_document_processing_inputs( loader_name: str, key_prefix: str,
 			model = str( st.session_state.get( model_key, '' ) )
 			model_path = str( st.session_state.get( path_key, '' ) )
 			chunk_config_current = (
-					st.session_state.get( 'chunk_size_used', 0 ) == current_size and
+					st.session_state.get( 'chunk_size_used', 0 ) == chunk_size and
 					st.session_state.get( 'chunk_overlap_used', 0 ) == current_overlap and
 					st.session_state.get( 'chunk_embedding_provider', '' ) == provider and
 					st.session_state.get( 'chunk_embedding_model', '' ) == model and
