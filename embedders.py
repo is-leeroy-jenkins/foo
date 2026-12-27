@@ -244,6 +244,7 @@ class EmbeddingTokenCounter( ):
         self.tokenizer = None
         self.client = None
         self.token_counts = { }
+        self.text = None
 
     def count_tokens( self, text: str ) -> int:
         """Count text tokens with the selected embedding model tokenizer.
@@ -266,6 +267,8 @@ class EmbeddingTokenCounter( ):
                 return 0
 
             throw_if( 'text', text )
+            if not isinstance( text, str ):
+                raise TypeError( 'text must be a string.' )
             self.text = text
             if self.text in self.token_counts:
                 return self.token_counts[ self.text ]
