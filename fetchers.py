@@ -1727,8 +1727,9 @@ class Wikipedia( Fetcher ):
 			exception = Error( exc )
 			exception.module = 'fetchers'
 			exception.cause = 'Wikipedia'
-			exception.method = 'fetch( self, question: str, language: Optional[str], '
-				'max_documents: Optional[int], include_metadata: Optional[bool] ) -> Optional[List[Document]]'
+			exception.method = ('fetch( self, question: str, language: Optional[str], '
+				'max_documents: Optional[int], include_metadata: Optional[bool] ) -> '
+				'Optional[List[Document]]')
 			Logger( ).write( exception )
 			raise exception
 
