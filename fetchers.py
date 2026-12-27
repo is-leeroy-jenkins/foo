@@ -1337,7 +1337,6 @@ class ArXiv( Fetcher ):
 	    load_max_docs (int): Effective document limit for the current search.
 	    get_full_documents (bool): Effective full-document retrieval flag.
 	    load_all_available_meta (bool): Effective all-metadata flag.
-	    user_agent (Optional[str]): Descriptive User-Agent sent to Wikimedia.
 	"""
 	fetcher: Optional[ ArxivRetriever ]
 	documents: Optional[ List[ Document ] ]
@@ -1375,8 +1374,6 @@ class ArXiv( Fetcher ):
 		self.load_max_docs = self.max_documents
 		self.get_full_documents = self.full_documents
 		self.load_all_available_meta = self.include_metadata
-		self.user_agent = (f'{cfg.APP_TITLE}/0.1.1 '
-			f'(https://github.com/is-leeroy-jenkins/foo; terryeppler@gmail.com) Wikipedia client')
 	
 	def fetch( self, question: str, max_documents: int | None=None,
 			full_documents: bool | None=None,
@@ -1638,6 +1635,7 @@ class Wikipedia( Fetcher ):
 	    lang (str): Effective language code for the current search.
 	    load_max_docs (int): Effective document limit for the current search.
 	    load_all_available_meta (bool): Effective all-metadata flag.
+	    user_agent (Optional[str]): Descriptive User-Agent sent to Wikimedia.
 	"""
 	fetcher: Optional[ WikipediaRetriever ]
 	documents: Optional[ List[ Document ] ]
@@ -1675,6 +1673,8 @@ class Wikipedia( Fetcher ):
 		self.lang = self.language
 		self.load_max_docs = self.max_documents
 		self.load_all_available_meta = self.include_metadata
+		self.user_agent = (f'{cfg.APP_TITLE}/0.1.1 '
+			f'(https://github.com/is-leeroy-jenkins/foo; terryeppler@gmail.com) Wikipedia client')
 	
 	def fetch( self, question: str, language: str | None=None, max_documents: int | None=None,
 			include_metadata: bool | None=None ) -> List[ Document ] | None:
