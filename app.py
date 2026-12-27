@@ -15473,6 +15473,8 @@ elif mode == 'Generation':
 	# ------------------------------------------------------------------
 	left, right = st.columns( [ 0.4, 0.6 ], gap='xxsmall', border=True )
 	with left:
+		generation_chat_provider = st.selectbox( 'Provider', [ 'ChatGPT', 'Grok', 'Claude',
+			'Gemini', 'Mistral' ], key='generation_chat_provider' )
 		
 		# ---- GPT Controls
 		with st.expander( label='ChatGPT', expanded=generation_chat_provider == 'ChatGPT' ):
@@ -16588,8 +16590,6 @@ elif mode == 'Generation':
 
 	with right:
 		st.markdown( '##### Chat' )
-		generation_chat_provider = st.selectbox( 'Provider', [ 'ChatGPT', 'Grok', 'Claude',
-			'Gemini', 'Mistral' ], key='generation_chat_provider' )
 		generation_chat_history = st.session_state[ 'generation_chat_history' ].setdefault(
 			generation_chat_provider, [ ] )
 
