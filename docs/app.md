@@ -532,16 +532,24 @@ The shared document-processing controls are rendered by `render_document_process
 executed by `render_document_processing_actions`. They are used by loading and scraping workflows
 that produce LangChain `Document` objects.
 
-The processing controls expose selected TextParser operations from `processors.py`, grouped as
-extraction cleanup, markup, normalization, and content reduction. Clicking **Apply Processing**
-creates processed `Document` copies and preserves the loaded documents and their metadata. The
-right-side **Document** and **Processed** tabs show the original and processed text separately.
+The Processing controls expose meaning-preserving extraction cleanup, encoding cleanup,
+source-appropriate HTML, XML, or Markdown removal, and whitespace collapsing from
+`processors.py`. They do not expose stopword, punctuation, symbol, number, Roman numeral, image
+reference, or lowercase removal. Those operations remain available in the processor library for
+other callers. Clicking **Apply Processing** creates processed `Document` copies and preserves
+the loaded documents and their metadata. The right-side **Document** and **Processed** tabs show
+the original and processed text separately.
 
 Chunking consumes the processed copies when processing has been applied; otherwise it uses the
-loaded documents. Chunks are word-tokenized, and the embedding action uses the chunk text. The
-Each processing, chunking, embedding, and storage expander keeps its action buttons on one row.
-Control edits stay staged until an action is selected. Processing outputs and signatures are scoped to the active source so source changes do
-not reuse stale derived results.
+loaded documents. Chunk size and overlap are measured with the selected embedding model's
+tokenizer. OpenAI, Hugging Face, Mistral AI, and Local GGUF use their corresponding tokenizer;
+Google Generative AI uses its count-tokens endpoint. Chunk metadata records that same model-token
+count, while the existing word-token view remains available separately. A provider, model, local
+model path, chunk-size, or overlap change makes previous chunks and embeddings stale.
+
+The Processing, Chunking, Embedding, and Storage expanders keep their action buttons on one row.
+Control edits stay staged until an action is selected. Processing outputs and signatures are
+scoped to the active source so source changes do not reuse stale derived results.
 
 ## 📊 Visualization
 
