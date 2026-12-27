@@ -15349,6 +15349,12 @@ elif mode == 'Generation':
 	
 	if 'generation_active_source' not in st.session_state:
 		st.session_state[ 'generation_active_source' ] = ''
+
+	if 'generation_chat_history' not in st.session_state:
+		st.session_state[ 'generation_chat_history' ] = { }
+	
+	if 'generation_chat_provider' not in st.session_state:
+		st.session_state[ 'generation_chat_provider' ] = 'ChatGPT'
 	
 	def _promote_generation_result( provider: str, result: Any ) -> None:
 		"""Promote a successful provider response into shared document-processing state.
@@ -15414,6 +15420,7 @@ elif mode == 'Generation':
 			Error: Propagates a logged source-clearing failure.
 		"""
 		clear_if_active( provider )
+		st.session_state[ 'generation_chat_history' ][ provider ] = [ ]
 		if st.session_state.get( 'generation_active_source', '' ) != provider:
 			return
 		st.session_state[ 'generation_documents' ] = [ ]
@@ -15648,6 +15655,7 @@ elif mode == 'Generation':
 					
 					result = _invoke_provider( fetcher, chat_prompt, params )
 					_promote_generation_result( provider='ChatGPT', result=result )
+					append_generation_chat_turn( 'ChatGPT', chat_prompt, result )
 				
 				except Exception as exc:
 					st.error( str( exc ) )
@@ -15889,6 +15897,7 @@ elif mode == 'Generation':
 					params = { key: value for key, value in params.items( ) if value is not None }
 					result = _invoke_provider( fetcher, groq_prompt, params )
 					_promote_generation_result( provider='Grok', result=result )
+					append_generation_chat_turn( 'Grok', groq_prompt, result )
 				
 				except Exception as exc:
 					st.error( str( exc ) )
@@ -16155,6 +16164,7 @@ elif mode == 'Generation':
 						thinking_budget=claude_thinking_budget, web_search=claude_web_search,
 						search_domains=allowed_domains or None, blocked_domains=blocked_domains or None )
 					_promote_generation_result( provider='Claude', result=result )
+					append_generation_chat_turn( 'Claude', claude_prompt, result )
 				except Error as e:
 					st.error( e.message or str( e ) )
 				except Exception as e:
@@ -16420,6 +16430,7 @@ elif mode == 'Generation':
 					
 					result = _invoke_provider( fetcher, gemini_prompt, params )
 					_promote_generation_result( provider='Gemini', result=result )
+					append_generation_chat_turn( 'Gemini', gemini_prompt, result )
 				
 				except Exception as exc:
 					st.error( str( exc ) )
@@ -16529,22 +16540,156 @@ elif mode == 'Generation':
 					
 					result = fetcher.fetch( query=mistral_prompt, **params )
 					_promote_generation_result( provider='Mistral', result=result )
+					append_generation_chat_turn( 'Mistral', mistral_prompt, result )
 				
 				except Exception as exc:
 					st.error( str( exc ) )
 
 	# ------------------------------------------------------------------
-	# RIGHT COLUMN — GENERATION RESULTS
+	# RIGHT COLUMN — GENERATION CHAT
 	# ------------------------------------------------------------------
-	with right:
-		generation_source = st.session_state.get( 'generation_active_source', '' )
-		if generation_source:
-			st.markdown( '##### Results' )
-		if generation_source and st.session_state[ 'generation_documents' ]:
-			st.caption( f'Active Source: {generation_source}' )
-			_render_output( st, st.session_state[ 'generation_raw_result' ] )
+	def append_generation_chat_turn( provider: str, prompt: str, result: Any ) -> None:
+		"""Add a successful provider request and response to Generation chat history.
 
-		render_document_processing_tabs( key_prefix='generation' )
+		Purpose:
+			Keep provider-specific chat history available across Streamlit reruns.
+
+		Args:
+			provider (str): Generation provider name.
+			prompt (str): User message sent to the provider.
+			result (Any): Provider response returned by the existing wrapper.
+
+		Returns:
+			None: Updates Generation chat history in session state.
+		"""
+		if result is None or not str( result ).strip( ):
+			return
+		st.session_state[ 'generation_chat_history' ].setdefault( provider, [ ] )
+		st.session_state[ 'generation_chat_history' ][ provider ].append(
+			{ 'role': 'user', 'content': prompt } )
+		st.session_state[ 'generation_chat_history' ][ provider ].append(
+			{ 'role': 'assistant', 'content': str( result ) } )
+
+	with right:
+		st.markdown( '##### Chat' )
+		generation_chat_provider = st.selectbox( 'Provider', [ 'ChatGPT', 'Grok', 'Claude',
+			'Gemini', 'Mistral' ], key='generation_chat_provider' )
+		generation_chat_history = st.session_state[ 'generation_chat_history' ].setdefault(
+			generation_chat_provider, [ ] )
+
+		chat_controls = st.columns( [ 0.8, 0.2 ] )
+		with chat_controls[ 0 ]:
+			st.caption( f'Using {generation_chat_provider} settings from the left column.' )
+		with chat_controls[ 1 ]:
+			if st.button( 'Clear', key='generation_chat_clear', use_container_width=True ):
+				st.session_state[ 'generation_chat_history' ][ generation_chat_provider ] = [ ]
+				_clear_generation_result( generation_chat_provider )
+				st.rerun( )
+
+		if generation_chat_history:
+			for message in generation_chat_history:
+				with st.chat_message( message[ 'role' ] ):
+					st.markdown( message[ 'content' ] )
+		else:
+			st.info( 'Send a message to start a conversation.' )
+
+		generation_chat_input = st.chat_input( 'Message', key='generation_chat_input' )
+		if generation_chat_input:
+			try:
+				throw_if( 'generation_chat_input', generation_chat_input )
+				conversation = '\n\n'.join(
+					f"{'User' if message[ 'role' ] == 'user' else 'Assistant'}: "
+					f"{message[ 'content' ]}" for message in generation_chat_history )
+				generation_prompt = (f'{conversation}\n\nUser: {generation_chat_input}'
+					if conversation else generation_chat_input)
+
+				if generation_chat_provider == 'ChatGPT':
+					fetcher = Chat( )
+					params = { 'model': chat_model, 'temperature': float( chat_temperature ),
+						'max_tokens': int( chat_max_tokens ), 'top_p': float( chat_top_p ),
+						'seed': int( chat_seed ) if int( chat_seed ) > 0 else None,
+						'system': chat_system if str( chat_system ).strip( ) else None,
+						'response_format': 'json' if chat_json_mode else None,
+						'reasoning_effort': (chat_reasoning_effort if _chat_supports_reasoning and
+							chat_reasoning and chat_reasoning_effort else None),
+						'web_search': bool( chat_web_search ),
+						'search_domains': _normalize_chat_domains( chat_domains )
+							if chat_web_search else None,
+						'store': bool( chat_store ), 'stream': bool( chat_stream ),
+						'parallel_tool_calls': True, 'tool_choice': 'auto', }
+					params = { key: value for key, value in params.items( ) if value is not None }
+					result = _invoke_provider( fetcher, generation_prompt, params )
+				elif generation_chat_provider == 'Grok':
+					fetcher = Grok( )
+					stop_lines = _normalize_grok_stop_lines( groq_stop )
+					if stop_lines and _groq_is_reasoning_model:
+						stop_lines = [ ]
+					params = { 'model': groq_model, 'temperature': float( groq_temperature ),
+						'max_tokens': int( groq_max_tokens ), 'top_p': float( groq_top_p ),
+						'seed': int( groq_seed ) if int( groq_seed ) > 0 else None,
+						'system': groq_system if str( groq_system ).strip( ) else None,
+						'response_format': 'json' if groq_json_mode else None,
+						'reasoning_effort': (groq_reasoning_effort if _groq_supports_reasoning_effort and
+							groq_reasoning and groq_reasoning_effort else None),
+						'web_search': bool( groq_web_search ),
+						'search_domains': _normalize_grok_domains( groq_domains )
+							if groq_web_search else None,
+						'stop': stop_lines if stop_lines else None,
+						'stream': bool( groq_stream ), 'store': bool( groq_store ),
+						'parallel_tool_calls': True, 'tool_choice': 'auto', }
+					params = { key: value for key, value in params.items( ) if value is not None }
+					result = _invoke_provider( fetcher, generation_prompt, params )
+				elif generation_chat_provider == 'Claude':
+					allowed_domains = _normalize_claude_domains( claude_domains ) \
+						if claude_web_search else [ ]
+					blocked_domains = _normalize_claude_domains( claude_blocked_domains ) \
+						if claude_web_search else [ ]
+					if allowed_domains and blocked_domains:
+						raise ValueError( 'Specify either allowed or blocked search domains, not both.' )
+					fetcher = Claude( )
+					result = fetcher.generate_text( query=generation_prompt, model=claude_model,
+						temperature=claude_temperature, max_tokens=claude_max_tokens,
+						top_p=claude_top_p, top_k=claude_top_k if claude_top_k > 0 else None,
+						system=claude_system if claude_system.strip( ) else None,
+						stop_sequences=_normalize_claude_stop_lines( claude_stop ) or None,
+						thinking=claude_thinking, thinking_budget=claude_thinking_budget,
+						web_search=claude_web_search, search_domains=allowed_domains or None,
+						blocked_domains=blocked_domains or None )
+				elif generation_chat_provider == 'Gemini':
+					fetcher = Gemini( )
+					stop_lines = _normalize_gemini_stop_lines( gemini_stop )
+					params = { 'model': gemini_model, 'temperature': float( gemini_temperature ),
+						'max_tokens': int( gemini_max_tokens ), 'top_p': float( gemini_top_p ),
+						'top_k': int( gemini_top_k ) if int( gemini_top_k ) > 0 else None,
+						'candidate_count': int( gemini_candidate_count ),
+						'seed': int( gemini_seed ) if int( gemini_seed ) > 0 else None,
+						'system': gemini_system if str( gemini_system or '' ).strip( ) else None,
+						'response_format': 'json' if gemini_json_mode else None,
+						'stop_sequences': stop_lines if stop_lines else None,
+						'grounding': bool( gemini_grounding ),
+						'search_domains': _normalize_gemini_domains( gemini_domains )
+							if gemini_grounding else None,
+						'reasoning': bool( gemini_reasoning and _gemini_supports_thinking_level ),
+						'thinking_level': (gemini_thinking_level if
+							_gemini_supports_thinking_level and gemini_reasoning else None),
+						'include_thoughts': bool( gemini_include_thoughts ) if
+							_gemini_supports_thinking_level and gemini_reasoning else False, }
+					params = { key: value for key, value in params.items( ) if value is not None }
+					result = _invoke_provider( fetcher, generation_prompt, params )
+				else:
+					fetcher = Mistral( )
+					params = { 'model': mistral_model, 'temperature': float( mistral_temperature ),
+						'max_tokens': int( mistral_max_tokens ), 'top_p': float( mistral_top_p ),
+						'seed': int( mistral_seed ) if int( mistral_seed ) > 0 else None,
+						'safe_mode': bool( mistral_safe_mode ),
+						'system': mistral_system if str( mistral_system or '' ).strip( ) else None, }
+					params = { key: value for key, value in params.items( ) if value is not None }
+					result = fetcher.fetch( query=generation_prompt, **params )
+
+				_promote_generation_result( provider=generation_chat_provider, result=result )
+				append_generation_chat_turn( generation_chat_provider, generation_chat_input, result )
+			except Exception as exc:
+				st.error( str( exc ) )
 
 # ======================================================================================
 # FOOTER — SECTION
