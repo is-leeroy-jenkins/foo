@@ -16561,14 +16561,28 @@ elif mode == 'Generation':
 
 		Returns:
 			None: Updates Generation chat history in session state.
+
+		Raises:
+			Error: Wraps and logs invalid arguments or history updates.
 		"""
-		if result is None or not str( result ).strip( ):
-			return
-		st.session_state[ 'generation_chat_history' ].setdefault( provider, [ ] )
-		st.session_state[ 'generation_chat_history' ][ provider ].append(
-			{ 'role': 'user', 'content': prompt } )
-		st.session_state[ 'generation_chat_history' ][ provider ].append(
-			{ 'role': 'assistant', 'content': str( result ) } )
+		try:
+			throw_if( 'provider', provider )
+			throw_if( 'prompt', prompt )
+			if result is None or not str( result ).strip( ):
+				return
+			st.session_state[ 'generation_chat_history' ].setdefault( provider, [ ] )
+			st.session_state[ 'generation_chat_history' ][ provider ].append(
+				{ 'role': 'user', 'content': prompt } )
+			st.session_state[ 'generation_chat_history' ][ provider ].append(
+				{ 'role': 'assistant', 'content': str( result ) } )
+		except Exception as e:
+			exception = Error( e )
+			exception.module = 'app'
+			exception.cause = 'Generation'
+			exception.method = ('append_generation_chat_turn( provider: str, prompt: str, '
+				'result: Any ) -> None')
+			Logger( ).write( exception )
+			raise exception
 
 	with right:
 		st.markdown( '##### Chat' )
@@ -16688,6 +16702,7 @@ elif mode == 'Generation':
 
 				_promote_generation_result( provider=generation_chat_provider, result=result )
 				append_generation_chat_turn( generation_chat_provider, generation_chat_input, result )
+				st.rerun( )
 			except Exception as exc:
 				st.error( str( exc ) )
 
